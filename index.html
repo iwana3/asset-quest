@@ -1,1 +1,1468 @@
 
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASSET QUEST - RPG家計簿＆資産形成アプリ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Noto Sans JP & DotGothic16 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-navy: #0b1120;
+      --card-slate: #131c31;
+      --gold: #f59e0b;
+      --gold-light: #fbbf24;
+    }
+
+    body {
+      background-color: var(--bg-navy);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.08), transparent 38%),
+        radial-gradient(circle at 88% 15%, rgba(245, 158, 11, 0.08), transparent 38%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.06), transparent 42%);
+      color: #f1f5f9;
+      font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-rpg {
+      font-family: 'DotGothic16', monospace;
+      letter-spacing: 0.04em;
+    }
+
+    .rpg-card {
+      background: linear-gradient(180deg, rgba(22, 33, 58, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+      border: 1.5px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+    }
+
+    .rpg-card-gold {
+      background: linear-gradient(180deg, rgba(26, 38, 66, 0.98) 0%, rgba(15, 23, 42, 0.99) 100%);
+      border: 2px solid #f59e0b;
+      box-shadow: 0 0 0 2px #0b1120, 0 0 0 4px rgba(245, 158, 11, 0.25), 0 12px 30px rgba(0, 0, 0, 0.55);
+      border-radius: 14px;
+    }
+
+    .rpg-sub {
+      background: rgba(9, 14, 28, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+    }
+
+    .rpg-btn {
+      transition: all 0.15s ease;
+    }
+    .rpg-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .tab-active {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.25) 0%, rgba(245, 158, 11, 0.1) 100%);
+      color: #fbbf24;
+      border-color: #f59e0b;
+    }
+
+    .trophy-unlocked {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(16, 185, 129, 0.08) 100%);
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.2);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 80;
+    }
+
+    /* スクロールバー */
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.45); border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-12">
+  <!-- 紙吹雪Canvas -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden">
+    <div class="rpg-card-gold px-4 py-3 flex items-center gap-2.5 text-sm font-bold text-amber-300 shadow-2xl">
+      <span id="toastIcon" class="text-lg">✨</span>
+      <span id="toastMsg">保存しました！</span>
+    </div>
+  </div>
+
+  <!-- 汎用確認モーダル（confirm()の代替） -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="rpg-card-gold max-w-sm w-full p-5">
+      <h3 class="font-rpg text-lg text-amber-300 mb-2" id="confirmTitle">確認</h3>
+      <p class="text-sm text-slate-200 mb-5 leading-relaxed" id="confirmBody">本当に実行しますか？</p>
+      <div class="flex justify-end gap-2.5">
+        <button onclick="closeConfirm(false)" class="rpg-btn px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white">キャンセル</button>
+        <button onclick="closeConfirm(true)" class="rpg-btn px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 bg-[#0b1120]/90 backdrop-blur-md border-b border-amber-500/30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center border border-amber-200 shadow-md text-xl">
+          ⚔️
+        </div>
+        <div>
+          <h1 class="font-rpg text-xl sm:text-2xl font-bold text-amber-300 leading-none">ASSET QUEST</h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">RPG家計簿＆資産形成アプリ</p>
+        </div>
+      </div>
+
+      <!-- デスクトップ用ナビゲーション -->
+      <nav class="hidden md:flex items-center gap-2">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn rpg-btn px-3.5 py-2 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300">🏰 ステータス</button>
+        <button data-tab="budget" onclick="switchTab('budget')" class="nav-btn rpg-btn px-3.5 py-2 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300">📝 家計簿</button>
+        <button data-tab="assets" onclick="switchTab('assets')" class="nav-btn rpg-btn px-3.5 py-2 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300">💎 資産・NISA</button>
+        <button data-tab="quests" onclick="switchTab('quests')" class="nav-btn rpg-btn px-3.5 py-2 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300">🏆 クエスト＆設定</button>
+      </nav>
+
+      <!-- ミニLv表示 -->
+      <div class="flex items-center gap-2 bg-slate-900/90 border border-amber-500/40 rounded-lg px-2.5 py-1.5">
+        <span id="headerLv" class="font-rpg text-xs font-bold text-amber-300">Lv.1</span>
+        <div class="w-14 h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div id="headerExpBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width: 30%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテナ -->
+  <main class="max-w-6xl mx-auto px-4 pt-5">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: 🏰 ステータス (Dashboard) -->
+    <!-- =================================================================== -->
+    <section id="tab-dashboard" class="tab-panel space-y-5">
+      <!-- 勇者ステータスカード -->
+      <div class="rpg-card-gold p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row items-center gap-5">
+          <!-- 勇者アバター -->
+          <div class="flex flex-col items-center shrink-0">
+            <div id="heroSvgBox" class="w-28 h-28 sm:w-32 sm:h-32 animate-float"></div>
+            <span id="heroJobBadge" class="font-rpg text-xs px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-200 mt-1">
+              見習い冒険者
+            </span>
+          </div>
+
+          <!-- 勇者情報 & EXP -->
+          <div class="flex-1 w-full space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span id="heroLvText" class="font-rpg text-xl sm:text-2xl font-bold text-amber-300">Lv.1</span>
+                <input id="heroNameInput" type="text" value="冒険者" onchange="updateHeroName(this.value)"
+                  class="bg-transparent border-b border-dashed border-slate-500 focus:border-amber-400 focus:outline-none text-lg sm:text-xl font-bold text-white w-40 sm:w-52 px-1"
+                  title="クリックして名前を変更" />
+              </div>
+              <button onclick="snapshotAssetHistory()" class="rpg-btn px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5">
+                📸 今月の資産を記録
+              </button>
+            </div>
+
+            <!-- EXPバー -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-rpg text-amber-300">EXP（家計簿・資産記録でUP!）</span>
+                <span id="heroExpText" class="font-rpg text-slate-300">0 / 100 EXP</span>
+              </div>
+              <div class="w-full h-3 bg-slate-900 rounded-full border border-amber-500/40 overflow-hidden p-0.5">
+                <div id="heroExpBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- 生活費モンスター HPバー -->
+            <div class="rpg-sub p-3">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-rpg text-[10px]">BOSS</span>
+                  <span id="bossTitle" class="font-bold text-rose-300">今月の生活費モンスター</span>
+                </div>
+                <span id="bossHpText" class="font-rpg text-rose-200">残り HP 200,000円</span>
+              </div>
+              <div class="w-full h-3.5 bg-slate-950 rounded-full border border-rose-500/50 overflow-hidden p-0.5">
+                <div id="bossHpBar" class="h-full rounded-full bg-gradient-to-r from-rose-600 via-red-500 to-orange-400 transition-all duration-500" style="width: 85%"></div>
+              </div>
+              <p id="bossSubText" class="text-[11px] text-slate-400 mt-1.5">
+                予想月間配当で生活費の <span class="text-emerald-300 font-bold">0%</span> を自動で削っています！
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4つの主要KPIカード -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="rpg-card p-4">
+          <div class="text-xs text-slate-400 flex items-center justify-between">
+            <span>総資産</span><span>💎</span>
+          </div>
+          <div id="kpiTotalAsset" class="font-rpg text-xl sm:text-2xl font-bold text-amber-300 mt-1">¥0</div>
+          <div id="kpiAssetSub" class="text-[11px] text-slate-400 mt-1">登録資産: 0件</div>
+        </div>
+
+        <div class="rpg-card p-4">
+          <div class="text-xs text-slate-400 flex items-center justify-between">
+            <span>今月の収支 / 貯蓄率</span><span>💰</span>
+          </div>
+          <div id="kpiMonthCashflow" class="font-rpg text-xl sm:text-2xl font-bold text-emerald-400 mt-1">+¥0</div>
+          <div id="kpiSavingsRate" class="text-[11px] text-sky-300 mt-1">貯蓄・投資率: 0%</div>
+        </div>
+
+        <div class="rpg-card p-4">
+          <div class="text-xs text-slate-400 flex items-center justify-between">
+            <span>予想年間配当</span><span>🌱</span>
+          </div>
+          <div id="kpiAnnualDiv" class="font-rpg text-xl sm:text-2xl font-bold text-emerald-300 mt-1">¥0</div>
+          <div id="kpiMonthlyDiv" class="text-[11px] text-slate-400 mt-1">月平均: ¥0</div>
+        </div>
+
+        <div class="rpg-card p-4">
+          <div class="text-xs text-slate-400 flex items-center justify-between">
+            <span>生活費カバー率</span><span>🛡️</span>
+          </div>
+          <div id="kpiCoverRate" class="font-rpg text-xl sm:text-2xl font-bold text-sky-300 mt-1">0.0%</div>
+          <div id="kpiCoverSub" class="text-[11px] text-slate-400 mt-1">今月の生活費基準</div>
+        </div>
+      </div>
+
+      <!-- グラフ2枚 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rpg-card p-4">
+          <h3 class="font-rpg text-sm sm:text-base text-amber-300 mb-3">🍩 資産配分（ポートフォリオ）</h3>
+          <div class="relative h-60 w-full">
+            <canvas id="allocationChart"></canvas>
+          </div>
+        </div>
+        <div class="rpg-card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-rpg text-sm sm:text-base text-amber-300">📈 総資産の推移（万円）</h3>
+            <span class="text-[11px] text-slate-400">スナップショット履歴</span>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="historyChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 目標クエスト（カスタマイズ可能） -->
+      <div class="rpg-card p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="font-rpg text-base sm:text-lg text-amber-300">🎯 目標クエスト（マイルストーン）</h3>
+          <button onclick="toggleGoalForm()" class="rpg-btn px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">
+            ＋ 目標を追加
+          </button>
+        </div>
+
+        <!-- 目標追加フォーム -->
+        <form id="goalForm" onsubmit="addGoal(event)" class="hidden rpg-sub p-3.5 mb-4 grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <input id="goalTitle" type="text" required placeholder="目標名 (例: 資産1,000万円突破)"
+            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
+          <input id="goalTarget" type="number" required min="10000" step="10000" placeholder="目標額 (円)"
+            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
+          <select id="goalLink" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none">
+            <option value="total">総資産に自動連動</option>
+            <option value="cash">現金・預金に自動連動</option>
+            <option value="nisa">NISA資産に自動連動</option>
+          </select>
+          <button type="submit" class="rpg-btn rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2">
+            クエスト登録
+          </button>
+        </form>
+
+        <div id="goalsList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: 📝 家計簿 (Budget & Transactions) -->
+    <!-- =================================================================== -->
+    <section id="tab-budget" class="tab-panel hidden space-y-5">
+      <!-- 月セレクター & 月間サマリー -->
+      <div class="rpg-card p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="font-rpg text-lg text-amber-300">📝 家計簿・収支ログ</h2>
+          <div class="flex items-center gap-2">
+            <button onclick="shiftMonth(-1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">◀</button>
+            <input id="budgetMonth" type="month" onchange="renderBudget()"
+              class="rounded-lg bg-slate-900 border border-amber-500/50 px-3 py-1.5 text-sm font-bold text-amber-200 focus:outline-none" />
+            <button onclick="shiftMonth(1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">▶</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div class="rpg-sub p-3 text-center">
+            <div class="text-[11px] text-slate-400">収入</div>
+            <div id="sumIncome" class="font-rpg text-base sm:text-lg text-emerald-400 font-bold mt-0.5">¥0</div>
+          </div>
+          <div class="rpg-sub p-3 text-center">
+            <div class="text-[11px] text-slate-400">支出 (固定+変動)</div>
+            <div id="sumExpense" class="font-rpg text-base sm:text-lg text-rose-400 font-bold mt-0.5">¥0</div>
+          </div>
+          <div class="rpg-sub p-3 text-center">
+            <div class="text-[11px] text-slate-400">投資・貯蓄</div>
+            <div id="sumInvest" class="font-rpg text-base sm:text-lg text-sky-400 font-bold mt-0.5">¥0</div>
+          </div>
+          <div class="rpg-sub p-3 text-center">
+            <div class="text-[11px] text-slate-400">余剰キャッシュ</div>
+            <div id="sumFree" class="font-rpg text-base sm:text-lg text-amber-300 font-bold mt-0.5">¥0</div>
+          </div>
+          <div class="rpg-sub p-3 text-center col-span-2 sm:col-span-1">
+            <div class="text-[11px] text-slate-400">貯蓄・投資率</div>
+            <div id="sumRate" class="font-rpg text-base sm:text-lg text-emerald-300 font-bold mt-0.5">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- クイック入力フォーム -->
+      <div class="rpg-card p-4 sm:p-5">
+        <h3 class="font-rpg text-sm sm:text-base text-amber-300 mb-3">⚡ クイック記録（+15 EXP!）</h3>
+        <form onsubmit="addTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+          <input id="txDate" type="date" required
+            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
+          <select id="txType" onchange="updateCategoryOptions()"
+            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white focus:border-amber-400 focus:outline-none">
+            <option value="variable">🔴 変動費</option>
+            <option value="fixed">🟠 固定費</option>
+            <option value="income">🟢 収入</option>
+            <option value="invest">🔵 投資・貯蓄</option>
+          </select>
+          <select id="txCategory"
+            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none">
+          </select>
+          <input id="txAmount" type="number" required min="1" step="1" placeholder="金額 (円)"
+            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white focus:border-amber-400 focus:outline-none" />
+          <input id="txMemo" type="text" placeholder="メモ (任意)"
+            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
+          <button type="submit" class="rpg-btn rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs py-2">
+            ＋ 記録する
+          </button>
+        </form>
+      </div>
+
+      <!-- 支出内訳チャート & 明細リスト -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 rpg-card p-4">
+          <h3 class="font-rpg text-sm text-amber-300 mb-3">📊 今月の支出内訳</h3>
+          <div class="relative h-60 w-full">
+            <canvas id="expenseChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 rpg-card p-4 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="font-rpg text-sm text-amber-300">📜 取引履歴</h3>
+            <select id="txFilter" onchange="renderBudget()"
+              class="rounded-lg bg-slate-900 border border-slate-600 px-2.5 py-1 text-xs text-slate-200 focus:outline-none">
+              <option value="all">すべて表示</option>
+              <option value="income">収入のみ</option>
+              <option value="fixed">固定費のみ</option>
+              <option value="variable">変動費のみ</option>
+              <option value="invest">投資・貯蓄のみ</option>
+            </select>
+          </div>
+          <div id="txList" class="custom-scroll space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: 💎 資産・NISA (Assets & NISA Tracker) -->
+    <!-- =================================================================== -->
+    <section id="tab-assets" class="tab-panel hidden space-y-5">
+      <!-- 新NISAトラッカー -->
+      <div class="rpg-card-gold p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-rpg text-lg text-amber-300">💎 新NISA 非課税枠トラッカー</h2>
+            <p class="text-xs text-slate-400">今年使った枠と生涯枠の進捗を管理します</p>
+          </div>
+          <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-700">
+            <button id="nisaSingleBtn" onclick="setNisaMode('single')" class="px-3 py-1.5 rounded-md text-xs font-bold transition">1人 (1,800万)</button>
+            <button id="nisaCoupleBtn" onclick="setNisaMode('couple')" class="px-3 py-1.5 rounded-md text-xs font-bold transition">夫婦2人 (3,600万)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- 今年の成長投資枠 -->
+          <div class="rpg-sub p-3.5 space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="font-bold text-amber-300">今年の成長投資枠</span>
+              <span id="nisaGrowthPct" class="font-rpg text-amber-200">0%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden">
+              <div id="nisaGrowthBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-slate-400">利用済(万円):</span>
+              <div class="flex items-center gap-1">
+                <input id="inNisaGrowth" type="number" min="0" step="10" onchange="updateNisaAnnual()"
+                  class="w-20 rounded bg-slate-900 border border-slate-600 px-2 py-1 text-right font-bold text-white text-xs" />
+                <span id="nisaGrowthMax" class="text-slate-400">/ 480万</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 今年のつみたて投資枠 -->
+          <div class="rpg-sub p-3.5 space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="font-bold text-sky-300">今年のつみたて枠</span>
+              <span id="nisaTsumiPct" class="font-rpg text-sky-200">0%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden">
+              <div id="nisaTsumiBar" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-slate-400">利用済(万円):</span>
+              <div class="flex items-center gap-1">
+                <input id="inNisaTsumi" type="number" min="0" step="5" onchange="updateNisaAnnual()"
+                  class="w-20 rounded bg-slate-900 border border-slate-600 px-2 py-1 text-right font-bold text-white text-xs" />
+                <span id="nisaTsumiMax" class="text-slate-400">/ 240万</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 生涯非課税枠（NISA資産から自動集計） -->
+          <div class="rpg-sub p-3.5 space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="font-bold text-emerald-300">生涯非課税枠 (自動集計)</span>
+              <span id="nisaLifePct" class="font-rpg text-emerald-200">0%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden">
+              <div id="nisaLifeBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-300 pt-1">
+              <span id="nisaLifeUsed" class="font-bold">0万円</span>
+              <span id="nisaLifeMax" class="text-slate-400">/ 3,600万円</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 資産追加フォーム -->
+      <div class="rpg-card p-4 sm:p-5">
+        <h3 class="font-rpg text-sm sm:text-base text-amber-300 mb-3">➕ 資産・口座を追加（+25 EXP!）</h3>
+        <form onsubmit="addAsset(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
+          <input id="asName" type="text" required placeholder="資産名 (例: 高配当ETF)"
+            class="lg:col-span-2 rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
+          <select id="asCat" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:outline-none">
+            <option value="高配当株・ETF">高配当株・ETF</option>
+            <option value="インデックス投信">インデックス投信</option>
+            <option value="現金・預金">現金・預金</option>
+            <option value="個別株・その他">個別株・その他</option>
+          </select>
+          <input id="asBalance" type="number" required min="0" step="1000" placeholder="現在残高 (円)"
+            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white focus:outline-none" />
+          <input id="asTarget" type="number" min="0" step="10000" placeholder="目標額 (円)"
+            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:outline-none" />
+          <input id="asYield" type="number" min="0" max="20" step="0.1" value="0" placeholder="利回り(%)"
+            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:outline-none" />
+          <select id="asNisa" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:outline-none">
+            <option value="成長枠">NISA成長枠</option>
+            <option value="つみたて枠">NISAつみたて枠</option>
+            <option value="特定・現金">特定・現金</option>
+          </select>
+          <button type="submit" class="lg:col-span-7 rpg-btn rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5">
+            💎 ポートフォリオに追加する
+          </button>
+        </form>
+      </div>
+
+      <!-- 保有資産一覧 -->
+      <div class="rpg-card p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="font-rpg text-base text-amber-300">🏦 資産ポートフォリオ一覧</h3>
+          <span class="text-xs text-slate-400">残高は直接書き換えてEnterで即更新できます</span>
+        </div>
+        <div id="assetList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: 🏆 クエスト＆設定 (Quests, Trophies & Data Management) -->
+    <!-- =================================================================== -->
+    <section id="tab-quests" class="tab-panel hidden space-y-5">
+      <!-- 今月のデイリー/マンスリーミッション -->
+      <div class="rpg-card p-4 sm:p-5">
+        <h2 class="font-rpg text-lg text-amber-300 mb-3">⚔ 今月のギルドミッション（自動判定）</h2>
+        <div id="monthlyMissions" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- 生涯実績トロフィー -->
+      <div class="rpg-card p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-rpg text-lg text-amber-300">🏆 生涯実績トロフィー</h2>
+          <span id="trophySummaryBadge" class="font-rpg text-xs px-2.5 py-1 rounded bg-amber-500/20 border border-amber-400 text-amber-200">0 / 10</span>
+        </div>
+        <div id="trophyGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- データ管理＆プリセット -->
+      <div class="rpg-card p-4 sm:p-5">
+        <h2 class="font-rpg text-lg text-amber-300 mb-2">⚙️ 冒険の書（データ管理・プリセット）</h2>
+        <p class="text-xs text-slate-400 mb-4">すべてのデータはお使いのブラウザ（localStorage）に自動保存されます。</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rpg-sub p-4 space-y-2.5">
+            <div class="text-xs font-bold text-amber-300">📖 テンプレートを読み込む</div>
+            <button onclick="confirmLoadPreset('couple')" class="rpg-btn w-full text-left px-3.5 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-xs font-bold text-amber-200">
+              👫 サンプル：共働き夫婦（資産形成中）
+            </button>
+            <button onclick="confirmLoadPreset('single')" class="rpg-btn w-full text-left px-3.5 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-sky-500/40 text-xs font-bold text-sky-200">
+              🌱 サンプル：20代独身スタート
+            </button>
+            <button onclick="confirmLoadPreset('empty')" class="rpg-btn w-full text-left px-3.5 py-2.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/50 text-xs font-bold text-rose-200">
+              🧹 ゼロから始める（データ初期化）
+            </button>
+          </div>
+
+          <div class="rpg-sub p-4 space-y-2.5">
+            <div class="text-xs font-bold text-sky-300">💾 バックアップ（JSONエクスポート / インポート）</div>
+            <button onclick="exportJSON()" class="rpg-btn w-full px-3.5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">
+              ⬇ JSONファイルでバックアップ保存
+            </button>
+            <label class="rpg-btn block w-full text-center px-3.5 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white cursor-pointer">
+              ⬆ JSONファイルから復元する
+              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- モバイル用ボトムナビゲーション -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0b1120]/95 backdrop-blur-md border-t border-amber-500/40 grid grid-cols-4 px-1 py-1.5">
+    <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn flex flex-col items-center py-1.5 rounded-lg border border-transparent text-[10px] font-bold text-slate-300">
+      <span class="text-base">🏰</span><span>ステータス</span>
+    </button>
+    <button data-tab="budget" onclick="switchTab('budget')" class="nav-btn flex flex-col items-center py-1.5 rounded-lg border border-transparent text-[10px] font-bold text-slate-300">
+      <span class="text-base">📝</span><span>家計簿</span>
+    </button>
+    <button data-tab="assets" onclick="switchTab('assets')" class="nav-btn flex flex-col items-center py-1.5 rounded-lg border border-transparent text-[10px] font-bold text-slate-300">
+      <span class="text-base">💎</span><span>資産・NISA</span>
+    </button>
+    <button data-tab="quests" onclick="switchTab('quests')" class="nav-btn flex flex-col items-center py-1.5 rounded-lg border border-transparent text-[10px] font-bold text-slate-300">
+      <span class="text-base">🏆</span><span>クエスト</span>
+    </button>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 1. 定数・カテゴリ定義・トロフィー定義
+    // =========================================================================
+    const STORAGE_KEY = 'asset_quest_v1';
+
+    const CATEGORIES = {
+      income: ['給与', 'ボーナス', '配当金', '副業', 'その他収入'],
+      fixed: ['家賃・住宅', '光熱費', '通信費', '保険・サブスク', '車・交通'],
+      variable: ['食費', '日用品', '趣味・娯楽', '子ども・教育', '交際費', '医療・その他'],
+      invest: ['新NISA成長枠', '新NISAつみたて枠', '特定口座・株', '貯金・防衛資金']
+    };
+
+    const TYPE_LABELS = {
+      income: { label: '収入', color: 'text-emerald-400', bg: 'bg-emerald-500/15 border-emerald-500/40' },
+      fixed: { label: '固定費', color: 'text-orange-400', bg: 'bg-orange-500/15 border-orange-500/40' },
+      variable: { label: '変動費', color: 'text-rose-400', bg: 'bg-rose-500/15 border-rose-500/40' },
+      invest: { label: '投資・貯蓄', color: 'text-sky-400', bg: 'bg-sky-500/15 border-sky-500/40' }
+    };
+
+    const TROPHIES = [
+      { id: 'first_tx', icon: '📝', title: '冒険の第一歩', desc: '家計簿を1件以上記録する' },
+      { id: 'asset_100', icon: '🥉', title: '資産100万円突破', desc: '総資産が100万円に到達' },
+      { id: 'asset_500', icon: '🥈', title: '資産500万円突破', desc: '総資産が500万円に到達' },
+      { id: 'asset_1000', icon: '🥇', title: '大台！資産1,000万円', desc: '総資産が1,000万円を突破' },
+      { id: 'asset_3000', icon: '👑', title: 'アッパーマス層', desc: '総資産が3,000万円を突破' },
+      { id: 'div_10k', icon: '🌱', title: '配当 月1万円達成', desc: '予想月間配当が1万円以上' },
+      { id: 'div_50k', icon: '🌳', title: '配当 月5万円達成', desc: '予想月間配当が5万円以上' },
+      { id: 'nisa_annual', icon: '💎', title: 'NISA年間枠コンプ', desc: '今年のNISA成長枠を満額達成' },
+      { id: 'save_50', icon: '🔥', title: '超節約家（貯蓄率50%）', desc: '今月の貯蓄・投資率が50%以上' },
+      { id: 'fire_100', icon: '🐉', title: '生活費モンスター撃破', desc: '配当だけで生活費カバー率100%' }
+    ];
+
+    // =========================================================================
+    // 2. サンプルデータ生成
+    // =========================================================================
+    function getCurrentMonthStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function makePreset(key) {
+      const ym = getCurrentMonthStr();
+      const [y, m] = ym.split('-').map(Number);
+      const prevMonth = (offset) => {
+        const dt = new Date(y, m - 1 - offset, 1);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      };
+
+      if (key === 'single') {
+        return {
+          heroName: 'ルーキー冒険者',
+          exp: 120,
+          nisaMode: 'single',
+          nisaAnnual: { growth: 60, tsumitate: 40 },
+          assets: [
+            { id: uid(), name: '全世界株式（オルカン）', category: 'インデックス投信', balance: 800000, target: 3000000, yieldPct: 0, nisaType: 'つみたて枠' },
+            { id: uid(), name: '高配当日本株ETF', category: '高配当株・ETF', balance: 400000, target: 2000000, yieldPct: 3.8, nisaType: '成長枠' },
+            { id: uid(), name: '生活防衛資金（銀行）', category: '現金・預金', balance: 600000, target: 1000000, yieldPct: 0.1, nisaType: '特定・現金' }
+          ],
+          goals: [
+            { id: uid(), title: '生活防衛資金 100万円', target: 1000000, link: 'cash' },
+            { id: uid(), title: 'まずは資産300万円', target: 3000000, link: 'total' }
+          ],
+          transactions: [
+            { id: uid(), date: `${ym}-25`, type: 'income', category: '給与', amount: 240000, memo: '今月の給料' },
+            { id: uid(), date: `${ym}-01`, type: 'fixed', category: '家賃・住宅', amount: 65000, memo: '家賃' },
+            { id: uid(), date: `${ym}-05`, type: 'fixed', category: '通信費', amount: 4500, memo: 'スマホ・ネット' },
+            { id: uid(), date: `${ym}-10`, type: 'variable', category: '食費', amount: 35000, memo: 'スーパー・外食' },
+            { id: uid(), date: `${ym}-15`, type: 'invest', category: '新NISAつみたて枠', amount: 50000, memo: 'オルカン積立' },
+            { id: uid(), date: `${ym}-18`, type: 'invest', category: '新NISA成長枠', amount: 30000, memo: '高配当ETF買付' }
+          ],
+          history: [
+            { month: prevMonth(3), total: 1450000 },
+            { month: prevMonth(2), total: 1580000 },
+            { month: prevMonth(1), total: 1690000 },
+            { month: ym, total: 1800000 }
+          ],
+          unlockedTrophies: ['first_tx', 'asset_100']
+        };
+      }
+
+      if (key === 'empty') {
+        return {
+          heroName: '冒険者',
+          exp: 0,
+          nisaMode: 'single',
+          nisaAnnual: { growth: 0, tsumitate: 0 },
+          assets: [],
+          goals: [
+            { id: uid(), title: '生活防衛資金 100万円', target: 1000000, link: 'cash' },
+            { id: uid(), title: '資産1,000万円突破', target: 10000000, link: 'total' }
+          ],
+          transactions: [],
+          history: [{ month: ym, total: 0 }],
+          unlockedTrophies: []
+        };
+      }
+
+      // デフォルト：共働き夫婦（資産形成中）
+      return {
+        heroName: '資産形成ナイト',
+        exp: 340,
+        nisaMode: 'couple',
+        nisaAnnual: { growth: 360, tsumitate: 60 },
+        assets: [
+          { id: uid(), name: '高配当日本株ETF (A)', category: '高配当株・ETF', balance: 2400000, target: 12000000, yieldPct: 4.2, nisaType: '成長枠' },
+          { id: uid(), name: '高配当キャッシュフローETF (B)', category: '高配当株・ETF', balance: 1500000, target: 12000000, yieldPct: 3.6, nisaType: '成長枠' },
+          { id: uid(), name: '全世界株式（オルカン）', category: 'インデックス投信', balance: 1100000, target: 8500000, yieldPct: 0, nisaType: 'つみたて枠' },
+          { id: uid(), name: '頭金・維持費インデックス', category: 'インデックス投信', balance: 550000, target: 2000000, yieldPct: 1.5, nisaType: '特定・現金' },
+          { id: uid(), name: '生活防衛資金（もしも貯金）', category: '現金・預金', balance: 500000, target: 1000000, yieldPct: 0.1, nisaType: '特定・現金' }
+        ],
+        goals: [
+          { id: uid(), title: '生活防衛資金 100万円', target: 1000000, link: 'cash' },
+          { id: uid(), title: '資産1,000万円突破（第1関門）', target: 10000000, link: 'total' },
+          { id: uid(), title: '夫婦NISA 生涯枠 3,600万円', target: 36000000, link: 'nisa' }
+        ],
+        transactions: [
+          { id: uid(), date: `${ym}-25`, type: 'income', category: '給与', amount: 395000, memo: '夫婦手取り合計' },
+          { id: uid(), date: `${ym}-12`, type: 'income', category: '配当金', amount: 18500, memo: '高配当ETF 分配金' },
+          { id: uid(), date: `${ym}-01`, type: 'fixed', category: '家賃・住宅', amount: 61000, memo: '家賃' },
+          { id: uid(), date: `${ym}-05`, type: 'fixed', category: '光熱費', amount: 13000, memo: '電気・ガス・水道' },
+          { id: uid(), date: `${ym}-06`, type: 'fixed', category: '通信費', amount: 13000, memo: 'スマホ2台＋光回線' },
+          { id: uid(), date: `${ym}-10`, type: 'variable', category: '食費', amount: 60000, memo: '食費・日用品' },
+          { id: uid(), date: `${ym}-15`, type: 'variable', category: '趣味・娯楽', amount: 35000, memo: '夫婦のお小遣い・外食' },
+          { id: uid(), date: `${ym}-20`, type: 'invest', category: '新NISA成長枠', amount: 150000, memo: '高配当ETF 定期買付' },
+          { id: uid(), date: `${ym}-22`, type: 'invest', category: '新NISAつみたて枠', amount: 30000, memo: 'オルカン積立' }
+        ],
+        history: [
+          { month: prevMonth(4), total: 4650000 },
+          { month: prevMonth(3), total: 5020000 },
+          { month: prevMonth(2), total: 5380000 },
+          { month: prevMonth(1), total: 5710000 },
+          { month: ym, total: 6050000 }
+        ],
+        unlockedTrophies: ['first_tx', 'asset_100', 'asset_500', 'div_10k']
+      };
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    // =========================================================================
+    // 3. 状態読み込み＆保存
+    // =========================================================================
+    let state = loadState();
+    let currentTab = 'dashboard';
+    let charts = { allocation: null, history: null, expense: null };
+    let pendingConfirmCallback = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return makePreset('couple');
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. 共通計算ヘルパー
+    // =========================================================================
+    function getStats() {
+      const totalAssets = state.assets.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+      const cashAssets = state.assets.filter(a => a.category === '現金・預金').reduce((s, a) => s + (Number(a.balance) || 0), 0);
+      const nisaAssets = state.assets.filter(a => a.nisaType === '成長枠' || a.nisaType === 'つみたて枠').reduce((s, a) => s + (Number(a.balance) || 0), 0);
+      const annualDiv = state.assets.reduce((s, a) => s + ((Number(a.balance) || 0) * ((Number(a.yieldPct) || 0) / 100)), 0);
+      const monthlyDiv = annualDiv / 12;
+
+      const ym = document.getElementById('budgetMonth')?.value || getCurrentMonthStr();
+      const monthTx = state.transactions.filter(t => t.date.startsWith(ym));
+      const mIncome = monthTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const mExpense = monthTx.filter(t => t.type === 'fixed' || t.type === 'variable').reduce((s, t) => s + t.amount, 0);
+      const mInvest = monthTx.filter(t => t.type === 'invest').reduce((s, t) => s + t.amount, 0);
+      const mFree = mIncome - mExpense - mInvest;
+      const mCashflow = mIncome - mExpense;
+      const savingsRate = mIncome > 0 ? Math.max(0, ((mIncome - mExpense) / mIncome) * 100) : 0;
+
+      const baseExpense = mExpense > 0 ? mExpense : 200000;
+      const coverRate = baseExpense > 0 ? (monthlyDiv / baseExpense) * 100 : 0;
+
+      return {
+        totalAssets, cashAssets, nisaAssets, annualDiv, monthlyDiv,
+        ym, monthTx, mIncome, mExpense, mInvest, mFree, mCashflow, savingsRate, baseExpense, coverRate
+      };
+    }
+
+    function getHeroJob(totalAssets, coverRate) {
+      if (coverRate >= 100) return { name: '自由の勇者', key: 'hero' };
+      if (coverRate >= 50 || totalAssets >= 30000000) return { name: 'サイドFIRE賢者', key: 'sage' };
+      if (coverRate >= 15 || totalAssets >= 10000000) return { name: '配当魔導士', key: 'mage' };
+      if (totalAssets >= 5000000) return { name: '資産の騎士', key: 'knight' };
+      if (totalAssets >= 1000000) return { name: '貯蓄の剣士', key: 'swordsman' };
+      return { name: '見習い冒険者', key: 'novice' };
+    }
+
+    function getHeroSVG(jobKey) {
+      const colors = {
+        novice: { armor: '#475569', cape: '#64748b', accent: '#94a3b8' },
+        swordsman: { armor: '#2563eb', cape: '#1e40af', accent: '#38bdf8' },
+        knight: { armor: '#0284c7', cape: '#0369a1', accent: '#fbbf24' },
+        mage: { armor: '#6d28d9', cape: '#4c1d95', accent: '#34d399' },
+        sage: { armor: '#0f766e', cape: '#115e59', accent: '#fbbf24' },
+        hero: { armor: '#f59e0b', cape: '#dc2626', accent: '#fef08a' }
+      }[jobKey] || { armor: '#475569', cape: '#64748b', accent: '#94a3b8' };
+
+      return `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-xl">
+          <ellipse cx="60" cy="108" rx="30" ry="6" fill="rgba(0,0,0,0.45)"/>
+          ${jobKey === 'hero' || jobKey === 'sage' ? `<circle cx="60" cy="58" r="46" fill="rgba(245,158,11,0.12)" stroke="${colors.accent}" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
+          <path d="M32 98 L44 56 H76 L88 98 Z" fill="${colors.cape}" stroke="${colors.accent}" stroke-width="2"/>
+          <rect x="44" y="58" width="32" height="34" rx="6" fill="${colors.armor}" stroke="${colors.accent}" stroke-width="2"/>
+          <circle cx="60" cy="39" r="17" fill="#fde68a" stroke="#d97706" stroke-width="2"/>
+          ${jobKey === 'hero'
+            ? `<polygon points="45,26 49,12 56,22 60,10 64,22 71,12 75,26" fill="#fbbf24" stroke="#fef08a" stroke-width="1.5"/>`
+            : `<path d="M42 35 Q60 16 78 35 Z" fill="${colors.armor}" stroke="${colors.accent}" stroke-width="1.5"/>`
+          }
+          <circle cx="54" cy="40" r="2.5" fill="#0f172a"/>
+          <circle cx="66" cy="40" r="2.5" fill="#0f172a"/>
+          <path d="M54 47 Q60 52 66 47" stroke="#0f172a" stroke-width="2" fill="none"/>
+          <line x1="94" y1="22" x2="94" y2="86" stroke="${colors.accent}" stroke-width="5" stroke-linecap="round"/>
+          <line x1="85" y1="70" x2="103" y2="70" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+        </svg>`;
+    }
+
+    function fmtYen(n) {
+      return '¥' + Math.round(n || 0).toLocaleString();
+    }
+
+    // =========================================================================
+    // 5. EXP付与・トロフィー自動判定・トースト＆紙吹雪
+    // =========================================================================
+    function gainExp(amount, msg) {
+      const oldLv = Math.floor(state.exp / 100) + 1;
+      state.exp += amount;
+      const newLv = Math.floor(state.exp / 100) + 1;
+      saveState();
+      if (newLv > oldLv) {
+        showToast(`🎉 LEVEL UP! Lv.${newLv} になった！`, '🌟');
+        launchConfetti(85);
+      } else if (msg) {
+        showToast(`+${amount} EXP! ${msg}`, '✨');
+      }
+      evaluateTrophies(true);
+    }
+
+    function evaluateTrophies(notify = false) {
+      const st = getStats();
+      const maxGrowth = state.nisaMode === 'couple' ? 480 : 240;
+      const conds = {
+        first_tx: state.transactions.length >= 1,
+        asset_100: st.totalAssets >= 1000000,
+        asset_500: st.totalAssets >= 5000000,
+        asset_1000: st.totalAssets >= 10000000,
+        asset_3000: st.totalAssets >= 30000000,
+        div_10k: st.monthlyDiv >= 10000,
+        div_50k: st.monthlyDiv >= 50000,
+        nisa_annual: (state.nisaAnnual?.growth || 0) >= maxGrowth,
+        save_50: st.savingsRate >= 50 && st.mIncome > 0,
+        fire_100: st.coverRate >= 100
+      };
+
+      let newlyUnlocked = false;
+      Object.entries(conds).forEach(([id, ok]) => {
+        if (ok && !state.unlockedTrophies.includes(id)) {
+          state.unlockedTrophies.push(id);
+          newlyUnlocked = true;
+          if (notify) {
+            const t = TROPHIES.find(x => x.id === id);
+            if (t) showToast(`実績解除: ${t.title}`, '🏆');
+            launchConfetti(60);
+          }
+        }
+      });
+      if (newlyUnlocked) saveState();
+    }
+
+    function showToast(msg, icon = '✨') {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function openConfirm(title, body, cb) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmBody').textContent = body;
+      pendingConfirmCallback = cb;
+      const m = document.getElementById('confirmModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeConfirm(ok) {
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      if (ok && pendingConfirmCallback) pendingConfirmCallback();
+      pendingConfirmCallback = null;
+    }
+
+    // =========================================================================
+    // 6. タブ切り替え＆全体レンダリング
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('tab-active', active);
+      });
+
+      renderAll();
+    }
+
+    function renderAll() {
+      const lv = Math.floor(state.exp / 100) + 1;
+      const expMod = state.exp % 100;
+      document.getElementById('headerLv').textContent = `Lv.${lv}`;
+      document.getElementById('headerExpBar').style.width = `${expMod}%`;
+
+      if (currentTab === 'dashboard') renderDashboard();
+      if (currentTab === 'budget') renderBudget();
+      if (currentTab === 'assets') renderAssets();
+      if (currentTab === 'quests') renderQuests();
+    }
+
+    // =========================================================================
+    // 7. TAB 1: ダッシュボード描画
+    // =========================================================================
+    function renderDashboard() {
+      const st = getStats();
+      const lv = Math.floor(state.exp / 100) + 1;
+      const expMod = state.exp % 100;
+      const job = getHeroJob(st.totalAssets, st.coverRate);
+
+      document.getElementById('heroLvText').textContent = `Lv.${lv}`;
+      document.getElementById('heroNameInput').value = state.heroName;
+      document.getElementById('heroJobBadge').textContent = job.name;
+      document.getElementById('heroSvgBox').innerHTML = getHeroSVG(job.key);
+      document.getElementById('heroExpText').textContent = `${expMod} / 100 EXP (累計 ${state.exp})`;
+      document.getElementById('heroExpBar').style.width = `${expMod}%`;
+
+      // 生活費モンスターHP
+      const remainHp = Math.max(0, st.baseExpense - st.monthlyDiv);
+      const hpPct = Math.max(0, Math.min(100, (remainHp / st.baseExpense) * 100));
+      document.getElementById('bossTitle').textContent = st.coverRate >= 100 ? '生活費ドラゴン【撃破済】' : '今月の生活費モンスター';
+      document.getElementById('bossHpText').textContent = `残り HP ${fmtYen(remainHp)} / ${fmtYen(st.baseExpense)}`;
+      document.getElementById('bossHpBar').style.width = `${hpPct}%`;
+      document.getElementById('bossSubText').innerHTML = st.coverRate >= 100
+        ? `🎉 配当だけで生活費を完全カバー！自由の勇者です！`
+        : `予想月間配当（${fmtYen(st.monthlyDiv)}）で生活費の <span class="text-emerald-300 font-bold">${st.coverRate.toFixed(1)}%</span> を自動で削っています！`;
+
+      // KPI
+      document.getElementById('kpiTotalAsset').textContent = fmtYen(st.totalAssets);
+      document.getElementById('kpiAssetSub').textContent = `登録資産: ${state.assets.length}件`;
+      document.getElementById('kpiMonthCashflow').textContent = (st.mCashflow >= 0 ? '+' : '') + fmtYen(st.mCashflow);
+      document.getElementById('kpiMonthCashflow').className = `font-rpg text-xl sm:text-2xl font-bold mt-1 ${st.mCashflow >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('kpiSavingsRate').textContent = `貯蓄・投資率: ${st.savingsRate.toFixed(1)}%`;
+      document.getElementById('kpiAnnualDiv').textContent = fmtYen(st.annualDiv);
+      document.getElementById('kpiMonthlyDiv').textContent = `月平均: ${fmtYen(st.monthlyDiv)}`;
+      document.getElementById('kpiCoverRate').textContent = `${st.coverRate.toFixed(1)}%`;
+
+      // 目標クエスト
+      const goalsEl = document.getElementById('goalsList');
+      if (state.goals.length === 0) {
+        goalsEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">目標クエストがまだありません。「＋ 目標を追加」から作成しましょう！</p>`;
+      } else {
+        goalsEl.innerHTML = state.goals.map(g => {
+          const cur = g.link === 'cash' ? st.cashAssets : g.link === 'nisa' ? st.nisaAssets : st.totalAssets;
+          const pct = Math.min(100, (cur / g.target) * 100);
+          const clear = pct >= 100;
+          return `
+            <div class="rpg-sub p-3.5">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                  <span>${clear ? '🏆' : '🎯'}</span>
+                  <span class="text-xs sm:text-sm font-bold ${clear ? 'text-amber-300' : 'text-white'}">${escapeHtml(g.title)}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-rpg text-xs ${clear ? 'text-emerald-300' : 'text-amber-300'}">${pct.toFixed(1)}%</span>
+                  <button onclick="deleteGoal('${g.id}')" class="text-slate-500 hover:text-rose-400 text-xs" title="削除">✕</button>
+                </div>
+              </div>
+              <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-500 ${clear ? 'bg-gradient-to-r from-amber-400 to-emerald-400' : 'bg-gradient-to-r from-sky-500 to-amber-400'}" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                <span>現在: ${fmtYen(cur)}</span>
+                <span>目標: ${fmtYen(g.target)}</span>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      renderDashboardCharts(st);
+    }
+
+    function renderDashboardCharts(st) {
+      // 1. 資産配分ドーナツ
+      const catMap = {};
+      state.assets.forEach(a => {
+        catMap[a.category] = (catMap[a.category] || 0) + (Number(a.balance) || 0);
+      });
+      const labels = Object.keys(catMap);
+      const data = Object.values(catMap).map(v => Math.round(v / 10000));
+
+      if (charts.allocation) charts.allocation.destroy();
+      charts.allocation = new Chart(document.getElementById('allocationChart'), {
+        type: 'doughnut',
+        data: {
+          labels: labels.length ? labels : ['未登録'],
+          datasets: [{
+            data: data.length ? data : [1],
+            backgroundColor: ['#f59e0b', '#38bdf8', '#10b981', '#a78bfa', '#fb7185'],
+            borderColor: '#0b1120',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'right', labels: { color: '#cbd5e1', font: { size: 11 } } }
+          }
+        }
+      });
+
+      // 2. 総資産推移ライン
+      const hist = [...state.history].sort((a, b) => a.month.localeCompare(b.month));
+      if (charts.history) charts.history.destroy();
+      charts.history = new Chart(document.getElementById('historyChart'), {
+        type: 'line',
+        data: {
+          labels: hist.map(h => h.month),
+          datasets: [{
+            label: '総資産 (万円)',
+            data: hist.map(h => Math.round(h.total / 10000)),
+            borderColor: '#fbbf24',
+            backgroundColor: 'rgba(245, 158, 11, 0.16)',
+            fill: true,
+            tension: 0.25,
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.08)' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.12)' }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    function updateHeroName(val) {
+      state.heroName = val.trim() || '冒険者';
+      saveState();
+      showToast('勇者の名前を変更しました！', '⚔️');
+    }
+
+    function snapshotAssetHistory() {
+      const st = getStats();
+      const ym = getCurrentMonthStr();
+      const idx = state.history.findIndex(h => h.month === ym);
+      if (idx >= 0) state.history[idx].total = st.totalAssets;
+      else state.history.push({ month: ym, total: st.totalAssets });
+      saveState();
+      gainExp(20, `${ym}の総資産を記録しました！`);
+      renderDashboard();
+    }
+
+    function toggleGoalForm() {
+      document.getElementById('goalForm').classList.toggle('hidden');
+    }
+
+    function addGoal(e) {
+      e.preventDefault();
+      const title = document.getElementById('goalTitle').value.trim();
+      const target = Number(document.getElementById('goalTarget').value);
+      const link = document.getElementById('goalLink').value;
+      if (!title || target <= 0) return;
+      state.goals.push({ id: uid(), title, target, link });
+      saveState();
+      e.target.reset();
+      toggleGoalForm();
+      gainExp(15, '新しい目標クエストを設定！');
+      renderDashboard();
+    }
+
+    function deleteGoal(id) {
+      state.goals = state.goals.filter(g => g.id !== id);
+      saveState();
+      renderDashboard();
+    }
+
+    // =========================================================================
+    // 8. TAB 2: 家計簿描画＆操作
+    // =========================================================================
+    function updateCategoryOptions() {
+      const type = document.getElementById('txType').value;
+      const sel = document.getElementById('txCategory');
+      sel.innerHTML = CATEGORIES[type].map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function shiftMonth(delta) {
+      const input = document.getElementById('budgetMonth');
+      const [y, m] = (input.value || getCurrentMonthStr()).split('-').map(Number);
+      const dt = new Date(y, m - 1 + delta, 1);
+      input.value = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      renderBudget();
+    }
+
+    function addTransaction(e) {
+      e.preventDefault();
+      const date = document.getElementById('txDate').value;
+      const type = document.getElementById('txType').value;
+      const category = document.getElementById('txCategory').value;
+      const amount = Number(document.getElementById('txAmount').value);
+      const memo = document.getElementById('txMemo').value.trim();
+      if (!date || amount <= 0) return;
+
+      state.transactions.unshift({ id: uid(), date, type, category, amount, memo });
+      saveState();
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txMemo').value = '';
+      gainExp(15, `${category}を記録した！`);
+      renderBudget();
+    }
+
+    function deleteTransaction(id) {
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      saveState();
+      renderBudget();
+    }
+
+    function renderBudget() {
+      const st = getStats();
+      document.getElementById('sumIncome').textContent = fmtYen(st.mIncome);
+      document.getElementById('sumExpense').textContent = fmtYen(st.mExpense);
+      document.getElementById('sumInvest').textContent = fmtYen(st.mInvest);
+      document.getElementById('sumFree').textContent = (st.mFree >= 0 ? '+' : '') + fmtYen(st.mFree);
+      document.getElementById('sumRate').textContent = `${st.savingsRate.toFixed(1)}%`;
+
+      const filter = document.getElementById('txFilter').value;
+      const list = st.monthTx
+        .filter(t => filter === 'all' || t.type === filter)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const txEl = document.getElementById('txList');
+      if (list.length === 0) {
+        txEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">この月の記録はまだありません。</p>`;
+      } else {
+        txEl.innerHTML = list.map(t => {
+          const meta = TYPE_LABELS[t.type];
+          return `
+            <div class="rpg-sub px-3 py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] px-1.5 py-0.5 rounded border ${meta.bg} ${meta.color} font-bold">${meta.label}</span>
+                  <span class="text-xs font-bold text-white truncate">${escapeHtml(t.category)}</span>
+                  <span class="text-[11px] text-slate-400">${t.date.slice(5)}</span>
+                </div>
+                ${t.memo ? `<div class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHtml(t.memo)}</div>` : ''}
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="font-rpg text-sm font-bold ${meta.color}">${t.type === 'income' ? '+' : ''}${fmtYen(t.amount)}</span>
+                <button onclick="deleteTransaction('${t.id}')" class="text-slate-500 hover:text-rose-400 text-xs" title="削除">✕</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // 支出内訳ドーナツチャート
+      const expMap = {};
+      st.monthTx.filter(t => t.type === 'fixed' || t.type === 'variable').forEach(t => {
+        expMap[t.category] = (expMap[t.category] || 0) + t.amount;
+      });
+      const eLabels = Object.keys(expMap);
+      const eData = Object.values(expMap);
+
+      if (charts.expense) charts.expense.destroy();
+      charts.expense = new Chart(document.getElementById('expenseChart'), {
+        type: 'doughnut',
+        data: {
+          labels: eLabels.length ? eLabels : ['支出なし'],
+          datasets: [{
+            data: eData.length ? eData : [1],
+            backgroundColor: ['#f43f5e', '#fb923c', '#f59e0b', '#a78bfa', '#38bdf8', '#ec4899'],
+            borderColor: '#0b1120',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', font: { size: 11 } } } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 9. TAB 3: 資産・NISA描画＆操作
+    // =========================================================================
+    function setNisaMode(mode) {
+      state.nisaMode = mode;
+      saveState();
+      evaluateTrophies(true);
+      renderAssets();
+    }
+
+    function updateNisaAnnual() {
+      state.nisaAnnual = {
+        growth: Math.max(0, Number(document.getElementById('inNisaGrowth').value) || 0),
+        tsumitate: Math.max(0, Number(document.getElementById('inNisaTsumi').value) || 0)
+      };
+      saveState();
+      evaluateTrophies(true);
+      renderAssets();
+    }
+
+    function addAsset(e) {
+      e.preventDefault();
+      const name = document.getElementById('asName').value.trim();
+      const category = document.getElementById('asCat').value;
+      const balance = Number(document.getElementById('asBalance').value) || 0;
+      const target = Number(document.getElementById('asTarget').value) || Math.max(balance, 1000000);
+      const yieldPct = Number(document.getElementById('asYield').value) || 0;
+      const nisaType = document.getElementById('asNisa').value;
+      if (!name) return;
+
+      state.assets.push({ id: uid(), name, category, balance, target, yieldPct, nisaType });
+      saveState();
+      e.target.reset();
+      gainExp(25, `資産「${name}」を追加！`);
+      renderAssets();
+    }
+
+    function updateAssetBalance(id, newVal) {
+      const a = state.assets.find(x => x.id === id);
+      if (!a) return;
+      a.balance = Math.max(0, Number(newVal) || 0);
+      saveState();
+      gainExp(10, `残高を更新！`);
+      renderAssets();
+    }
+
+    function deleteAsset(id) {
+      state.assets = state.assets.filter(a => a.id !== id);
+      saveState();
+      renderAssets();
+    }
+
+    function renderAssets() {
+      const st = getStats();
+      const isCouple = state.nisaMode === 'couple';
+      const maxG = isCouple ? 480 : 240;
+      const maxT = isCouple ? 240 : 120;
+      const maxL = isCouple ? 3600 : 1800;
+
+      document.getElementById('nisaSingleBtn').className = `px-3 py-1.5 rounded-md text-xs font-bold transition ${!isCouple ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'}`;
+      document.getElementById('nisaCoupleBtn').className = `px-3 py-1.5 rounded-md text-xs font-bold transition ${isCouple ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'}`;
+
+      const usedG = state.nisaAnnual?.growth || 0;
+      const usedT = state.nisaAnnual?.tsumitate || 0;
+      const usedL = Math.round(st.nisaAssets / 10000);
+
+      document.getElementById('inNisaGrowth').value = usedG;
+      document.getElementById('nisaGrowthMax').textContent = `/ ${maxG}万`;
+      const pctG = Math.min(100, (usedG / maxG) * 100);
+      document.getElementById('nisaGrowthPct').textContent = `${pctG.toFixed(0)}%`;
+      document.getElementById('nisaGrowthBar').style.width = `${pctG}%`;
+
+      document.getElementById('inNisaTsumi').value = usedT;
+      document.getElementById('nisaTsumiMax').textContent = `/ ${maxT}万`;
+      const pctT = Math.min(100, (usedT / maxT) * 100);
+      document.getElementById('nisaTsumiPct').textContent = `${pctT.toFixed(0)}%`;
+      document.getElementById('nisaTsumiBar').style.width = `${pctT}%`;
+
+      const pctL = Math.min(100, (usedL / maxL) * 100);
+      document.getElementById('nisaLifeUsed').textContent = `${usedL.toLocaleString()}万円`;
+      document.getElementById('nisaLifeMax').textContent = `/ ${maxL.toLocaleString()}万円`;
+      document.getElementById('nisaLifePct').textContent = `${pctL.toFixed(1)}%`;
+      document.getElementById('nisaLifeBar').style.width = `${pctL}%`;
+
+      // 資産一覧
+      const el = document.getElementById('assetList');
+      if (state.assets.length === 0) {
+        el.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">資産がまだ登録されていません。</p>`;
+        return;
+      }
+      el.innerHTML = state.assets.map(a => {
+        const pct = a.target > 0 ? Math.min(100, (a.balance / a.target) * 100) : 0;
+        const estDiv = a.balance * ((a.yieldPct || 0) / 100);
+        return `
+          <div class="rpg-sub p-3.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-white">${escapeHtml(a.name)}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">${a.category}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300">${a.nisaType}</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">
+                  利回り ${a.yieldPct}% ／ 予想年間配当: <span class="text-emerald-300 font-bold">${fmtYen(estDiv)}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1">
+                  <span class="text-xs text-slate-400">¥</span>
+                  <input type="number" value="${a.balance}" step="10000" onchange="updateAssetBalance('${a.id}', this.value)"
+                    class="w-28 rounded bg-slate-900 border border-amber-500/50 px-2 py-1 text-right font-rpg text-sm font-bold text-amber-300 focus:outline-none" />
+                </div>
+                <button onclick="deleteAsset('${a.id}')" class="text-slate-500 hover:text-rose-400 text-xs px-1" title="削除">✕</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="flex-1 h-2 bg-slate-950 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-sky-500 to-emerald-400" style="width: ${pct}%"></div>
+              </div>
+              <span class="text-[11px] font-rpg text-slate-300 w-24 text-right">${pct.toFixed(0)}% / ${(a.target/10000).toLocaleString()}万</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 10. TAB 4: クエスト＆実績＆データ管理
+    // =========================================================================
+    function renderQuests() {
+      const st = getStats();
+      const missions = [
+        { title: '今月の家計簿を3件以上記録する', done: st.monthTx.length >= 3, progress: `${st.monthTx.length} / 3件` },
+        { title: '今月の貯蓄・投資率 20%以上を達成', done: st.savingsRate >= 20 && st.mIncome > 0, progress: `${st.savingsRate.toFixed(1)}%` },
+        { title: '配当金収入を記録する', done: st.monthTx.some(t => t.category === '配当金'), progress: st.monthTx.some(t => t.category === '配当金') ? '達成！' : '未記録' },
+        { title: '今月の収支を黒字キープ', done: st.mCashflow > 0, progress: fmtYen(st.mCashflow) }
+      ];
+
+      document.getElementById('monthlyMissions').innerHTML = missions.map(m => `
+        <div class="rpg-sub p-3.5 flex items-center justify-between gap-2 ${m.done ? 'border-emerald-500/60 bg-emerald-950/20' : ''}">
+          <div class="flex items-center gap-2.5">
+            <span class="text-lg">${m.done ? '✅' : '⬜'}</span>
+            <div>
+              <div class="text-xs sm:text-sm font-bold ${m.done ? 'text-emerald-300' : 'text-slate-200'}">${m.title}</div>
+              <div class="text-[11px] text-slate-400">現在: ${m.progress}</div>
+            </div>
+          </div>
+          <span class="font-rpg text-xs ${m.done ? 'text-emerald-300' : 'text-slate-500'}">${m.done ? 'CLEAR' : '挑戦中'}</span>
+        </div>`).join('');
+
+      document.getElementById('trophySummaryBadge').textContent = `${state.unlockedTrophies.length} / ${TROPHIES.length}`;
+      document.getElementById('trophyGrid').innerHTML = TROPHIES.map(t => {
+        const ok = state.unlockedTrophies.includes(t.id);
+        return `
+          <div class="p-3 rounded-xl border flex items-center gap-3 transition ${ok ? 'trophy-unlocked' : 'border-slate-700/80 bg-slate-900/50 opacity-50'}">
+            <div class="text-2xl ${ok ? '' : 'grayscale'}">${t.icon}</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold ${ok ? 'text-amber-200' : 'text-slate-400'} truncate">${t.title}</div>
+              <div class="text-[11px] text-slate-400 truncate">${t.desc}</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function confirmLoadPreset(key) {
+      const names = { couple: 'サンプル：共働き夫婦', single: 'サンプル：20代独身スタート', empty: 'ゼロから始める（データ初期化）' };
+      openConfirm('データ切り替えの確認', `現在のデータを上書きして「${names[key]}」を読み込みますか？`, () => {
+        state = makePreset(key);
+        saveState();
+        evaluateTrophies(false);
+        showToast(`「${names[key]}」を読み込みました！`, '📖');
+        switchTab('dashboard');
+      });
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `asset_quest_backup_${getCurrentMonthStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップを保存しました！', '💾');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.assets) || !Array.isArray(parsed.transactions)) throw new Error('Invalid');
+          state = parsed;
+          saveState();
+          showToast('バックアップから復元しました！', '✨');
+          switchTab('dashboard');
+        } catch (err) {
+          showToast('JSONファイルの形式が正しくありません', '⚠️');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    // =========================================================================
+    // 11. 紙吹雪（Confetti）
+    // =========================================================================
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiRunning = false;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function launchConfetti(count = 65) {
+      const colors = ['#f59e0b', '#fbbf24', '#10b981', '#38bdf8', '#f43f5e', '#a78bfa'];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -10 - Math.random() * 100,
+          w: 6 + Math.random() * 5,
+          h: 6 + Math.random() * 9,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 4.5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.2,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1
+        });
+      }
+      if (!confettiRunning) {
+        confettiRunning = true;
+        requestAnimationFrame(updateConfetti);
+      }
+    }
+
+    function updateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles = confettiParticles.filter(p => p.y < confettiCanvas.height + 20 && p.alpha > 0.05);
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vRot;
+        if (p.y > confettiCanvas.height * 0.75) p.alpha -= 0.025;
+        cCtx.save();
+        cCtx.globalAlpha = Math.max(0, p.alpha);
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate(p.rot);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cCtx.restore();
+      }
+      if (confettiParticles.length > 0) requestAnimationFrame(updateConfetti);
+      else confettiRunning = false;
+    }
+
+    // =========================================================================
+    // 12. 初期化
+    // =========================================================================
+    window.onload = function () {
+      const ym = getCurrentMonthStr();
+      document.getElementById('budgetMonth').value = ym;
+      document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+      updateCategoryOptions();
+      evaluateTrophies(false);
+      switchTab('dashboard');
+    };
+  </script>
+</body>
+</html>
