@@ -3,11 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ASSET QUEST - RPG Finance & Roguelike</title>
+  <title>ASSET QUEST - RPG家計簿＆資産形成アプリ</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Firebase v10 compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <!-- Google Fonts: DotGothic16, Noto Sans JP, Noto Sans Thai -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,9 +26,9 @@
     body {
       background-color: var(--bg-navy);
       background-image:
-        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.09), transparent 38%),
-        radial-gradient(circle at 88% 15%, rgba(245, 158, 11, 0.09), transparent 38%),
-        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.07), transparent 42%);
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.08), transparent 38%),
+        radial-gradient(circle at 88% 15%, rgba(245, 158, 11, 0.08), transparent 38%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.06), transparent 42%);
       color: #f1f5f9;
       font-family: 'Noto Sans JP', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
       overflow-x: hidden;
@@ -46,20 +50,13 @@
       border-radius: 14px;
     }
     .rpg-sub {
-      background: rgba(9, 14, 28, 0.74);
+      background: rgba(9, 14, 28, 0.76);
       border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 10px;
     }
-    .rpg-btn {
-      transition: all 0.14s ease;
-    }
-    .rpg-btn:active:not(:disabled) {
-      transform: translateY(1px) scale(0.99);
-    }
-    .rpg-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+    .rpg-btn { transition: all 0.14s ease; }
+    .rpg-btn:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+    .rpg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .tab-active {
       background: linear-gradient(180deg, rgba(245, 158, 11, 0.25) 0%, rgba(245, 158, 11, 0.1) 100%);
       color: #fbbf24 !important;
@@ -75,15 +72,16 @@
       50% { transform: translateY(-5px); }
     }
     .animate-float { animation: floatSlow 3.2s ease-in-out infinite; }
-    @keyframes hitShake {
-      0%, 100% { transform: translateX(0); filter: brightness(1); }
-      25% { transform: translateX(-7px); filter: brightness(1.7); }
-      50% { transform: translateX(7px); filter: brightness(0.8); }
-      75% { transform: translateX(-4px); filter: brightness(1.4); }
-    }
-    .animate-hit { animation: hitShake 0.38s ease-in-out; }
     #confettiCanvas {
-      position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90;
+      position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 95;
+    }
+    #pixelCanvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      width: 100%;
+      height: 240px;
+      display: block;
+      border-radius: 10px;
     }
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 4px; }
@@ -94,7 +92,7 @@
   <canvas id="confettiCanvas"></canvas>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-4 right-4 z-[85] hidden">
+  <div id="toast" class="fixed top-4 right-4 z-[90] hidden">
     <div class="rpg-card-gold px-4 py-3 flex items-center gap-2.5 text-xs sm:text-sm font-bold text-amber-300 shadow-2xl max-w-xs sm:max-w-sm">
       <span id="toastIcon" class="text-lg shrink-0">✨</span>
       <span id="toastMsg" class="leading-snug">Saved!</span>
@@ -102,7 +100,7 @@
   </div>
 
   <!-- Custom Confirm Modal -->
-  <div id="confirmModal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/75 p-4">
+  <div id="confirmModal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-black/75 p-4">
     <div class="rpg-card-gold max-w-sm w-full p-5">
       <h3 class="font-rpg text-lg text-amber-300 mb-2" id="confirmTitle">Confirm</h3>
       <p class="text-sm text-slate-200 mb-5 leading-relaxed" id="confirmBody"></p>
@@ -113,11 +111,73 @@
     </div>
   </div>
 
-  <!-- First-Time Tutorial Modal -->
-  <div id="tutorialModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/80 p-4 overflow-y-auto">
+  <!-- Quick Entry Modal (＋記帳) -->
+  <div id="quickTxModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/80 p-4">
+    <div class="rpg-card-gold max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-amber-500/30 pb-2">
+        <h3 class="font-rpg text-lg text-amber-300" id="qtxTitle">＋ クイック記帳</h3>
+        <button onclick="closeModal('quickTxModal')" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <form onsubmit="submitQuickTx(event)" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1" id="qtxLblDate">日付</label>
+            <input id="qtxDate" type="date" required class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1" id="qtxLblType">種別</label>
+            <select id="qtxType" onchange="updateQuickTxCats()" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-2.5 py-2 text-xs font-bold text-white"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1" id="qtxLblCat">カテゴリ</label>
+            <select id="qtxCat" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-2.5 py-2 text-xs text-white"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1" id="qtxLblAmt">金額 (円)</label>
+            <input id="qtxAmt" type="number" required min="1" placeholder="10000" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1" id="qtxLblMemo">メモ</label>
+          <input id="qtxMemo" type="text" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
+        </div>
+        <button type="submit" id="qtxSubmitBtn" class="w-full rpg-btn py-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs sm:text-sm">＋ 記録する</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Balance Batch Update Modal (🔄残高) -->
+  <div id="quickBalModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/80 p-4">
+    <div class="rpg-card-gold max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-amber-500/30 pb-2">
+        <h3 class="font-rpg text-lg text-amber-300" id="qbalTitle">🔄 資産残高を一括更新</h3>
+        <button onclick="closeModal('quickBalModal')" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div id="qbalList" class="custom-scroll max-h-72 overflow-y-auto space-y-2 pr-1"></div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="saveQuickBalances()" id="qbalSaveBtn" class="flex-1 rpg-btn py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">💾 残高を更新＆今月スナップショット</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- E2EE Cloud Sync Modal (☁️) -->
+  <div id="cloudModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/80 p-4 overflow-y-auto">
+    <div class="rpg-card-gold max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-amber-500/30 pb-2">
+        <h3 class="font-rpg text-lg text-amber-300" id="cmTitle">☁️ クラウド同期（E2EE暗号化）</h3>
+        <button onclick="closeModal('cloudModal')" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div id="cloudModalBody" class="space-y-3 text-xs sm:text-sm"></div>
+    </div>
+  </div>
+
+  <!-- First-Time Onboarding Modal -->
+  <div id="tutorialModal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/85 p-4 overflow-y-auto">
     <div class="rpg-card-gold max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="font-rpg text-xl text-amber-300" id="tutTitle">⚔️ ASSET QUEST</h2>
+        <h2 class="font-rpg text-xl text-amber-300" id="tutTitle">⚔️ 冒険の始まり</h2>
         <div class="flex gap-1">
           <button onclick="setLang('ja')" class="px-2 py-1 rounded text-[11px] font-bold bg-slate-800 border border-slate-600 hover:border-amber-400">🇯🇵</button>
           <button onclick="setLang('th')" class="px-2 py-1 rounded text-[11px] font-bold bg-slate-800 border border-slate-600 hover:border-amber-400">🇹🇭</button>
@@ -138,60 +198,55 @@
           <label class="block text-xs text-amber-300 mb-1" id="tutLblAsset"></label>
           <input id="tutAsset" type="number" required min="0" step="10000" value="1000000" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-sm font-bold text-white focus:border-amber-400 focus:outline-none" />
         </div>
-        <div class="flex flex-col sm:flex-row gap-2 pt-2">
-          <button type="submit" id="tutBtnStart" class="flex-1 rpg-btn py-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs sm:text-sm"></button>
-          <button type="button" onclick="loadDemo10M(true)" id="tutBtnDemo" class="rpg-btn py-2.5 px-3 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs"></button>
-        </div>
+        <button type="submit" id="tutBtnStart" class="w-full rpg-btn py-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs sm:text-sm"></button>
       </form>
     </div>
   </div>
 
   <!-- Header -->
   <header class="sticky top-0 z-30 bg-[#0b1120]/95 backdrop-blur-md border-b border-amber-500/30">
-    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="max-w-6xl mx-auto px-2.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center border border-amber-200 shadow-md text-lg sm:text-xl">⚔️</div>
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center border border-amber-200 shadow-md text-lg">⚔️</div>
         <div>
-          <h1 class="font-rpg text-lg sm:text-xl font-bold text-amber-300 leading-none">ASSET QUEST</h1>
+          <h1 class="font-rpg text-base sm:text-xl font-bold text-amber-300 leading-none">ASSET QUEST</h1>
           <p class="text-[10px] text-slate-400 mt-0.5 hidden sm:block" id="hdrSubtitle"></p>
         </div>
       </div>
 
       <!-- Desktop Navigation -->
-      <nav class="hidden lg:flex items-center gap-1.5" id="desktopNav">
-        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
-        <button data-tab="budget" onclick="switchTab('budget')" class="nav-btn rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
-        <button data-tab="assets" onclick="switchTab('assets')" class="nav-btn rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
-        <button data-tab="adventure" onclick="switchTab('adventure')" class="nav-btn rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
-        <button data-tab="quests" onclick="switchTab('quests')" class="nav-btn rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
+      <nav class="hidden lg:flex items-center gap-1" id="desktopNav">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn rpg-btn px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
+        <button data-tab="budget" onclick="switchTab('budget')" class="nav-btn rpg-btn px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
+        <button data-tab="assets" onclick="switchTab('assets')" class="nav-btn rpg-btn px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
+        <button data-tab="adventure" onclick="switchTab('adventure')" class="nav-btn rpg-btn px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
+        <button data-tab="quests" onclick="switchTab('quests')" class="nav-btn rpg-btn px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
       </nav>
 
-      <!-- Header Utility Controls -->
-      <div class="flex items-center gap-1.5">
-        <!-- Language Toggle -->
-        <div class="inline-flex rounded-lg bg-slate-900 border border-slate-700 p-0.5 text-[11px] font-bold">
-          <button onclick="setLang('ja')" id="langBtn-ja" class="px-1.5 py-1 rounded transition">🇯🇵</button>
-          <button onclick="setLang('th')" id="langBtn-th" class="px-1.5 py-1 rounded transition">🇹🇭</button>
-          <button onclick="setLang('en')" id="langBtn-en" class="px-1.5 py-1 rounded transition">🇺🇸</button>
+      <!-- Practical Utility Header Controls -->
+      <div class="flex items-center gap-1 sm:gap-1.5">
+        <button onclick="openQuickTxModal()" id="hdrBtnTx" class="rpg-btn px-2 sm:px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-[11px] font-bold">＋記帳</button>
+        <button onclick="openQuickBalModal()" id="hdrBtnBal" class="rpg-btn px-2 py-1.5 rounded-lg bg-sky-600/90 hover:bg-sky-500 text-white text-[11px] font-bold">🔄残高</button>
+        <button onclick="openCloudModal()" id="hdrBtnCloud" class="rpg-btn px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 flex items-center gap-1" title="Cloud Sync">
+          <span>☁️</span><span id="hdrCloudBadge" class="hidden sm:inline text-[10px]"></span>
+        </button>
+        <button onclick="togglePrivacy()" id="btnPrivacy" class="rpg-btn px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs" title="Privacy">👁️</button>
+        <div class="inline-flex rounded-lg bg-slate-900 border border-slate-700 p-0.5 text-[10px] font-bold">
+          <button onclick="setLang('ja')" id="langBtn-ja" class="px-1.5 py-0.5 rounded transition">🇯🇵</button>
+          <button onclick="setLang('th')" id="langBtn-th" class="px-1.5 py-0.5 rounded transition">🇹🇭</button>
+          <button onclick="setLang('en')" id="langBtn-en" class="px-1.5 py-0.5 rounded transition">🇺🇸</button>
         </div>
-        <button onclick="togglePrivacy()" id="btnPrivacy" class="rpg-btn px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs" title="Privacy Mode">👁️</button>
-        <button onclick="toggleSound()" id="btnSound" class="rpg-btn px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs" title="Sound">🔊</button>
-        <button onclick="loadDemo10M(false)" id="btnDemo10M" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-[11px] font-bold text-amber-200 hidden sm:inline-flex items-center gap-1"></button>
+        <button onclick="toggleSound()" id="btnSound" class="rpg-btn px-1.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs" title="Sound">🔊</button>
       </div>
     </div>
   </header>
 
   <!-- Main Container -->
   <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-4">
-    <!-- TAB 1: STATUS -->
     <section id="tab-dashboard" class="tab-panel space-y-4"></section>
-    <!-- TAB 2: BUDGET -->
     <section id="tab-budget" class="tab-panel hidden space-y-4"></section>
-    <!-- TAB 3: ASSETS & NISA -->
     <section id="tab-assets" class="tab-panel hidden space-y-4"></section>
-    <!-- TAB 4: ADVENTURE (ROGUELIKE) -->
     <section id="tab-adventure" class="tab-panel hidden space-y-4"></section>
-    <!-- TAB 5: QUESTS & SETTINGS -->
     <section id="tab-quests" class="tab-panel hidden space-y-4"></section>
   </main>
 
@@ -206,23 +261,134 @@
 
   <script>
     // =========================================================================
-    // 1. I18N DICTIONARY (日本語 / ไทย / English)
+    // 1. FIREBASE INITIALIZATION & E2EE WEB CRYPTO (AES-GCM 256 + PBKDF2)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCp2WWFiplFI3ciPW14pGikzKgflZmb0_4",
+      authDomain: "asset-quest-da836.firebaseapp.com",
+      projectId: "asset-quest-da836",
+      storageBucket: "asset-quest-da836.firebasestorage.app",
+      messagingSenderId: "704222310583",
+      appId: "1:704222310583:web:d7a8b7396aaa1a5a0a5d32"
+    };
+
+    let fbAuth = null, fbDb = null, fbReady = false;
+    try {
+      if (window.firebase && !firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      if (window.firebase) {
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        fbReady = true;
+      }
+    } catch (e) {
+      console.warn('Firebase offline/init skipped:', e);
+    }
+
+    const PASS_SESSION_KEY = 'aq_e2ee_pass_session';
+    const PASS_LOCAL_KEY = 'aq_e2ee_pass_local';
+
+    const cloud = {
+      user: null,
+      passphrase: sessionStorage.getItem(PASS_SESSION_KEY) || localStorage.getItem(PASS_LOCAL_KEY) || '',
+      unlocked: false,
+      hasCloudDoc: false,
+      cloudDocData: null,
+      syncStatus: 'idle', // idle | syncing | synced | locked | error
+      debounceTimer: null
+    };
+
+    function bufToBase64(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+    function base64ToBuf(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    async function deriveAesKey(passphrase, saltBytes) {
+      const enc = new TextEncoder();
+      const keyMat = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' },
+        keyMat,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function encryptStateE2EE(obj, passphrase) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveAesKey(passphrase, salt);
+      const data = new TextEncoder().encode(JSON.stringify(obj));
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
+      return {
+        v: 1,
+        salt: bufToBase64(salt),
+        iv: bufToBase64(iv),
+        ciphertext: bufToBase64(cipher),
+        updatedAt: Date.now()
+      };
+    }
+
+    async function decryptStateE2EE(payload, passphrase) {
+      const salt = base64ToBuf(payload.salt);
+      const iv = base64ToBuf(payload.iv);
+      const cipher = base64ToBuf(payload.ciphertext);
+      const key = await deriveAesKey(passphrase, salt);
+      const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
+      return JSON.parse(new TextDecoder().decode(plainBuf));
+    }
+
+    // =========================================================================
+    // 2. I18N DICTIONARY (日本語 / ไทย / English)
     // =========================================================================
     const I18N = {
       ja: {
-        subtitle: 'RPG家計簿＆資産形成＆ローグライク冒険',
-        demo10m: '⚡ 1,000万体験',
+        subtitle: 'RPG家計簿＆資産形成＆ドット絵ローグライク',
+        hdrTx: '＋記帳', hdrBal: '🔄残高',
         nav: { dashboard: 'ステータス', budget: '家計簿', assets: '資産・NISA', adventure: '冒険', quests: 'クエスト' },
         tut: {
           title: '⚔️ 冒険の始まり（初期設定）',
-          desc: 'あなたの資産額に応じて勇者がレベルアップし、強力な呪文やパッシブが解放されます！まずは3項目だけ設定しましょう。',
-          name: '勇者の名前', exp: '毎月の生活費目安（円）', asset: '現在の総資産（円）',
-          start: '🔥 この設定で冒険スタート！', demo: '⚡ 1,000万円サンプルで体験'
+          desc: '総資産に応じて勇者がレベルアップし、ドット絵バトルの装備や呪文が解放されます！まずは3項目だけ入力してスタートしましょう。',
+          name: '勇者の名前', exp: '毎月の生活費目安（円）', asset: '現在の総資産（円）', start: '🔥 冒険をスタート！'
         },
-        jobs: ['見習い冒険者', '貯蓄の剣士', '堅実ナイト', '配当魔導士', '資産の賢者', '伝説のFIRE勇者'],
+        jobs: ['見習い冒険者', '貯蓄の剣士', '複利の騎士', '配当魔導士', 'サイドFIRE賢者', '伝説の自由勇者'],
         equips: ['木の棒', '鉄の剣', '銀の盾＆剣', '配当の聖杖', '黄金の鎧', '伝説の王冠＆聖剣'],
+        cloud: {
+          title: '☁️ クラウド同期（E2EE暗号化）',
+          desc: 'ブラウザ内であなたの「合言葉」を使ってAES-256暗号化してから保存します。管理者（開発者）でも資産データは一切見られません。',
+          statusLocal: 'ローカル保存中（ログイン不要）',
+          statusSynced: '同期済み', statusSyncing: '同期中...', statusLocked: '合言葉待ち',
+          loginGoogle: '🔐 Googleでログインして同期を有効化',
+          logout: '🔒 ロック / ログアウト',
+          saveNow: '⬆️ 今すぐクラウド保存', loadNow: '⬇️ クラウドから読込',
+          setPassTitle: '🔑 暗号化用の「合言葉」を設定',
+          setPassWarn: '⚠️ 重要：合言葉を忘れると管理者でもデータを復元できません。必ずメモしておいてください。',
+          passPh: '合言葉を入力（4文字以上）', passConfPh: '合言葉をもう一度入力',
+          rememberDevice: 'この端末に合言葉を記憶する（自動同期）',
+          createAndUpload: '🔒 暗号化してクラウドへ初回保存',
+          unlockTitle: '🔓 クラウドデータが見つかりました',
+          unlockDesc: '設定した合言葉を入力して復号してください。',
+          btnDecryptLoad: '⬇️ 復号してクラウドデータを読込',
+          btnOverwriteCloud: '⬆️ ローカルデータでクラウドを上書き',
+          errMismatch: '合言葉が一致しません（4文字以上）',
+          errWrongPass: '合言葉が違います（復号できませんでした）',
+          errPopup: 'ポップアップがブロックされました。ブラウザの設定を確認してください。',
+          errOffline: 'Firebaseに接続できません（オフラインまたは設定エラー）',
+          syncedMsg: '☁️ 暗号化してクラウドに保存しました！',
+          loadedMsg: '☁️ クラウドからデータを復元しました！'
+        },
         dash: {
-          nextLv: '次のレベルまで', snapshot: '📸 今月の資産を記録',
+          nextLv: '次のレベルまで', snapshot: '📸 今月の資産を記録', cardBtn: '📸 カードPNG保存',
           bossTitle: '今月の生活費モンスター', bossDefeated: '生活費ドラゴン【完全撃破！】',
           bossHp: '残り HP', bossSub: '予想月間配当（{div}）で生活費の {pct}% を自動で削っています！',
           bossClear: '🎉 配当だけで生活費を100%カバー！自由の勇者です！',
@@ -251,127 +417,159 @@
           growth: '今年の成長投資枠', tsumi: '今年のつみたて枠', life: '生涯非課税枠 (自動集計)', usedMan: '利用済(万円):',
           presetTitle: '🔍 人気ETF・個別株プリセット（ワンクリック自動入力）',
           addTitle: '➕ 資産・口座を追加', namePh: '資産名 (例: 2564 GX高配当)', balPh: '現在残高 (円)',
-          tgtPh: '目標額 (円)', yldPh: '利回り(%)', divMonthPh: '配当月 (例: 3,6,9,12)', addBtn: '💎 ポートフォリオに追加',
-          listTitle: '🏦 資産ポートフォリオ一覧', listHint: '残高は直接書き換えて即更新',
+          yldPh: '利回り(%)', divMonthPh: '配当月 (例: 3,6,9,12)', addBtn: '💎 ポートフォリオに追加',
+          listTitle: '🏦 資産ポートフォリオ一覧', listHint: '残高・利回りは直接書き換えて即更新',
           calTitle: '📅 月別 予想配当カレンダー（円）', estDiv: '予想年間配当', yld: '利回り', noAssets: '資産がまだ登録されていません。'
         },
         adv: {
-          gold: '冒険ゴールド', maxFloor: '最高到達', heroAura: '勇者オーラ',
-          subDungeon: '🗺️ ダンジョン', subEggs: '🥚 タマゴ屋＆仲間', subSkills: '✨ 勇者スキル',
-          startRun: '⚔️ ダンジョンに潜る（1Fから）', needParty: '※仲間がいなくても勇者1人で挑戦できます！',
-          floor: '階層', turn: 'ターン', partyHp: 'パーティHP', heroMp: '勇者MP', shield: 'シールド',
-          chooseRoute: '▶ 次のルートを選択してください',
-          routes: { battle: '⚔️ 通常戦', elite: '💀 エリート戦', boss: '🐉 フロアボス', rest: '🏕️ 休憩キャンプ', event: '❓ 金融イベント' },
-          actAttack: '⚔️ 攻撃 (+2MP)', actSpell: '✨ 呪文', actGuard: '🛡️ 防御＆チャージ (+4MP)',
-          chooseRelic: '🎁 勝利報酬！レリックを1つ選択', continueRun: '次へ進む', retreat: '撤退する',
-          gameover: '💀 パーティは力尽きた… 投資・貯蓄で資産と仲間を強化しよう！',
-          eggShop: '🥚 タマゴ屋（家計簿の投資・貯蓄でGを稼ごう！）',
-          myParty: '🐾 編成中パーティ（最大3体＋勇者）', myBox: '📦 仲間モンスター一覧（タップで編成）',
-          hatchBtn: '孵化させる', notEnoughG: 'ゴールドが足りません！家計簿で投資・貯蓄を記録しよう',
-          spellsTitle: '✨ 勇者の呪文（総資産で解放）', passivesTitle: '🛡️ 勇者のパッシブ（総資産で自動発動）',
-          unlocked: '解放済', lockedReq: '必要総資産', mpCost: '消費MP',
-          inParty: '編成中', addParty: '編成する', removeParty: '外す', lb: '限界突破'
+          gold: '冒険ゴールド', maxFloor: '最高到達', heroAura: '勇者パワー',
+          subDungeon: '⚔️ 60fpsドット冒険', subEggs: '🥚 タマゴ＆仲間', subSkills: '✨ 呪文・パッシブ',
+          autoSpell: 'オート呪文', speed: '倍速', resetRun: '1Fから再開',
+          biomes: ['はじまりの草原', '水晶の洞窟', '灼熱の火山', '魔王城の回廊', '星屑の宇宙'],
+          pickCard: '🎁 フロア突破！強化カードを1枚選択',
+          spellsTitle: '✨ 勇者の呪文（総資産で解放・タップで発動）', passivesTitle: '🛡️ 勇者のパッシブ（総資産で自動発動）',
+          unlocked: '解放済', mpCost: 'MP', inParty: '編成中', addParty: '編成する', lb: '限界突破',
+          eggShop: '🥚 タマゴ屋（家計簿の投資・貯蓄でGを稼ごう！）', myBox: '📦 仲間モンスター（最大3体編成）',
+          hatchBtn: '孵化', notEnoughG: 'ゴールド不足！家計簿で投資・貯蓄を記録しよう'
         },
         quests: {
+          profileTitle: '👤 勇者プロフィール設定', heroName: '勇者の名前', monthTarget: '毎月の生活費目安 (円)', saveProf: '設定を保存',
           missions: '⚔ 今月のギルドミッション（自動判定）', trophies: '🏆 生涯実績トロフィー',
-          cardTitle: '🖼️ RPGステータスカード画像（シェア用）', cardBtn: '📸 ステータスカードをPNG保存',
-          dataTitle: '⚙️ 冒険の書（データ管理・プリセット）',
-          pCouple: '👫 サンプル：共働き夫婦（資産形成中）', pSingle: '🌱 サンプル：20代独身スタート', pEmpty: '🧹 ゼロから始める（初期化）',
-          exportBtn: '⬇ JSONバックアップ保存', importBtn: '⬆ JSONから復元'
+          dataTitle: '⚙️ バックアップ・初期化',
+          exportBtn: '⬇ JSONバックアップ保存', importBtn: '⬆ JSONから復元', resetBtn: '🧹 全データを初期化'
         },
-        common: { cancel: 'キャンセル', ok: '実行する', clear: 'CLEAR', active: '挑戦中', saved: '保存しました！', deleted: '削除しました', confirmTitle: '確認', man: '万円', months: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'] }
+        common: { cancel: 'キャンセル', ok: '実行する', clear: 'CLEAR', active: '挑戦中', saved: '保存しました！', confirmTitle: '確認', man: '万円', months: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'] }
       },
       th: {
-        subtitle: 'แอปบัญชีรายรับ-รายจ่าย สะสมทรัพย์ & ผจญภัย RPG',
-        demo10m: '⚡ ทดลอง 10ล้านเยน',
+        subtitle: 'แอปบัญชีรายรับ-รายจ่าย สะสมทรัพย์ & เกมผจญภัยพิกเซล',
+        hdrTx: '＋จดบัญชี', hdrBal: '🔄ยอดเงิน',
         nav: { dashboard: 'สถานะ', budget: 'รายรับ-จ่าย', assets: 'สินทรัพย์', adventure: 'ผจญภัย', quests: 'เควสต์' },
         tut: {
           title: '⚔️ เริ่มต้นการผจญภัย',
-          desc: 'เลเวลผู้กล้า เวทมนตร์ และสกิลติดตัวจะปลดล็อกตามสินทรัพย์รวมของคุณ! มาตั้งค่า 3 อย่างเพื่อเริ่มต้นกันเลย',
-          name: 'ชื่อผู้กล้า', exp: 'ค่าใช้จ่ายรายเดือนโดยประมาณ (เยน)', asset: 'สินทรัพย์รวมปัจจุบัน (เยน)',
-          start: '🔥 เริ่มการผจญภัยเลย!', demo: '⚡ ทดลองใช้ข้อมูล 10 ล้านเยน'
+          desc: 'ผู้กล้าจะเลเวลอัปและปลดล็อกอาวุธกับเวทมนตร์ตามสินทรัพย์รวมจริงของคุณ! ตั้งค่า 3 อย่างเพื่อเริ่มต้นได้เลย',
+          name: 'ชื่อผู้กล้า', exp: 'ค่าใช้จ่ายรายเดือนโดยประมาณ (เยน)', asset: 'สินทรัพย์รวมปัจจุบัน (เยน)', start: '🔥 เริ่มการผจญภัยเลย!'
         },
-        jobs: ['นักผจญภัยฝึกหัด', 'นักดาบแห่งการออม', 'อัศวินการเงิน', 'จอมเวทเงินปันผล', 'ปราชญ์แห่งความมั่งคั่ง', 'ผู้กล้า FIRE ในตำนาน'],
+        jobs: ['นักผจญภัยฝึกหัด', 'นักดาบแห่งการออม', 'อัศวินดอกเบี้ยทบต้น', 'จอมเวทเงินปันผล', 'ปราชญ์ Side-FIRE', 'ผู้กล้าอิสรภาพในตำนาน'],
         equips: ['ไม้เท้าไม้', 'ดาบเหล็ก', 'โล่และดาบเงิน', 'คทาปันผลศักดิ์สิทธิ์', 'เกราะทองคำ', 'มงกุฎและดาบในตำนาน'],
+        cloud: {
+          title: '☁️ ซิงค์คลาวด์ (เข้ารหัส E2EE)',
+          desc: 'ข้อมูลจะถูกเข้ารหัส AES-256 ด้วย "รหัสลับ" ในเบราว์เซอร์ก่อนส่งขึ้นคลาวด์ แม้แต่ผู้ดูแลระบบก็ไม่สามารถอ่านข้อมูลการเงินของคุณได้',
+          statusLocal: 'บันทึกในเครื่อง (ไม่ต้องล็อกอิน)',
+          statusSynced: 'ซิงค์แล้ว', statusSyncing: 'กำลังซิงค์...', statusLocked: 'รอใส่รหัสลับ',
+          loginGoogle: '🔐 ล็อกอินด้วย Google เพื่อเปิดซิงค์',
+          logout: '🔒 ล็อก / ออกจากระบบ',
+          saveNow: '⬆️ บันทึกขึ้นคลาวด์ทันที', loadNow: '⬇️ โหลดจากคลาวด์',
+          setPassTitle: '🔑 ตั้ง "รหัสลับ" สำหรับเข้ารหัส',
+          setPassWarn: '⚠️ สำคัญ: หากลืมรหัสลับ ผู้ดูแลระบบจะไม่สามารถกู้คืนข้อมูลให้ได้ กรุณาจดบันทึกไว้ให้ดี',
+          passPh: 'ใส่รหัสลับ (4 ตัวอักษรขึ้นไป)', passConfPh: 'ยืนยันรหัสลับอีกครั้ง',
+          rememberDevice: 'จำรหัสลับในเครื่องนี้ (ซิงค์อัตโนมัติ)',
+          createAndUpload: '🔒 เข้ารหัสและบันทึกขึ้นคลาวด์ครั้งแรก',
+          unlockTitle: '🔓 พบข้อมูลบนคลาวด์แล้ว',
+          unlockDesc: 'กรุณาใส่รหัสลับที่ตั้งไว้เพื่อถอดรหัสข้อมูล',
+          btnDecryptLoad: '⬇️ ถอดรหัสและโหลดข้อมูลคลาวด์',
+          btnOverwriteCloud: '⬆️ เขียนทับคลาวด์ด้วยข้อมูลในเครื่อง',
+          errMismatch: 'รหัสลับไม่ตรงกัน (ต้อง 4 ตัวขึ้นไป)',
+          errWrongPass: 'รหัสลับไม่ถูกต้อง (ไม่สามารถถอดรหัสได้)',
+          errPopup: 'ป๊อปอัปถูกบล็อก กรุณาอนุญาตป๊อปอัปในเบราว์เซอร์',
+          errOffline: 'ไม่สามารถเชื่อมต่อ Firebase ได้',
+          syncedMsg: '☁️ เข้ารหัสและบันทึกขึ้นคลาวด์แล้ว!',
+          loadedMsg: '☁️ กู้คืนข้อมูลจากคลาวด์เรียบร้อย!'
+        },
         dash: {
-          nextLv: 'อีกเท่าไหร่ถึงเลเวลถัดไป', snapshot: '📸 บันทึกสินทรัพย์เดือนนี้',
-          bossTitle: 'มอนสเตอร์ค่าใช้จ่ายรายเดือน', bossDefeated: 'มังกรค่าใช้จ่าย [พิชิตแล้ว!]',
+          nextLv: 'ถึงเลเวลถัดไป', snapshot: '📸 บันทึกสินทรัพย์เดือนนี้', cardBtn: '📸 เซฟการ์ด PNG',
+          bossTitle: 'มอนสเตอร์ค่าใช้จ่ายเดือนนี้', bossDefeated: 'มังกรค่าใช้จ่าย [พิชิตแล้ว!]',
           bossHp: 'HP คงเหลือ', bossSub: 'เงินปันผลเฉลี่ย ({div}/เดือน) ช่วยลดค่าใช้จ่ายได้ {pct}% อัตโนมัติ!',
           bossClear: '🎉 เงินปันผลครอบคลุมค่าใช้จ่าย 100% แล้ว! อิสรภาพทางการเงิน!',
           kpiAsset: 'สินทรัพย์รวม', kpiAssetSub: 'จำนวนสินทรัพย์: {n} รายการ',
           kpiMonth: 'กระแสเงินสด / อัตราออม', kpiSaveRate: 'อัตราออม・ลงทุน: {pct}%',
-          kpiDiv: 'เงินปันผลคาดการณ์/ปี', kpiDivMonth: 'เฉลี่ย/เดือน: {div}',
+          kpiDiv: 'ปันผลคาดการณ์/ปี', kpiDivMonth: 'เฉลี่ย/เดือน: {div}',
           kpiCover: 'ปันผลคลุมค่าใช้จ่าย', kpiCoverSub: 'ฐานค่าใช้จ่าย: {exp}',
           chartAlloc: '🍩 สัดส่วนพอร์ตการลงทุน', chartHist: '📈 กราฟสินทรัพย์รวม (หมื่นเยน)',
           goalsTitle: '🎯 เควสต์เป้าหมายการเงิน', addGoal: '＋ เพิ่มเป้าหมาย',
           goalNamePh: 'ชื่อเป้าหมาย (เช่น สินทรัพย์ 10 ล้าน)', goalTargetPh: 'เป้าหมาย (เยน)',
-          goalLinks: { total: 'เชื่อมกับสินทรัพย์รวม', cash: 'เชื่อมกับเงินสด/เงินฝาก', nisa: 'เชื่อมกับกองทุน NISA' },
+          goalLinks: { total: 'เชื่อมกับสินทรัพย์รวม', cash: 'เชื่อมกับเงินสด', nisa: 'เชื่อมกับ NISA' },
           goalSubmit: 'บันทึกเป้าหมาย', goalNow: 'ปัจจุบัน', goalTarget: 'เป้าหมาย', noGoals: 'ยังไม่มีเควสต์เป้าหมาย'
         },
         budget: {
-          title: '📝 บัญชีรายรับ-รายจ่าย', income: 'รายรับ', expense: 'รายจ่าย', invest: 'ลงทุน・ออมเงิน', free: 'เงินคงเหลือ', rate: 'อัตราออม・ลงทุน',
-          quickTitle: '⚡ บันทึกด่วน (ลงทุน・ออมเงิน ¥1,000 = 10G โหมดผจญภัย!)',
+          title: '📝 บัญชีรายรับ-รายจ่าย', income: 'รายรับ', expense: 'รายจ่าย', invest: 'ลงทุน・ออมเงิน', free: 'คงเหลือ', rate: 'อัตราออม',
+          quickTitle: '⚡ บันทึกด่วน (ลงทุน・ออม ¥1,000 = 10G โหมดผจญภัย!)',
           types: { variable: '🔴 รายจ่ายผันแปร', fixed: '🟠 รายจ่ายคงที่', income: '🟢 รายรับ', invest: '🔵 ลงทุน・ออมเงิน' },
           amountPh: 'จำนวนเงิน (เยน)', memoPh: 'บันทึกช่วยจำ', submit: '＋ บันทึก',
           tplTitle: '📋 เทมเพลตรายจ่ายคงที่・ลงทุนประจำ', tplApply: '⚡ ใส่เข้าเดือนนี้ทั้งหมด', tplAdd: '＋ เพิ่มเทมเพลต',
-          chartExp: '📊 สัดส่วนรายจ่ายเดือนนี้', txList: '📜 ประวัติรายการ', filterAll: 'แสดงทั้งหมด', noTx: 'ยังไม่มีรายการในเดือนนี้',
+          chartExp: '📊 สัดส่วนรายจ่ายเดือนนี้', txList: '📜 ประวัติรายการ', filterAll: 'ทั้งหมด', noTx: 'ยังไม่มีรายการในเดือนนี้',
           goldEarned: 'โบนัสออม・ลงทุน! ได้รับ +{g}G!'
         },
         assets: {
           nisaTitle: '💎 ตัวติดตามโควตา NISA ปลอดภาษี', nisaSub: 'จัดการโควตาปีนี้และโควตาตลอดชีพ',
           single: '1 คน (18 ล้าน)', couple: 'คู่สมรส 2 คน (36 ล้าน)',
-          growth: 'โควตาเติบโต (Growth) ปีนี้', tsumi: 'โควตาสะสม (Tsumitate) ปีนี้', life: 'โควตาตลอดชีพ (คำนวณอัตโนมัติ)', usedMan: 'ใช้ไปแล้ว(หมื่นเยน):',
+          growth: 'โควตาเติบโต (Growth)', tsumi: 'โควตาสะสม (Tsumitate)', life: 'โควตาตลอดชีพ (อัตโนมัติ)', usedMan: 'ใช้ไป(หมื่นเยน):',
           presetTitle: '🔍 เลือก ETF / หุ้นยอดนิยม (กรอกปันผลอัตโนมัติ)',
           addTitle: '➕ เพิ่มสินทรัพย์・บัญชี', namePh: 'ชื่อสินทรัพย์ (เช่น 2564 ETF)', balPh: 'ยอดคงเหลือ (เยน)',
-          tgtPh: 'เป้าหมาย (เยน)', yldPh: 'ปันผล(%)', divMonthPh: 'เดือนจ่ายปันผล (เช่น 3,6,9,12)', addBtn: '💎 เพิ่มเข้าพอร์ต',
-          listTitle: '🏦 รายการสินทรัพย์ในพอร์ต', listHint: 'แก้ตัวเลขยอดเงินเพื่ออัปเดตทันที',
-          calTitle: '📅 ปฏิทินเงินปันผลรายเดือน (เยน)', estDiv: 'ปันผลคาดการณ์/ปี', yld: 'อัตราปันผล', noAssets: 'ยังไม่มีสินทรัพย์ในพอร์ต'
+          yldPh: 'ปันผล(%)', divMonthPh: 'เดือนปันผล (เช่น 3,6,9,12)', addBtn: '💎 เพิ่มเข้าพอร์ต',
+          listTitle: '🏦 รายการสินทรัพย์ในพอร์ต', listHint: 'แก้ยอดเงินเพื่ออัปเดตทันที',
+          calTitle: '📅 ปฏิทินเงินปันผลรายเดือน (เยน)', estDiv: 'ปันผล/ปี', yld: 'ปันผล', noAssets: 'ยังไม่มีสินทรัพย์'
         },
         adv: {
-          gold: 'โกลด์ผจญภัย', maxFloor: 'ชั้นสูงสุด', heroAura: 'ออร่าผู้กล้า',
-          subDungeon: '🗺️ ดันเจี้ยน', subEggs: '🥚 ร้านไข่ & ปาร์ตี้', subSkills: '✨ สกิลผู้กล้า',
-          startRun: '⚔️ ลงดันเจี้ยน (เริ่มชั้น 1F)', needParty: '*ลุยเดี่ยวหรือพาคู่หูสูงสุด 3 ตัวลงไปด้วยได้!',
-          floor: 'ชั้น', turn: 'เทิร์น', partyHp: 'HP ปาร์ตี้', heroMp: 'MP ผู้กล้า', shield: 'เกราะ',
-          chooseRoute: '▶ เลือกเส้นทางถัดไป',
-          routes: { battle: '⚔️ ต่อสู้ทั่วไป', elite: '💀 มอนสเตอร์ระดับสูง', boss: '🐉 บอสประจำชั้น', rest: '🏕️ แคมป์พักผ่อน', event: '❓ อีเวนต์การเงิน' },
-          actAttack: '⚔️ โจมตี (+2MP)', actSpell: '✨ เวทมนตร์', actGuard: '🛡️ ป้องกัน & ชาร์จ (+4MP)',
-          chooseRelic: '🎁 ชนะแล้ว! เลือกเรลิก 1 ชิ้น', continueRun: 'ไปต่อ', retreat: 'ถอนตัว',
-          gameover: '💀 ปาร์ตี้พ่ายแพ้… มาออมเงินและลงทุนเพื่อเพิ่มพลังกันเถอะ!',
-          eggShop: '🥚 ร้านขายไข่ (เก็บโกลด์จากการออม・ลงทุนในบัญชีรายรับ-จ่าย!)',
-          myParty: '🐾 ปาร์ตี้ปัจจุบัน (ผู้กล้า + สูงสุด 3 ตัว)', myBox: '📦 มอนสเตอร์ทั้งหมด (แตะเพื่อจัดทีม)',
-          hatchBtn: 'ฟักไข่', notEnoughG: 'โกลด์ไม่พอ! ไปบันทึกลงทุนหรือออมเงินเพื่อรับโกลด์',
-          spellsTitle: '✨ เวทมนตร์ผู้กล้า (ปลดล็อกตามสินทรัพย์รวม)', passivesTitle: '🛡️ สกิลติดตัว (ทำงานอัตโนมัติ)',
-          unlocked: 'ปลดล็อกแล้ว', lockedReq: 'ต้องการสินทรัพย์', mpCost: 'ใช้ MP',
-          inParty: 'อยู่ในทีม', addParty: 'เข้าทีม', removeParty: 'ออกทีม', lb: 'อัปเกรด'
+          gold: 'โกลด์ผจญภัย', maxFloor: 'ชั้นสูงสุด', heroAura: 'พลังผู้กล้า',
+          subDungeon: '⚔️ ผจญภัยพิกเซล 60fps', subEggs: '🥚 ร้านไข่ & ทีม', subSkills: '✨ เวทมนตร์ & สกิล',
+          autoSpell: 'เวทอัตโนมัติ', speed: 'ความเร็ว', resetRun: 'เริ่ม 1F ใหม่',
+          biomes: ['ทุ่งหญ้าเริ่มต้น', 'ถ้ำคริสตัล', 'ภูเขาไฟลาวา', 'ปราสาทจอมมาร', 'จักรวาลดวงดาว'],
+          pickCard: '🎁 ผ่านชั้นแล้ว! เลือกการ์ดอัปเกรด 1 ใบ',
+          spellsTitle: '✨ เวทมนตร์ผู้กล้า (ปลดล็อกตามสินทรัพย์)', passivesTitle: '🛡️ สกิลติดตัว (ทำงานอัตโนมัติ)',
+          unlocked: 'ปลดล็อกแล้ว', mpCost: 'MP', inParty: 'อยู่ในทีม', addParty: 'จัดเข้าทีม', lb: 'อัปเกรด',
+          eggShop: '🥚 ร้านขายไข่ (เก็บโกลด์จากการออม・ลงทุน!)', myBox: '📦 มอนสเตอร์ทั้งหมด (จัดทีมสูงสุด 3 ตัว)',
+          hatchBtn: 'ฟักไข่', notEnoughG: 'โกลด์ไม่พอ! ไปบันทึกลงทุนหรือออมเงินในบัญชีรายรับ-จ่าย'
         },
         quests: {
-          missions: '⚔ ภารกิจกิลด์เดือนนี้ (ตรวจอัตโนมัติ)', trophies: '🏆 ถ้วยรางวัลความสำเร็จ',
-          cardTitle: '🖼️ การ์ดสถานะ RPG (สำหรับแชร์)', cardBtn: '📸 บันทึกการ์ดเป็นรูป PNG',
-          dataTitle: '⚙️ บันทึกการผจญภัย (จัดการข้อมูล)',
-          pCouple: '👫 ตัวอย่าง: คู่สมรสทำงานคู่', pSingle: '🌱 ตัวอย่าง: วัยทำงานเริ่มต้น', pEmpty: '🧹 เริ่มใหม่จากศูนย์ (รีเซ็ต)',
-          exportBtn: '⬇ สำรองข้อมูล (JSON)', importBtn: '⬆ กู้คืนข้อมูล (JSON)'
+          profileTitle: '👤 ตั้งค่าโปรไฟล์ผู้กล้า', heroName: 'ชื่อผู้กล้า', monthTarget: 'ค่าใช้จ่ายรายเดือน (เยน)', saveProf: 'บันทึกการตั้งค่า',
+          missions: '⚔ ภารกิจกิลด์เดือนนี้', trophies: '🏆 ถ้วยรางวัลความสำเร็จ',
+          dataTitle: '⚙️ สำรองข้อมูล・รีเซ็ต',
+          exportBtn: '⬇ สำรอง JSON', importBtn: '⬆ กู้คืน JSON', resetBtn: '🧹 ล้างข้อมูลทั้งหมด'
         },
-        common: { cancel: 'ยกเลิก', ok: 'ตกลง', clear: 'สำเร็จ', active: 'กำลังทำ', saved: 'บันทึกแล้ว!', deleted: 'ลบแล้ว', confirmTitle: 'ยืนยัน', man: 'หมื่นเยน', months: ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'] }
+        common: { cancel: 'ยกเลิก', ok: 'ตกลง', clear: 'สำเร็จ', active: 'กำลังทำ', saved: 'บันทึกแล้ว!', confirmTitle: 'ยืนยัน', man: 'หมื่นเยน', months: ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'] }
       },
       en: {
-        subtitle: 'RPG Budget, Asset Manager & Roguelike',
-        demo10m: '⚡ 10M Demo',
+        subtitle: 'RPG Budget, Assets & 60fps Pixel Roguelike',
+        hdrTx: '+Entry', hdrBal: '🔄Bal',
         nav: { dashboard: 'Status', budget: 'Budget', assets: 'Assets', adventure: 'Adventure', quests: 'Quests' },
         tut: {
           title: '⚔️ Begin Your Quest',
-          desc: 'Your Hero levels up and unlocks Spells & Passives as your real Total Assets grow! Set up 3 quick details to begin.',
-          name: 'Hero Name', exp: 'Monthly Living Expense (¥)', asset: 'Current Total Assets (¥)',
-          start: '🔥 Start Adventure!', demo: '⚡ Try ¥10M Demo Data'
+          desc: 'Your Pixel Hero levels up and unlocks weapons & spells as your real Total Assets grow! Enter 3 details to start.',
+          name: 'Hero Name', exp: 'Monthly Living Cost (¥)', asset: 'Current Total Assets (¥)', start: '🔥 Start Adventure!'
         },
-        jobs: ['Novice Adventurer', 'Savings Swordsman', 'Steady Knight', 'Dividend Mage', 'Wealth Sage', 'Legendary FIRE Hero'],
+        jobs: ['Novice Adventurer', 'Savings Swordsman', 'Compound Knight', 'Dividend Mage', 'Side-FIRE Sage', 'Legendary FIRE Hero'],
         equips: ['Wooden Stick', 'Iron Sword', 'Silver Shield & Sword', 'Dividend Staff', 'Golden Armor', 'Legendary Crown & Blade'],
+        cloud: {
+          title: '☁️ Cloud Sync (E2EE Encrypted)',
+          desc: 'Your data is encrypted locally in your browser using AES-256 with your secret passphrase before uploading. Even the admin cannot read it.',
+          statusLocal: 'Local Only (No Login Needed)',
+          statusSynced: 'Synced', statusSyncing: 'Syncing...', statusLocked: 'Locked',
+          loginGoogle: '🔐 Sign in with Google to Enable Sync',
+          logout: '🔒 Lock / Sign Out',
+          saveNow: '⬆️ Save to Cloud Now', loadNow: '⬇️ Load from Cloud',
+          setPassTitle: '🔑 Create Encryption Passphrase',
+          setPassWarn: '⚠️ Warning: If you forget your passphrase, nobody (not even the admin) can recover your data.',
+          passPh: 'Enter passphrase (4+ chars)', passConfPh: 'Confirm passphrase',
+          rememberDevice: 'Remember passphrase on this device (Auto-Sync)',
+          createAndUpload: '🔒 Encrypt & Upload Initial Backup',
+          unlockTitle: '🔓 Cloud Data Found',
+          unlockDesc: 'Enter your secret passphrase to decrypt your cloud save.',
+          btnDecryptLoad: '⬇️ Decrypt & Load Cloud Data',
+          btnOverwriteCloud: '⬆️ Overwrite Cloud with Local Data',
+          errMismatch: 'Passphrases do not match (min 4 chars)',
+          errWrongPass: 'Wrong passphrase (decryption failed)',
+          errPopup: 'Popup blocked. Please allow popups in your browser.',
+          errOffline: 'Cannot connect to Firebase (offline or config error)',
+          syncedMsg: '☁️ Encrypted & synced to cloud!',
+          loadedMsg: '☁️ Restored data from cloud!'
+        },
         dash: {
-          nextLv: 'To Next Level', snapshot: '📸 Snapshot Assets',
+          nextLv: 'To Next Level', snapshot: '📸 Snapshot Assets', cardBtn: '📸 Save Card PNG',
           bossTitle: 'Monthly Expense Monster', bossDefeated: 'Expense Dragon [DEFEATED!]',
           bossHp: 'HP Left', bossSub: 'Monthly Dividends ({div}) automatically cut {pct}% of living expenses!',
           bossClear: '🎉 Dividends cover 100% of living expenses! Financial Freedom!',
           kpiAsset: 'Total Assets', kpiAssetSub: 'Assets: {n}',
-          kpiMonth: 'Cashflow / Savings Rate', kpiSaveRate: 'Savings & Invest Rate: {pct}%',
+          kpiMonth: 'Cashflow / Save Rate', kpiSaveRate: 'Save & Invest Rate: {pct}%',
           kpiDiv: 'Est. Annual Dividend', kpiDivMonth: 'Monthly Avg: {div}',
           kpiCover: 'Expense Cover %', kpiCoverSub: 'Base Expense: {exp}',
           chartAlloc: '🍩 Portfolio Allocation', chartHist: '📈 Asset History (10k ¥)',
@@ -386,44 +584,37 @@
           types: { variable: '🔴 Variable', fixed: '🟠 Fixed', income: '🟢 Income', invest: '🔵 Invest/Save' },
           amountPh: 'Amount (¥)', memoPh: 'Memo (optional)', submit: '+ Record',
           tplTitle: '📋 Fixed Cost & DCA Templates', tplApply: '⚡ Apply All to Month', tplAdd: '+ Add Template',
-          chartExp: '📊 Monthly Expense Breakdown', txList: '📜 Transactions', filterAll: 'All', noTx: 'No records this month.',
+          chartExp: '📊 Expense Breakdown', txList: '📜 Transactions', filterAll: 'All', noTx: 'No records this month.',
           goldEarned: 'Invest/Save Bonus! +{g}G earned!'
         },
         assets: {
           nisaTitle: '💎 New NISA Quota Tracker', nisaSub: 'Track annual & lifetime tax-free limits',
           single: 'Solo (¥18M)', couple: 'Couple (¥36M)',
           growth: 'Annual Growth Quota', tsumi: 'Annual Tsumitate Quota', life: 'Lifetime Quota (Auto)', usedMan: 'Used (10k ¥):',
-          presetTitle: '🔍 Popular ETF & Stock Presets (1-Click Auto-fill)',
+          presetTitle: '🔍 Popular ETF & Stock Presets (1-Click)',
           addTitle: '➕ Add Asset / Account', namePh: 'Asset Name (e.g. 2564 ETF)', balPh: 'Balance (¥)',
-          tgtPh: 'Target (¥)', yldPh: 'Yield (%)', divMonthPh: 'Div Months (e.g. 3,6,9,12)', addBtn: '💎 Add to Portfolio',
+          yldPh: 'Yield (%)', divMonthPh: 'Div Months (e.g. 3,6,9,12)', addBtn: '💎 Add to Portfolio',
           listTitle: '🏦 Asset Portfolio', listHint: 'Edit balance inline to update',
-          calTitle: '📅 Monthly Dividend Calendar (¥)', estDiv: 'Est. Annual Div', yld: 'Yield', noAssets: 'No assets added yet.'
+          calTitle: '📅 Monthly Dividend Calendar (¥)', estDiv: 'Est. Annual Div', yld: 'Yield', noAssets: 'No assets yet.'
         },
         adv: {
-          gold: 'Adventure Gold', maxFloor: 'Best Floor', heroAura: 'Hero Aura',
-          subDungeon: '🗺️ Dungeon', subEggs: '🥚 Egg Shop & Party', subSkills: '✨ Hero Skills',
-          startRun: '⚔️ Enter Dungeon (1F)', needParty: '*Hero can fight solo or with up to 3 monsters!',
-          floor: 'Floor', turn: 'Turn', partyHp: 'Party HP', heroMp: 'Hero MP', shield: 'Shield',
-          chooseRoute: '▶ Choose your next path',
-          routes: { battle: '⚔️ Battle', elite: '💀 Elite', boss: '🐉 Floor Boss', rest: '🏕️ Rest Camp', event: '❓ Finance Event' },
-          actAttack: '⚔️ Attack (+2MP)', actSpell: '✨ Spells', actGuard: '🛡️ Guard & Charge (+4MP)',
-          chooseRelic: '🎁 Victory! Pick 1 Relic', continueRun: 'Continue', retreat: 'Retreat',
-          gameover: '💀 Defeated... Save & invest more to power up your Hero and Monsters!',
-          eggShop: '🥚 Egg Shop (Earn Gold by recording Invest/Save in Budget!)',
-          myParty: '🐾 Active Party (Hero + up to 3)', myBox: '📦 Monster Box (Tap to equip)',
-          hatchBtn: 'Hatch', notEnoughG: 'Not enough Gold! Record savings/investments in Budget.',
+          gold: 'Adventure Gold', maxFloor: 'Best Floor', heroAura: 'Hero Power',
+          subDungeon: '⚔️ 60fps Pixel Battle', subEggs: '🥚 Eggs & Party', subSkills: '✨ Spells & Passives',
+          autoSpell: 'Auto-Spell', speed: 'Speed', resetRun: 'Restart 1F',
+          biomes: ['Starter Grassland', 'Crystal Cave', 'Magma Volcano', 'Demon Castle', 'Starry Cosmos'],
+          pickCard: '🎁 Floor Cleared! Pick 1 Upgrade Card',
           spellsTitle: '✨ Hero Spells (Unlocked by Total Assets)', passivesTitle: '🛡️ Hero Passives (Auto-Active)',
-          unlocked: 'UNLOCKED', lockedReq: 'Requires', mpCost: 'MP',
-          inParty: 'In Party', addParty: 'Equip', removeParty: 'Remove', lb: 'LB'
+          unlocked: 'UNLOCKED', mpCost: 'MP', inParty: 'In Party', addParty: 'Equip', lb: 'LB',
+          eggShop: '🥚 Egg Shop (Earn Gold via Budget Invest/Save!)', myBox: '📦 Monster Box (Max 3 in Party)',
+          hatchBtn: 'Hatch', notEnoughG: 'Not enough Gold! Record savings/investments in Budget.'
         },
         quests: {
-          missions: '⚔ Monthly Guild Missions (Auto)', trophies: '🏆 Lifetime Trophies',
-          cardTitle: '🖼️ RPG Status Card (Shareable PNG)', cardBtn: '📸 Download Status Card PNG',
-          dataTitle: '⚙️ Adventure Log (Data & Presets)',
-          pCouple: '👫 Sample: Dual-Income Couple', pSingle: '🌱 Sample: 20s Solo Starter', pEmpty: '🧹 Start Fresh (Reset)',
-          exportBtn: '⬇ Export JSON Backup', importBtn: '⬆ Import JSON Backup'
+          profileTitle: '👤 Hero Profile Settings', heroName: 'Hero Name', monthTarget: 'Monthly Living Cost (¥)', saveProf: 'Save Profile',
+          missions: '⚔ Monthly Guild Missions', trophies: '🏆 Lifetime Trophies',
+          dataTitle: '⚙️ Backup & Reset',
+          exportBtn: '⬇ Export JSON', importBtn: '⬆ Import JSON', resetBtn: '🧹 Reset All Data'
         },
-        common: { cancel: 'Cancel', ok: 'Confirm', clear: 'CLEAR', active: 'ACTIVE', saved: 'Saved!', deleted: 'Deleted', confirmTitle: 'Confirm', man: '0k ¥', months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] }
+        common: { cancel: 'Cancel', ok: 'Confirm', clear: 'CLEAR', active: 'ACTIVE', saved: 'Saved!', confirmTitle: 'Confirm', man: '0k ¥', months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] }
       }
     };
 
@@ -437,68 +628,54 @@
     }
 
     // =========================================================================
-    // 2. GAME DATA: SPELLS, PASSIVES, MONSTERS, EGGS, RELICS, PRESETS, TROPHIES
+    // 3. GAME DATA (SPELLS, PASSIVES, MONSTERS, EGGS, CARDS, PRESETS, TROPHIES)
     // =========================================================================
     const HERO_SPELLS = [
-      { id: 'frugal_slash', req: 0, mp: 2, icon: '🗡️',
+      { id: 'frugal_slash', req: 0, mp: 20, icon: '🗡️', color: '#38bdf8',
         name: { ja: '節約スラッシュ', th: 'ฟันประหยัด', en: 'Frugal Slash' },
-        desc: { ja: '勇者ATKの1.6倍ダメージを与える', th: 'สร้างความเสียหาย 1.6 เท่าของ ATK ผู้กล้า', en: 'Deal 1.6x Hero ATK damage' } },
-      { id: 'div_heal', req: 500000, mp: 3, icon: '💚',
+        desc: { ja: '敵に2.2倍ダメージ', th: 'ดาเมจ 2.2 เท่า', en: '2.2x damage to enemy' } },
+      { id: 'div_heal', req: 500000, mp: 30, icon: '💚', color: '#34d399',
         name: { ja: '配当ヒール', th: 'ฮีลปันผล', en: 'Dividend Heal' },
-        desc: { ja: 'パーティHPを回復（月間配当＆Lvで強化）', th: 'ฟื้นฟู HP ปาร์ตี้ (แรงขึ้นตามเงินปันผล & Lv)', en: 'Restore Party HP (scales with Dividend & Lv)' } },
-      { id: 'dca_barrier', req: 2000000, mp: 3, icon: '🛡️',
+        desc: { ja: 'パーティHPを35%回復', th: 'ฟื้น HP ทีม 35%', en: 'Heal Party HP 35%' } },
+      { id: 'dca_barrier', req: 2000000, mp: 35, icon: '🛡️', color: '#60a5fa',
         name: { ja: '積立バリア', th: 'เกราะออมต่อเนื่อง', en: 'DCA Barrier' },
-        desc: { ja: '最大HP30%のシールド獲得＆2ターン被ダメ軽減', th: 'รับเกราะ 30% Max HP และลดดาเมจ 2 เทิร์น', en: 'Gain 30% Max HP Shield & reduce dmg for 2 turns' } },
-      { id: 'dip_meteor', req: 5000000, mp: 5, icon: '☄️',
+        desc: { ja: '最大HP30%のシールド展開', th: 'เกราะ 30% Max HP', en: 'Gain 30% Max HP Shield' } },
+      { id: 'dip_meteor', req: 5000000, mp: 50, icon: '☄️', color: '#f97316',
         name: { ja: '暴落買いメテオ', th: 'อุกกาบาตช้อนซื้อ', en: 'Buy-the-Dip Meteor' },
-        desc: { ja: '2.8倍ダメージ（HP60%未満ならさらに1.5倍！）', th: 'ดาเมจ 2.8 เท่า (แรงขึ้น 1.5 เท่าเมื่อ HP < 60%!)', en: '2.8x dmg (1.5x bonus if Party HP < 60%)' } },
-      { id: 'compound_burst', req: 10000000, mp: 6, icon: '⚡',
+        desc: { ja: '3.5倍ダメージ（ピンチ時5倍）', th: 'ดาเมจ 3.5x (5x เมื่อ HP ต่ำ)', en: '3.5x dmg (5x if low HP)' } },
+      { id: 'compound_burst', req: 10000000, mp: 65, icon: '⚡', color: '#fbbf24',
         name: { ja: '複利バースト', th: 'ระเบิดดอกเบี้ยทบต้น', en: 'Compound Burst' },
-        desc: { ja: '3ターン味方ATK+40%＆敵に2.5倍ダメージ', th: 'เพิ่ม ATK ทีม +40% 3 เทิร์น & โจมตี 2.5 เท่า', en: 'Boost Party ATK +40% (3T) & deal 2.5x dmg' } },
-      { id: 'fire_ultima', req: 20000000, mp: 8, icon: '🌟',
+        desc: { ja: '4.2倍ダメージ＆10秒ATK+40%', th: 'ดาเมจ 4.2x & ATK+40% 10วิ', en: '4.2x dmg & +40% ATK (10s)' } },
+      { id: 'fire_ultima', req: 20000000, mp: 85, icon: '🌟', color: '#e879f9',
         name: { ja: '経済的自由・アルテマ', th: 'อัลติมาอิสรภาพการเงิน', en: 'FIRE Ultima' },
-        desc: { ja: '防御無視4.5倍ダメージ＋パーティHP50%回復', th: 'ดาเมจแท้ 4.5 เท่า + ฟื้นฟู HP ทีม 50%', en: '4.5x true damage + restore 50% Party HP' } }
+        desc: { ja: '6.5倍超ダメージ＋HP50%回復', th: 'ดาเมจ 6.5x + ฟื้น HP 50%', en: '6.5x mega dmg + 50% heal' } }
     ];
 
     const HERO_PASSIVES = [
-      { id: 'emg_shield', req: 1000000, icon: '🔰',
-        name: { ja: '防衛資金バリア', th: 'เกราะเงินสำรอง', en: 'Emergency Shield' },
-        desc: { ja: '毎バトル開始時に最大HP20%のシールドを展開', th: 'เริ่มต่อสู้พร้อมเกราะ 20% ของ Max HP', en: 'Start every battle with 20% Max HP Shield' } },
-      { id: 'comp_wind', req: 3000000, icon: '🌪️',
-        name: { ja: '複利の追い風', th: 'ลมส่งดอกเบี้ยทบต้น', en: 'Compound Tailwind' },
-        desc: { ja: 'バトル中、毎ターン味方のATKが+5%ずつ上昇', th: 'ATK ทีมเพิ่มขึ้น +5% ทุกเทิร์นที่ต่อสู้', en: 'Party ATK increases +5% every turn' } },
-      { id: 'div_ward', req: 5000000, icon: '⚖️',
-        name: { ja: '分散投資の加護', th: 'พรแห่งการกระจายความเสี่ยง', en: 'Diversification Ward' },
-        desc: { ja: '受けるすべてのダメージを常時15%軽減', th: 'ลดความเสียหายที่ได้รับทั้งหมด 15%', en: 'Reduce all incoming damage by 15%' } },
-      { id: 'upper_aura', req: 10000000, icon: '👑',
-        name: { ja: 'アッパーマスオーラ', th: 'ออร่ามั่งคั่ง', en: 'Upper Mass Aura' },
-        desc: { ja: 'クリティカル率+20%＆ダンジョン獲得G+25%', th: 'อัตราคริติคอล +20% & โกลด์ดรอป +25%', en: 'Crit rate +20% & Dungeon Gold +25%' } },
-      { id: 'fire_wings', req: 30000000, icon: '🕊️',
-        name: { ja: '経済的自由の翼', th: 'ปีกแห่งอิสรภาพ', en: 'FIRE Wings' },
-        desc: { ja: '1探索に1回HP50%で自動復活＆毎ターンMP+1', th: 'คืนชีพอัตโนมัติ 1 ครั้ง (50% HP) & ฟื้น MP +1/เทิร์น', en: 'Auto-revive once per run (50% HP) & +1 MP/turn' } }
+      { id: 'emg_shield', req: 1000000, icon: '🔰', name: { ja: '防衛資金バリア', th: 'เกราะเงินสำรอง', en: 'Emergency Shield' }, desc: { ja: 'フロア開始時にHP20%シールド', th: 'เกราะ 20% HP ทุกชั้น', en: '20% HP Shield each floor' } },
+      { id: 'comp_wind', req: 3000000, icon: '🌪️', name: { ja: '複利の追い風', th: 'ลมส่งดอกเบี้ยทบต้น', en: 'Compound Tailwind' }, desc: { ja: '攻撃速度 +15%', th: 'ความเร็วโจมตี +15%', en: 'Attack Speed +15%' } },
+      { id: 'div_ward', req: 5000000, icon: '⚖️', name: { ja: '分散投資の加護', th: 'พรกระจายความเสี่ยง', en: 'Diversification Ward' }, desc: { ja: '被ダメージ常時 -15%', th: 'ลดดาเมจที่ได้รับ -15%', en: 'Damage Taken -15%' } },
+      { id: 'upper_aura', req: 10000000, icon: '👑', name: { ja: 'アッパーマスオーラ', th: 'ออร่ามั่งคั่ง', en: 'Upper Mass Aura' }, desc: { ja: 'クリティカル率 +20% / G +25%', th: 'คริติคอล +20% / โกลด์ +25%', en: 'Crit +20% / Gold +25%' } },
+      { id: 'fire_wings', req: 30000000, icon: '🕊️', name: { ja: '経済的自由の翼', th: 'ปีกแห่งอิสรภาพ', en: 'FIRE Wings' }, desc: { ja: '1探索1回自動復活＆MP回復UP', th: 'คืนชีพอัตโนมัติ 1 ครั้ง & ฟื้น MP ไว', en: 'Auto-revive 1x & faster MP' } }
     ];
 
     const MONSTERS = [
-      // Common (100G)
-      { id: 'm1', r: 'C', icon: '🟢', hp: 55, atk: 12, name: { ja: '節約スライム', th: 'สไลม์ประหยัด', en: 'Frugal Slime' } },
-      { id: 'm2', r: 'C', icon: '🪙', hp: 60, atk: 11, name: { ja: 'コツコツ小銭丸', th: 'เหรียญสะสมน้อย', en: 'Penny Pup' } },
-      { id: 'm3', r: 'C', icon: '🌱', hp: 50, atk: 14, name: { ja: 'つみたてリーフ', th: 'ใบไม้ออมทรัพย์', en: 'DCA Sprout' } },
-      { id: 'm4', r: 'C', icon: '🐷', hp: 70, atk: 10, name: { ja: 'ブタ貯金ナイト', th: 'อัศวินกระปุกหมู', en: 'Piggy Knight' } },
-      // Rare (500G)
-      { id: 'm5', r: 'R', icon: '🦊', hp: 85, atk: 20, name: { ja: 'ポイント還元キツネ', th: 'จิ้งจอกแต้มสะสม', en: 'Point Fox' } },
-      { id: 'm6', r: 'R', icon: '🐢', hp: 115, atk: 16, name: { ja: '債券タートル', th: 'เต่าพันธบัตร', en: 'Bond Turtle' } },
-      { id: 'm7', r: 'R', icon: '🦉', hp: 80, atk: 24, name: { ja: '配当フクロウ', th: 'นกฮูกปันผล', en: 'Dividend Owl' } },
-      { id: 'm8', r: 'R', icon: '🐺', hp: 95, atk: 22, name: { ja: 'インデックスウルフ', th: 'หมาป่าอินเด็กซ์', en: 'Index Wolf' } },
-      // Epic (1500G)
-      { id: 'm9', r: 'E', icon: '🦁', hp: 145, atk: 34, name: { ja: '高配当ライオン', th: 'สิงโตปันผลสูง', en: 'High-Yield Lion' } },
-      { id: 'm10', r: 'E', icon: '🦅', hp: 130, atk: 38, name: { ja: 'S&Pイーグル', th: 'อินทรี S&P', en: 'S&P Eagle' } },
-      { id: 'm11', r: 'E', icon: '🌍', hp: 160, atk: 32, name: { ja: 'オルカンゴーレム', th: 'โกเลมกองทุนโลก', en: 'All-Country Golem' } },
-      { id: 'm12', r: 'E', icon: '🧙', hp: 125, atk: 42, name: { ja: '非課税メイジ', th: 'จอมเวทปลอดภาษี', en: 'Tax-Free Mage' } },
-      // Legendary (5000G)
-      { id: 'm13', r: 'L', icon: '🔥', hp: 220, atk: 58, name: { ja: '配当フェニックス', th: 'ฟีนิกซ์เงินปันผล', en: 'Dividend Phoenix' } },
-      { id: 'm14', r: 'L', icon: '🐉', hp: 260, atk: 54, name: { ja: '複利ドラゴン', th: 'มังกรดอกเบี้ยทบต้น', en: 'Compound Dragon' } },
-      { id: 'm15', r: 'L', icon: '🦄', hp: 210, atk: 64, name: { ja: 'ユニコーンETF', th: 'ยูนิคอร์น ETF', en: 'Unicorn ETF' } },
-      { id: 'm16', r: 'L', icon: '👑', hp: 280, atk: 60, name: { ja: '経済的自由キング', th: 'ราชาแห่งอิสรภาพ', en: 'FIRE King' } }
+      { id: 'm1', r: 'C', color: '#4ade80', icon: '🟢', hp: 60, atk: 12, name: { ja: '節約スライム', th: 'สไลม์ประหยัด', en: 'Frugal Slime' } },
+      { id: 'm2', r: 'C', color: '#fbbf24', icon: '🪙', hp: 65, atk: 11, name: { ja: 'コツコツ小銭丸', th: 'เหรียญสะสม', en: 'Penny Pup' } },
+      { id: 'm3', r: 'C', color: '#34d399', icon: '🌱', hp: 55, atk: 14, name: { ja: 'つみたてリーフ', th: 'ใบไม้ออมทรัพย์', en: 'DCA Sprout' } },
+      { id: 'm4', r: 'C', color: '#f472b6', icon: '🐷', hp: 75, atk: 10, name: { ja: 'ブタ貯金ナイト', th: 'อัศวินกระปุกหมู', en: 'Piggy Knight' } },
+      { id: 'm5', r: 'R', color: '#fb923c', icon: '🦊', hp: 90, atk: 20, name: { ja: 'ポイントキツネ', th: 'จิ้งจอกแต้มสะสม', en: 'Point Fox' } },
+      { id: 'm6', r: 'R', color: '#38bdf8', icon: '🐢', hp: 120, atk: 16, name: { ja: '債券タートル', th: 'เต่าพันธบัตร', en: 'Bond Turtle' } },
+      { id: 'm7', r: 'R', color: '#a78bfa', icon: '🦉', hp: 85, atk: 24, name: { ja: '配当フクロウ', th: 'นกฮูกปันผล', en: 'Dividend Owl' } },
+      { id: 'm8', r: 'R', color: '#60a5fa', icon: '🐺', hp: 100, atk: 22, name: { ja: 'インデックスウルフ', th: 'หมาป่าอินเด็กซ์', en: 'Index Wolf' } },
+      { id: 'm9', r: 'E', color: '#f59e0b', icon: '🦁', hp: 150, atk: 34, name: { ja: '高配当ライオン', th: 'สิงโตปันผลสูง', en: 'High-Yield Lion' } },
+      { id: 'm10', r: 'E', color: '#0ea5e9', icon: '🦅', hp: 135, atk: 38, name: { ja: 'S&Pイーグル', th: 'อินทรี S&P', en: 'S&P Eagle' } },
+      { id: 'm11', r: 'E', color: '#10b981', icon: '🌍', hp: 170, atk: 32, name: { ja: 'オルカンゴーレム', th: 'โกเลมกองทุนโลก', en: 'All-Country Golem' } },
+      { id: 'm12', r: 'E', color: '#c084fc', icon: '🧙', hp: 130, atk: 42, name: { ja: '非課税メイジ', th: 'จอมเวทปลอดภาษี', en: 'Tax-Free Mage' } },
+      { id: 'm13', r: 'L', color: '#ef4444', icon: '🔥', hp: 230, atk: 58, name: { ja: '配当フェニックス', th: 'ฟีนิกซ์เงินปันผล', en: 'Dividend Phoenix' } },
+      { id: 'm14', r: 'L', color: '#facc15', icon: '🐉', hp: 270, atk: 54, name: { ja: '複利ドラゴン', th: 'มังกรทบต้น', en: 'Compound Dragon' } },
+      { id: 'm15', r: 'L', color: '#ec4899', icon: '🦄', hp: 215, atk: 64, name: { ja: 'ユニコーンETF', th: 'ยูนิคอร์น ETF', en: 'Unicorn ETF' } },
+      { id: 'm16', r: 'L', color: '#fbbf24', icon: '👑', hp: 290, atk: 60, name: { ja: '自由キング', th: 'ราชาอิสรภาพ', en: 'FIRE King' } }
     ];
 
     const EGGS = [
@@ -508,20 +685,12 @@
       { id: 'legend', cost: 5000, icon: '🌟', rates: { C: 0, R: 0, E: 0.35, L: 0.65 }, name: { ja: '伝説のFIREエッグ', th: 'ไข่ FIRE ในตำนาน', en: 'Legendary FIRE Egg' } }
     ];
 
-    const RELICS = [
-      { id: 'r_ring', icon: '💍', effect: { atkPct: 0.20 }, name: { ja: '複利の指輪', th: 'แหวนดอกเบี้ยทบต้น', en: 'Compound Ring' }, desc: { ja: '味方ATK +20%', th: 'ATK ทีม +20%', en: 'Party ATK +20%' } },
-      { id: 'r_amulet', icon: '🧿', effect: { defPct: 0.15 }, name: { ja: '非課税のお守り', th: 'เครื่องรางปลอดภาษี', en: 'Tax-Free Amulet' }, desc: { ja: '被ダメージ -15%', th: 'ลดดาเมจที่ได้รับ -15%', en: 'Damage Taken -15%' } },
-      { id: 'r_book', icon: '📘', effect: { mpTurn: 1 }, name: { ja: '増配の書', th: 'คัมภีร์ปันผลโต', en: 'Dividend Tome' }, desc: { ja: '毎ターン勇者MP +1', th: 'ฟื้น MP ผู้กล้า +1 ทุกเทิร์น', en: '+1 Hero MP every turn' } },
-      { id: 'r_boots', icon: '👢', effect: { healWin: 0.25 }, name: { ja: '節約ブーツ', th: 'รองเท้าประหยัด', en: 'Frugal Boots' }, desc: { ja: '勝利時にHP 25%回復', th: 'ฟื้น HP 25% เมื่อชนะ', en: 'Heal 25% HP after battle' } },
-      { id: 'r_coin', icon: '🪙', effect: { goldPct: 0.40 }, name: { ja: '金のガチョウ像', th: 'รูปปั้นห่านทองคำ', en: 'Golden Goose' }, desc: { ja: '獲得ゴールド +40%', th: 'โกลด์ที่ได้รับ +40%', en: 'Gold drops +40%' } }
-    ];
-
-    const ENEMIES = [
-      { icon: '👹', name: { ja: 'インフレゴブリン', th: 'ก็อบลินเงินเฟ้อ', en: 'Inflation Goblin' } },
-      { icon: '🟣', name: { ja: '衝動買いスライム', th: 'สไลม์ช้อปเพลิน', en: 'Impulse Slime' } },
-      { icon: '🦇', name: { ja: 'サブスク吸血鬼', th: 'แวมไพร์รายเดือน', en: 'Sub Vampire' } },
-      { icon: '🐻', name: { ja: '弱気相場ベア', th: 'หมีตลาดขาลง', en: 'Bear Market' } },
-      { icon: '🐉', name: { ja: '暴落ドラゴン', th: 'มังกรตลาดพัง', en: 'Crash Dragon' }, boss: true }
+    const ROGUE_CARDS = [
+      { id: 'c_spd', icon: '⚔️', name: { ja: '複利の連撃', th: 'โจมตีต่อเนื่อง', en: 'Compound Strikes' }, desc: { ja: '攻撃速度 +25%', th: 'ความเร็วโจมตี +25%', en: 'Attack Speed +25%' } },
+      { id: 'c_def', icon: '🛡️', name: { ja: '分散バリア', th: 'เกราะกระจายเสี่ยง', en: 'Diversify Barrier' }, desc: { ja: '被ダメージ -20%', th: 'ลดดาเมจ -20%', en: 'Damage Taken -20%' } },
+      { id: 'c_thun', icon: '⚡', name: { ja: '配当サンダー', th: 'สายฟ้าปันผล', en: 'Dividend Thunder' }, desc: { ja: '3秒ごとに雷撃ダメージ', th: 'ฟ้าผ่าทุก 3 วินาที', en: 'Lightning strike every 3s' } },
+      { id: 'c_crit', icon: '🔥', name: { ja: '増配クリティカル', th: 'คริติคอลปันผลโต', en: 'Dividend Crit' }, desc: { ja: 'クリティカル率 +20%', th: 'อัตราคริติคอล +20%', en: 'Crit Chance +20%' } },
+      { id: 'c_hp', icon: '💚', name: { ja: '生活防衛ライフ', th: 'พลังชีวิตสำรอง', en: 'Emergency Vitality' }, desc: { ja: '最大HP+30%＆全回復', th: 'Max HP+30% & ฟื้นเต็ม', en: 'Max HP +30% & Full Heal' } }
     ];
 
     const ETF_PRESETS = [
@@ -536,16 +705,16 @@
     ];
 
     const TROPHIES = [
-      { id: 'first_tx', icon: '📝', name: { ja: '冒険の第一歩', th: 'ก้าวแรกของการผจญภัย', en: 'First Step' }, desc: { ja: '家計簿を1件記録', th: 'บันทึกรายการแรก', en: 'Record 1 transaction' } },
-      { id: 'asset_100', icon: '🥉', name: { ja: '資産100万円', th: 'สินทรัพย์ 1 ล้านเยน', en: '¥1M Milestone' }, desc: { ja: '総資産100万円到達', th: 'สินทรัพย์รวมถึง 1 ล้าน', en: 'Reach ¥1M total assets' } },
-      { id: 'asset_500', icon: '🥈', name: { ja: '資産500万円', th: 'สินทรัพย์ 5 ล้านเยน', en: '¥5M Milestone' }, desc: { ja: '総資産500万円到達', th: 'สินทรัพย์รวมถึง 5 ล้าน', en: 'Reach ¥5M total assets' } },
-      { id: 'asset_1000', icon: '🥇', name: { ja: '大台1,000万円', th: 'สินทรัพย์ 10 ล้านเยน', en: '¥10M Club' }, desc: { ja: '総資産1,000万円突破', th: 'สินทรัพย์รวมทะลุ 10 ล้าน', en: 'Reach ¥10M total assets' } },
-      { id: 'asset_3000', icon: '👑', name: { ja: 'アッパーマス層', th: 'ระดับ Upper Mass', en: 'Upper Mass' }, desc: { ja: '総資産3,000万円突破', th: 'สินทรัพย์รวมทะลุ 30 ล้าน', en: 'Reach ¥30M total assets' } },
-      { id: 'div_10k', icon: '🌱', name: { ja: '配当 月1万円', th: 'ปันผล 1 หมื่น/เดือน', en: '¥10k/mo Dividend' }, desc: { ja: '予想月間配当1万円以上', th: 'ปันผลเฉลี่ย 1 หมื่น/เดือน', en: 'Est. monthly div ≥ ¥10k' } },
-      { id: 'div_50k', icon: '🌳', name: { ja: '配当 月5万円', th: 'ปันผล 5 หมื่น/เดือน', en: '¥50k/mo Dividend' }, desc: { ja: '予想月間配当5万円以上', th: 'ปันผลเฉลี่ย 5 หมื่น/เดือน', en: 'Est. monthly div ≥ ¥50k' } },
-      { id: 'hatch_1', icon: '🥚', name: { ja: 'タマゴ孵化師', th: 'นักฟักไข่มอนสเตอร์', en: 'Monster Hatcher' }, desc: { ja: 'タマゴを1回孵化させる', th: 'ฟักไข่มอนสเตอร์ 1 ครั้ง', en: 'Hatch 1 monster egg' } },
-      { id: 'boss_5f', icon: '🐉', name: { ja: '5Fボス撃破', th: 'ผู้พิชิตบอสชั้น 5F', en: '5F Boss Slayer' }, desc: { ja: 'ダンジョン5Fをクリア', th: 'ผ่านดันเจี้ยนชั้น 5F', en: 'Clear Dungeon Floor 5' } },
-      { id: 'fire_100', icon: '🌟', name: { ja: '完全FIRE達成', th: 'อิสรภาพทางการเงิน', en: 'Full FIRE' }, desc: { ja: '生活費カバー率100%', th: 'ปันผลคลุมค่าใช้จ่าย 100%', en: '100% expense cover' } }
+      { id: 'first_tx', icon: '📝', name: { ja: '冒険の第一歩', th: 'ก้าวแรก', en: 'First Step' }, desc: { ja: '家計簿を1件記録', th: 'บันทึกรายการแรก', en: 'Record 1 entry' } },
+      { id: 'asset_100', icon: '🥉', name: { ja: '資産100万円', th: 'สินทรัพย์ 1 ล้าน', en: '¥1M Club' }, desc: { ja: '総資産100万円到達', th: 'ถึง 1 ล้านเยน', en: 'Reach ¥1M assets' } },
+      { id: 'asset_500', icon: '🥈', name: { ja: '資産500万円', th: 'สินทรัพย์ 5 ล้าน', en: '¥5M Club' }, desc: { ja: '総資産500万円到達', th: 'ถึง 5 ล้านเยน', en: 'Reach ¥5M assets' } },
+      { id: 'asset_1000', icon: '🥇', name: { ja: '大台1,000万円', th: 'สินทรัพย์ 10 ล้าน', en: '¥10M Club' }, desc: { ja: '総資産1,000万円突破', th: 'ทะลุ 10 ล้านเยน', en: 'Reach ¥10M assets' } },
+      { id: 'asset_3000', icon: '👑', name: { ja: 'アッパーマス層', th: 'Upper Mass', en: 'Upper Mass' }, desc: { ja: '総資産3,000万円突破', th: 'ทะลุ 30 ล้านเยน', en: 'Reach ¥30M assets' } },
+      { id: 'div_10k', icon: '🌱', name: { ja: '配当 月1万円', th: 'ปันผล 1 หมื่น/ด.', en: '¥10k/mo Div' }, desc: { ja: '予想月間配当1万円以上', th: 'ปันผล ≥ 1 หมื่น/ด.', en: 'Monthly div ≥ ¥10k' } },
+      { id: 'div_50k', icon: '🌳', name: { ja: '配当 月5万円', th: 'ปันผล 5 หมื่น/ด.', en: '¥50k/mo Div' }, desc: { ja: '予想月間配当5万円以上', th: 'ปันผล ≥ 5 หมื่น/ด.', en: 'Monthly div ≥ ¥50k' } },
+      { id: 'hatch_1', icon: '🥚', name: { ja: 'タマゴ孵化師', th: 'นักฟักไข่', en: 'Egg Hatcher' }, desc: { ja: 'タマゴを1回孵化', th: 'ฟักไข่ 1 ครั้ง', en: 'Hatch 1 egg' } },
+      { id: 'boss_5f', icon: '🐉', name: { ja: '5Fボス撃破', th: 'พิชิตบอส 5F', en: '5F Boss Slayer' }, desc: { ja: 'ダンジョン5F突破', th: 'ผ่านชั้น 5F', en: 'Clear Floor 5' } },
+      { id: 'fire_100', icon: '🌟', name: { ja: '完全FIRE達成', th: 'อิสรภาพ 100%', en: 'Full FIRE' }, desc: { ja: '生活費カバー率100%', th: 'ปันผลคลุม 100%', en: '100% expense cover' } }
     ];
 
     const TX_CATS = {
@@ -556,7 +725,7 @@
     };
 
     // =========================================================================
-    // 3. WEB AUDIO API (8-BIT SYNTHESIZED RETRO SE)
+    // 4. WEB AUDIO API (CHIPTUNE SFX)
     // =========================================================================
     const SFX = {
       ctx: null,
@@ -567,109 +736,47 @@
           this.init();
           if (this.ctx.state === 'suspended') this.ctx.resume();
           const now = this.ctx.currentTime;
-          const tone = (freq, dur, wave = 'square', delay = 0, vol = 0.06) => {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = wave;
-            osc.frequency.setValueAtTime(freq, now + delay);
-            gain.gain.setValueAtTime(vol, now + delay);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
-            osc.connect(gain); gain.connect(this.ctx.destination);
-            osc.start(now + delay); osc.stop(now + delay + dur);
+          const tone = (f, d, w = 'square', del = 0, v = 0.05) => {
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = w; o.frequency.setValueAtTime(f, now + del);
+            g.gain.setValueAtTime(v, now + del);
+            g.gain.exponentialRampToValueAtTime(0.001, now + del + d);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(now + del); o.stop(now + del + d);
           };
-          if (type === 'click') tone(660, 0.06, 'square', 0, 0.04);
-          if (type === 'coin') { tone(987, 0.08, 'square', 0); tone(1318, 0.18, 'square', 0.08); }
-          if (type === 'attack') { tone(240, 0.08, 'sawtooth', 0); tone(120, 0.1, 'sawtooth', 0.06); }
-          if (type === 'spell') { tone(523, 0.08, 'triangle', 0); tone(784, 0.1, 'triangle', 0.07); tone(1046, 0.2, 'triangle', 0.14); }
-          if (type === 'heal') { tone(440, 0.1, 'sine', 0); tone(554, 0.1, 'sine', 0.09); tone(659, 0.2, 'sine', 0.18); }
-          if (type === 'hit') { tone(140, 0.12, 'sawtooth', 0, 0.08); }
-          if (type === 'victory' || type === 'hatch') {
-            [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.14, 'square', i * 0.09));
-          }
+          if (type === 'click') tone(660, 0.05, 'square', 0, 0.035);
+          if (type === 'coin') { tone(987, 0.07, 'square', 0); tone(1318, 0.16, 'square', 0.07); }
+          if (type === 'attack') tone(220, 0.06, 'sawtooth', 0, 0.03);
+          if (type === 'spell') { tone(523, 0.07, 'triangle', 0); tone(784, 0.09, 'triangle', 0.06); tone(1046, 0.18, 'triangle', 0.13); }
+          if (type === 'heal') { tone(440, 0.08, 'sine', 0); tone(659, 0.16, 'sine', 0.08); }
+          if (type === 'victory' || type === 'hatch') [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.12, 'square', i * 0.08));
         } catch (e) {}
       }
     };
 
     // =========================================================================
-    // 4. STATE MANAGEMENT & PRESETS
+    // 5. STATE MANAGEMENT & AUTO-SYNC HOOK
     // =========================================================================
-    const STORAGE_KEY = 'asset_quest_v3';
+    const STORAGE_KEY = 'asset_quest_v4';
     function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
     function getMonthStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
 
-    function makePreset(key, keepLang = 'ja') {
+    function makeFreshState(lang = 'ja') {
       const ym = getMonthStr();
-      const base = {
-        lang: keepLang, privacy: false, sound: true, tutorialDone: true,
-        heroName: key === 'demo10m' ? 'FIRE勇者' : '冒険者',
-        monthlyBudgetTarget: 220000,
-        nisaMode: key === 'single' ? 'single' : 'couple',
+      return {
+        lang, privacy: false, sound: true, tutorialDone: false,
+        heroName: '冒険者',
+        monthlyBudgetTarget: 200000,
+        nisaMode: 'couple',
         nisaAnnual: { growth: 0, tsumitate: 0 },
-        assets: [], goals: [], transactions: [], templates: [], history: [{ month: ym, total: 0 }],
+        assets: [],
+        goals: [{ id: uid(), title: '資産1,000万円突破', target: 10000000, link: 'total' }],
+        transactions: [],
+        templates: [],
+        history: [{ month: ym, total: 0 }],
         unlockedTrophies: [],
         adventure: { gold: 300, maxFloor: 0, monsters: [], party: [] }
       };
-
-      if (key === 'empty') {
-        base.goals = [{ id: uid(), title: '資産1,000万円突破', target: 10000000, link: 'total' }];
-        return base;
-      }
-
-      if (key === 'single') {
-        base.monthlyBudgetTarget = 160000;
-        base.nisaAnnual = { growth: 60, tsumitate: 40 };
-        base.assets = [
-          { id: uid(), name: 'eMAXIS Slim オルカン', category: 'インデックス投信', balance: 800000, target: 3000000, yieldPct: 0, divMonths: '', nisaType: 'つみたて枠' },
-          { id: uid(), name: '2564 GX高配当日本株', category: '高配当株・ETF', balance: 600000, target: 2000000, yieldPct: 4.5, divMonths: '3,6,9,12', nisaType: '成長枠' },
-          { id: uid(), name: '現金・生活防衛資金', category: '現金・預金', balance: 600000, target: 1000000, yieldPct: 0.1, divMonths: '', nisaType: '特定・現金' }
-        ];
-        base.goals = [{ id: uid(), title: '資産300万円突破', target: 3000000, link: 'total' }];
-        base.transactions = [
-          { id: uid(), date: `${ym}-25`, type: 'income', category: '給与 / Salary', amount: 250000, memo: '給料' },
-          { id: uid(), date: `${ym}-01`, type: 'fixed', category: '家賃 / Rent', amount: 65000, memo: '' },
-          { id: uid(), date: `${ym}-15`, type: 'invest', category: '新NISAつみたて枠', amount: 50000, memo: 'オルカン' }
-        ];
-        base.templates = [
-          { id: uid(), type: 'fixed', category: '家賃 / Rent', amount: 65000, memo: '毎月家賃' },
-          { id: uid(), type: 'invest', category: '新NISAつみたて枠', amount: 50000, memo: 'オルカン積立' }
-        ];
-        base.history = [{ month: ym, total: 2000000 }];
-        base.adventure.gold = 600;
-        return base;
-      }
-
-      // couple or demo10m
-      const mult = key === 'demo10m' ? 1.8 : 1.0;
-      base.nisaAnnual = { growth: key === 'demo10m' ? 480 : 360, tsumitate: 60 };
-      base.assets = [
-        { id: uid(), name: '2564 GX高配当日本株', category: '高配当株・ETF', balance: Math.round(2500000 * mult), target: 12000000, yieldPct: 4.5, divMonths: '3,6,9,12', nisaType: '成長枠' },
-        { id: uid(), name: '518A NF高配当CF50', category: '高配当株・ETF', balance: Math.round(1600000 * mult), target: 12000000, yieldPct: 3.6, divMonths: '3,6,9,12', nisaType: '成長枠' },
-        { id: uid(), name: 'eMAXIS Slim オルカン', category: 'インデックス投信', balance: Math.round(1200000 * mult), target: 8500000, yieldPct: 0, divMonths: '', nisaType: 'つみたて枠' },
-        { id: uid(), name: '現金・生活防衛資金', category: '現金・預金', balance: Math.round(600000 * mult), target: 1000000, yieldPct: 0.1, divMonths: '', nisaType: '特定・現金' }
-      ];
-      base.goals = [
-        { id: uid(), title: '資産1,000万円突破', target: 10000000, link: 'total' },
-        { id: uid(), title: '夫婦NISA 3,600万円', target: 36000000, link: 'nisa' }
-      ];
-      base.transactions = [
-        { id: uid(), date: `${ym}-25`, type: 'income', category: '給与 / Salary', amount: 400000, memo: '世帯手取り' },
-        { id: uid(), date: `${ym}-01`, type: 'fixed', category: '家賃 / Rent', amount: 61000, memo: '' },
-        { id: uid(), date: `${ym}-10`, type: 'variable', category: '食費 / Food', amount: 55000, memo: '' },
-        { id: uid(), date: `${ym}-20`, type: 'invest', category: '新NISA成長枠', amount: 150000, memo: '高配当ETF' }
-      ];
-      base.templates = [
-        { id: uid(), type: 'fixed', category: '家賃 / Rent', amount: 61000, memo: '家賃' },
-        { id: uid(), type: 'invest', category: '新NISA成長枠', amount: 150000, memo: '2564/518A定期買付' }
-      ];
-      const tot = base.assets.reduce((s, a) => s + a.balance, 0);
-      base.history = [{ month: ym, total: tot }];
-      base.adventure = {
-        gold: key === 'demo10m' ? 3500 : 800,
-        maxFloor: key === 'demo10m' ? 5 : 0,
-        monsters: key === 'demo10m' ? [{ id: 'm9', lb: 1 }, { id: 'm7', lb: 2 }] : [{ id: 'm1', lb: 0 }],
-        party: key === 'demo10m' ? ['m9', 'm7'] : ['m1']
-      };
-      return base;
     }
 
     let state = loadState();
@@ -679,43 +786,271 @@
     let txFilter = 'all';
     let charts = {};
     let pendingConfirm = null;
-    let run = null; // Active roguelike dungeon run
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('asset_quest_v3');
         if (raw) {
-          const parsed = JSON.parse(raw);
-          if (!parsed.adventure) parsed.adventure = { gold: 300, maxFloor: 0, monsters: [], party: [] };
-          if (!parsed.templates) parsed.templates = [];
-          return parsed;
+          const p = JSON.parse(raw);
+          if (!p.adventure) p.adventure = { gold: 300, maxFloor: 0, monsters: [], party: [] };
+          if (!p.templates) p.templates = [];
+          return p;
         }
       } catch (e) {}
-      const fresh = makePreset('couple', 'ja');
-      fresh.tutorialDone = false;
-      return fresh;
-    }
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      return makeFreshState('ja');
     }
 
-    // Optional background fetch for ./market_data.json
-    async function tryFetchMarketData() {
+    function saveState(skipCloud = false) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (!skipCloud && cloud.user && cloud.unlocked && cloud.passphrase) {
+        scheduleCloudSync();
+      }
+    }
+
+    function scheduleCloudSync() {
+      cloud.syncStatus = 'syncing';
+      updateCloudBadge();
+      clearTimeout(cloud.debounceTimer);
+      cloud.debounceTimer = setTimeout(() => uploadCloudData(false), 1500);
+    }
+
+    async function uploadCloudData(showMsg = true) {
+      if (!fbReady || !cloud.user || !cloud.passphrase) return;
       try {
-        const res = await fetch('./market_data.json', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data)) {
-          data.forEach(item => {
-            const p = ETF_PRESETS.find(x => x.name.includes(item.code));
-            if (p && item.yieldPct !== undefined) p.yld = Number(item.yieldPct);
-          });
+        cloud.syncStatus = 'syncing';
+        updateCloudBadge();
+        const encrypted = await encryptStateE2EE(state, cloud.passphrase);
+        await fbDb.collection('users').doc(cloud.user.uid).set(encrypted);
+        cloud.hasCloudDoc = true;
+        cloud.cloudDocData = encrypted;
+        cloud.syncStatus = 'synced';
+        updateCloudBadge();
+        if (showMsg) showToast(t('cloud.syncedMsg'), '☁️');
+      } catch (e) {
+        console.error(e);
+        cloud.syncStatus = 'error';
+        updateCloudBadge();
+        if (showMsg) showToast(t('cloud.errOffline'), '⚠️');
+      }
+    }
+
+    async function loginGoogle() {
+      if (!fbReady) { showToast(t('cloud.errOffline'), '⚠️'); return; }
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await fbAuth.signInWithPopup(provider);
+      } catch (e) {
+        console.error(e);
+        if (e.code === 'auth/popup-blocked') showToast(t('cloud.errPopup'), '⚠️');
+        else showToast(e.message || t('cloud.errOffline'), '⚠️');
+      }
+    }
+
+    async function logoutCloud() {
+      cloud.passphrase = '';
+      cloud.unlocked = false;
+      cloud.syncStatus = 'idle';
+      sessionStorage.removeItem(PASS_SESSION_KEY);
+      localStorage.removeItem(PASS_LOCAL_KEY);
+      if (fbReady && fbAuth.currentUser) {
+        try { await fbAuth.signOut(); } catch (e) {}
+      }
+      cloud.user = null;
+      updateCloudBadge();
+      renderCloudModalBody();
+      if (currentTab === 'quests') renderQuests();
+      showToast('🔒 Logged out', '🔒');
+    }
+
+    async function handleAuthChange(user) {
+      cloud.user = user;
+      if (!user) {
+        cloud.unlocked = false;
+        cloud.syncStatus = 'idle';
+        updateCloudBadge();
+        return;
+      }
+      try {
+        const doc = await fbDb.collection('users').doc(user.uid).get();
+        cloud.hasCloudDoc = doc.exists;
+        cloud.cloudDocData = doc.exists ? doc.data() : null;
+        if (cloud.hasCloudDoc && cloud.passphrase) {
+          try {
+            const dec = await decryptStateE2EE(cloud.cloudDocData, cloud.passphrase);
+            state = dec;
+            saveState(true);
+            cloud.unlocked = true;
+            cloud.syncStatus = 'synced';
+            updateHeaderAndNav();
+            renderCurrentTab();
+          } catch {
+            cloud.unlocked = false;
+            cloud.syncStatus = 'locked';
+          }
+        } else if (!cloud.hasCloudDoc && cloud.passphrase) {
+          cloud.unlocked = true;
+          await uploadCloudData(false);
+        } else {
+          cloud.unlocked = false;
+          cloud.syncStatus = 'locked';
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('Firestore check failed:', e);
+        cloud.syncStatus = 'error';
+      }
+      updateCloudBadge();
+      if (!document.getElementById('cloudModal').classList.contains('hidden')) renderCloudModalBody();
+      if (currentTab === 'quests') renderQuests();
+    }
+
+    function updateCloudBadge() {
+      const b = document.getElementById('hdrCloudBadge');
+      const btn = document.getElementById('hdrBtnCloud');
+      if (!b || !btn) return;
+      if (!cloud.user) {
+        b.textContent = '';
+        btn.className = 'rpg-btn px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 flex items-center gap-1';
+      } else if (cloud.syncStatus === 'syncing') {
+        b.textContent = t('cloud.statusSyncing');
+        btn.className = 'rpg-btn px-2 py-1.5 rounded-lg bg-sky-900/70 border border-sky-400 text-[11px] font-bold text-sky-200 flex items-center gap-1';
+      } else if (cloud.unlocked) {
+        b.textContent = t('cloud.statusSynced');
+        btn.className = 'rpg-btn px-2 py-1.5 rounded-lg bg-emerald-900/60 border border-emerald-400 text-[11px] font-bold text-emerald-200 flex items-center gap-1';
+      } else {
+        b.textContent = t('cloud.statusLocked');
+        btn.className = 'rpg-btn px-2 py-1.5 rounded-lg bg-amber-900/60 border border-amber-400 text-[11px] font-bold text-amber-200 flex items-center gap-1';
+      }
+    }
+
+    function openCloudModal() {
+      document.getElementById('cmTitle').textContent = t('cloud.title');
+      renderCloudModalBody();
+      const m = document.getElementById('cloudModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function renderCloudModalBody() {
+      const el = document.getElementById('cloudModalBody');
+      if (!el) return;
+      if (!cloud.user) {
+        el.innerHTML = `
+          <p class="text-slate-300 leading-relaxed">${t('cloud.desc')}</p>
+          <div class="rpg-sub p-3 text-slate-400 text-xs">📍 ${t('cloud.statusLocal')}</div>
+          <button onclick="loginGoogle()" class="w-full rpg-btn py-2.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold text-xs sm:text-sm">${t('cloud.loginGoogle')}</button>`;
+        return;
+      }
+      if (!cloud.unlocked) {
+        if (cloud.hasCloudDoc) {
+          el.innerHTML = `
+            <div class="rpg-sub p-2.5 text-xs text-emerald-300">✅ ${esc(cloud.user.email)}</div>
+            <div class="font-bold text-amber-300">${t('cloud.unlockTitle')}</div>
+            <p class="text-xs text-slate-300">${t('cloud.unlockDesc')}</p>
+            <input id="cmPass" type="password" placeholder="${t('cloud.passPh')}" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
+            <label class="flex items-center gap-2 text-xs text-slate-300"><input id="cmRem" type="checkbox" checked class="accent-amber-500" />${t('cloud.rememberDevice')}</label>
+            <div id="cmErr" class="text-xs text-rose-400 hidden"></div>
+            <div class="space-y-2 pt-1">
+              <button onclick="unlockAndLoadCloud()" class="w-full rpg-btn py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">${t('cloud.btnDecryptLoad')}</button>
+              <button onclick="overwriteCloudWithLocal()" class="w-full rpg-btn py-2 rounded-lg bg-amber-600/80 hover:bg-amber-500 text-white font-bold text-xs">${t('cloud.btnOverwriteCloud')}</button>
+              <button onclick="logoutCloud()" class="w-full rpg-btn py-2 rounded-lg bg-slate-700 text-slate-200 font-bold text-xs">${t('cloud.logout')}</button>
+            </div>`;
+        } else {
+          el.innerHTML = `
+            <div class="rpg-sub p-2.5 text-xs text-emerald-300">✅ ${esc(cloud.user.email)}</div>
+            <div class="font-bold text-amber-300">${t('cloud.setPassTitle')}</div>
+            <p class="text-[11px] text-rose-300 bg-rose-950/50 border border-rose-500/40 p-2.5 rounded-lg">${t('cloud.setPassWarn')}</p>
+            <input id="cmPass1" type="password" placeholder="${t('cloud.passPh')}" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
+            <input id="cmPass2" type="password" placeholder="${t('cloud.passConfPh')}" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
+            <label class="flex items-center gap-2 text-xs text-slate-300"><input id="cmRem" type="checkbox" checked class="accent-amber-500" />${t('cloud.rememberDevice')}</label>
+            <div id="cmErr" class="text-xs text-rose-400 hidden"></div>
+            <button onclick="createPassAndUpload()" class="w-full rpg-btn py-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs">${t('cloud.createAndUpload')}</button>
+            <button onclick="logoutCloud()" class="w-full rpg-btn py-2 rounded-lg bg-slate-700 text-slate-200 font-bold text-xs">${t('cloud.logout')}</button>`;
+        }
+        return;
+      }
+      el.innerHTML = `
+        <div class="rpg-sub p-3 space-y-1 text-xs">
+          <div class="text-emerald-300 font-bold">🔓 E2EE Active (${esc(cloud.user.email)})</div>
+          <div class="text-slate-400">Status: ${cloud.syncStatus === 'syncing' ? t('cloud.statusSyncing') : t('cloud.statusSynced')}</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="uploadCloudData(true)" class="rpg-btn py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">${t('cloud.saveNow')}</button>
+          <button onclick="manualLoadCloud()" class="rpg-btn py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">${t('cloud.loadNow')}</button>
+        </div>
+        <button onclick="logoutCloud()" class="w-full rpg-btn py-2 rounded-lg bg-rose-900/80 hover:bg-rose-800 text-rose-200 font-bold text-xs">${t('cloud.logout')}</button>`;
+    }
+
+    function storePassphrase(pass, remember) {
+      cloud.passphrase = pass;
+      sessionStorage.setItem(PASS_SESSION_KEY, pass);
+      if (remember) localStorage.setItem(PASS_LOCAL_KEY, pass);
+      else localStorage.removeItem(PASS_LOCAL_KEY);
+    }
+
+    async function createPassAndUpload() {
+      const p1 = document.getElementById('cmPass1').value;
+      const p2 = document.getElementById('cmPass2').value;
+      const rem = document.getElementById('cmRem').checked;
+      const err = document.getElementById('cmErr');
+      if (p1.length < 4 || p1 !== p2) { err.textContent = t('cloud.errMismatch'); err.classList.remove('hidden'); return; }
+      storePassphrase(p1, rem);
+      cloud.unlocked = true;
+      await uploadCloudData(true);
+      renderCloudModalBody();
+      if (currentTab === 'quests') renderQuests();
+    }
+
+    async function unlockAndLoadCloud() {
+      const pass = document.getElementById('cmPass').value;
+      const rem = document.getElementById('cmRem').checked;
+      const err = document.getElementById('cmErr');
+      try {
+        const dec = await decryptStateE2EE(cloud.cloudDocData, pass);
+        storePassphrase(pass, rem);
+        state = dec;
+        saveState(true);
+        cloud.unlocked = true;
+        cloud.syncStatus = 'synced';
+        updateCloudBadge();
+        updateHeaderAndNav();
+        renderCurrentTab();
+        closeModal('cloudModal');
+        showToast(t('cloud.loadedMsg'), '☁️');
+      } catch (e) {
+        err.textContent = t('cloud.errWrongPass');
+        err.classList.remove('hidden');
+      }
+    }
+
+    async function overwriteCloudWithLocal() {
+      const pass = document.getElementById('cmPass').value;
+      const rem = document.getElementById('cmRem').checked;
+      const err = document.getElementById('cmErr');
+      if (pass.length < 4) { err.textContent = t('cloud.errMismatch'); err.classList.remove('hidden'); return; }
+      storePassphrase(pass, rem);
+      cloud.unlocked = true;
+      await uploadCloudData(true);
+      renderCloudModalBody();
+      if (currentTab === 'quests') renderQuests();
+    }
+
+    async function manualLoadCloud() {
+      if (!fbReady || !cloud.user || !cloud.passphrase) return;
+      try {
+        const doc = await fbDb.collection('users').doc(cloud.user.uid).get();
+        if (!doc.exists) return;
+        const dec = await decryptStateE2EE(doc.data(), cloud.passphrase);
+        state = dec;
+        saveState(true);
+        updateHeaderAndNav();
+        renderCurrentTab();
+        showToast(t('cloud.loadedMsg'), '☁️');
+      } catch (e) {
+        showToast(t('cloud.errWrongPass'), '⚠️');
+      }
     }
 
     // =========================================================================
-    // 5. CORE STATS & HERO LEVEL/AVATAR
+    // 6. CORE STATS, HELPERS & MODALS
     // =========================================================================
     function getStats() {
       const totalAssets = state.assets.reduce((s, a) => s + (Number(a.balance) || 0), 0);
@@ -748,76 +1083,9 @@
       return { totalAssets, cashAssets, nisaAssets, annualDiv, monthlyDiv, lv, lvProg, nextLvRem, stage, monthTx, mIncome, mExpense, mInvest, mFree, mCashflow, savingsRate, baseExpense, coverRate };
     }
 
-    function fmtMoney(n) {
-      if (state.privacy) return '¥***,***';
-      return '¥' + Math.round(n || 0).toLocaleString();
-    }
-
-    function getHeroSVG(stage) {
-      const palette = [
-        { armor: '#475569', cape: '#64748b', accent: '#94a3b8' },
-        { armor: '#2563eb', cape: '#1e40af', accent: '#38bdf8' },
-        { armor: '#0284c7', cape: '#0369a1', accent: '#fbbf24' },
-        { armor: '#6d28d9', cape: '#4c1d95', accent: '#34d399' },
-        { armor: '#0f766e', cape: '#115e59', accent: '#fbbf24' },
-        { armor: '#f59e0b', cape: '#dc2626', accent: '#fef08a' }
-      ][stage] || { armor: '#475569', cape: '#64748b', accent: '#94a3b8' };
-
-      return `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-xl">
-        <ellipse cx="60" cy="108" rx="30" ry="6" fill="rgba(0,0,0,0.45)"/>
-        ${stage >= 4 ? `<circle cx="60" cy="58" r="46" fill="rgba(245,158,11,0.12)" stroke="${palette.accent}" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
-        <path d="M32 98 L44 56 H76 L88 98 Z" fill="${palette.cape}" stroke="${palette.accent}" stroke-width="2"/>
-        <rect x="44" y="58" width="32" height="34" rx="6" fill="${palette.armor}" stroke="${palette.accent}" stroke-width="2"/>
-        <circle cx="60" cy="39" r="17" fill="#fde68a" stroke="#d97706" stroke-width="2"/>
-        ${stage === 5
-          ? `<polygon points="45,26 49,12 56,22 60,10 64,22 71,12 75,26" fill="#fbbf24" stroke="#fef08a" stroke-width="1.5"/>`
-          : `<path d="M42 35 Q60 16 78 35 Z" fill="${palette.armor}" stroke="${palette.accent}" stroke-width="1.5"/>`}
-        <circle cx="54" cy="40" r="2.5" fill="#0f172a"/><circle cx="66" cy="40" r="2.5" fill="#0f172a"/>
-        <path d="M54 47 Q60 52 66 47" stroke="#0f172a" stroke-width="2" fill="none"/>
-        <line x1="94" y1="22" x2="94" y2="86" stroke="${palette.accent}" stroke-width="5" stroke-linecap="round"/>
-        <line x1="85" y1="70" x2="103" y2="70" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
-      </svg>`;
-    }
-
-    // =========================================================================
-    // 6. GLOBAL CONTROLS (LANG, PRIVACY, SOUND, DEMO, TOAST, MODAL)
-    // =========================================================================
-    function setLang(l) {
-      state.lang = l;
-      saveState();
-      SFX.play('click');
-      updateHeaderAndNav();
-      if (!document.getElementById('tutorialModal').classList.contains('hidden')) renderTutorialText();
-      renderCurrentTab();
-    }
-
-    function togglePrivacy() {
-      state.privacy = !state.privacy;
-      saveState();
-      SFX.play('click');
-      updateHeaderAndNav();
-      renderCurrentTab();
-    }
-
-    function toggleSound() {
-      state.sound = !state.sound;
-      saveState();
-      if (state.sound) SFX.play('click');
-      updateHeaderAndNav();
-    }
-
-    function loadDemo10M(fromTut) {
-      const lang = state.lang;
-      state = makePreset('demo10m', lang);
-      saveState();
-      SFX.play('victory');
-      launchConfetti(80);
-      if (fromTut) document.getElementById('tutorialModal').classList.add('hidden');
-      showToast(t('demo10m') + '!', '⚡');
-      evaluateTrophies(false);
-      updateHeaderAndNav();
-      renderCurrentTab();
-    }
+    function fmtMoney(n) { return state.privacy ? '¥***,***' : '¥' + Math.round(n || 0).toLocaleString(); }
+    function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+    function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
 
     function showToast(msg, icon = '✨') {
       const el = document.getElementById('toast');
@@ -837,47 +1105,74 @@
       const m = document.getElementById('confirmModal');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
-    function closeConfirm(ok) {
-      const m = document.getElementById('confirmModal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-      if (ok && pendingConfirm) pendingConfirm();
-      pendingConfirm = null;
-    }
+    function closeConfirm(ok) { closeModal('confirmModal'); if (ok && pendingConfirm) pendingConfirm(); pendingConfirm = null; }
 
-    function renderTutorialText() {
-      document.getElementById('tutTitle').textContent = t('tut.title');
-      document.getElementById('tutDesc').textContent = t('tut.desc');
-      document.getElementById('tutLblName').textContent = t('tut.name');
-      document.getElementById('tutLblExp').textContent = t('tut.exp');
-      document.getElementById('tutLblAsset').textContent = t('tut.asset');
-      document.getElementById('tutBtnStart').textContent = t('tut.start');
-      document.getElementById('tutBtnDemo').textContent = t('tut.demo');
-      document.getElementById('tutName').value = state.heroName || '冒険者';
+    function openQuickTxModal() {
+      document.getElementById('qtxTitle').textContent = t('hdrTx');
+      document.getElementById('qtxDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('qtxType').innerHTML = `
+        <option value="invest">${t('budget.types.invest')}</option>
+        <option value="variable">${t('budget.types.variable')}</option>
+        <option value="fixed">${t('budget.types.fixed')}</option>
+        <option value="income">${t('budget.types.income')}</option>`;
+      document.getElementById('qtxSubmitBtn').textContent = t('budget.submit');
+      updateQuickTxCats();
+      const m = document.getElementById('quickTxModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
     }
-
-    function finishTutorial(e) {
+    function updateQuickTxCats() {
+      const tp = document.getElementById('qtxType').value;
+      document.getElementById('qtxCat').innerHTML = TX_CATS[tp].map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+    function submitQuickTx(e) {
       e.preventDefault();
-      state.heroName = document.getElementById('tutName').value.trim() || '冒険者';
-      state.monthlyBudgetTarget = Number(document.getElementById('tutExpense').value) || 200000;
-      const initA = Number(document.getElementById('tutAsset').value) || 0;
-      state.assets = initA > 0 ? [{ id: uid(), name: '初期資産 / Initial', category: '現金・預金', balance: initA, target: Math.max(initA*2, 1000000), yieldPct: 0.1, divMonths: '', nisaType: '特定・現金' }] : [];
-      state.history = [{ month: getMonthStr(), total: initA }];
-      state.tutorialDone = true;
-      saveState();
-      document.getElementById('tutorialModal').classList.add('hidden');
-      SFX.play('victory');
-      launchConfetti(60);
+      const type = document.getElementById('qtxType').value;
+      const amount = Number(document.getElementById('qtxAmt').value);
+      state.transactions.unshift({
+        id: uid(), date: document.getElementById('qtxDate').value, type,
+        category: document.getElementById('qtxCat').value, amount, memo: document.getElementById('qtxMemo').value.trim()
+      });
+      if (type === 'invest') {
+        const g = Math.max(10, Math.floor(amount / 1000) * 10);
+        state.adventure.gold += g; SFX.play('coin'); showToast(t('budget.goldEarned', { g }), '🪙');
+      } else { SFX.play('click'); showToast(t('common.saved')); }
+      saveState(); evaluateTrophies(true); closeModal('quickTxModal'); renderCurrentTab();
+    }
+
+    function openQuickBalModal() {
+      document.getElementById('qbalTitle').textContent = t('hdrBal');
+      const list = document.getElementById('qbalList');
+      list.innerHTML = state.assets.length ? state.assets.map(a => `
+        <div class="rpg-sub p-2.5 flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-white truncate">${esc(a.name)}</span>
+          <input type="number" data-aid="${a.id}" value="${a.balance}" step="10000" class="qbal-in w-28 rounded bg-slate-900 border border-amber-500/50 px-2 py-1 text-right font-rpg text-xs font-bold text-amber-300" />
+        </div>`).join('') : `<p class="text-xs text-slate-400 text-center py-4">${t('assets.noAssets')}</p>`;
+      const m = document.getElementById('quickBalModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function saveQuickBalances() {
+      document.querySelectorAll('.qbal-in').forEach(inp => {
+        const a = state.assets.find(x => x.id === inp.dataset.aid);
+        if (a) a.balance = Math.max(0, Number(inp.value) || 0);
+      });
+      snapshotAssets(false);
+      closeModal('quickBalModal');
       renderCurrentTab();
     }
 
+    function setLang(l) { state.lang = l; saveState(); SFX.play('click'); updateHeaderAndNav(); renderCurrentTab(); }
+    function togglePrivacy() { state.privacy = !state.privacy; saveState(); SFX.play('click'); updateHeaderAndNav(); renderCurrentTab(); }
+    function toggleSound() { state.sound = !state.sound; saveState(); if (state.sound) SFX.play('click'); updateHeaderAndNav(); }
+
     function updateHeaderAndNav() {
       document.getElementById('hdrSubtitle').textContent = t('subtitle');
-      document.getElementById('btnDemo10M').textContent = t('demo10m');
+      document.getElementById('hdrBtnTx').textContent = t('hdrTx');
+      document.getElementById('hdrBtnBal').textContent = t('hdrBal');
       document.getElementById('btnPrivacy').textContent = state.privacy ? '🙈' : '👁️';
       document.getElementById('btnSound').textContent = state.sound ? '🔊' : '🔇';
       ['ja', 'th', 'en'].forEach(l => {
         const b = document.getElementById(`langBtn-${l}`);
-        b.className = `px-1.5 py-1 rounded transition ${state.lang === l ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'}`;
+        b.className = `px-1.5 py-0.5 rounded transition ${state.lang === l ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'}`;
       });
       const icons = { dashboard: '🏰', budget: '📝', assets: '💎', adventure: '⚔️', quests: '🏆' };
       document.querySelectorAll('#desktopNav .nav-btn').forEach(btn => {
@@ -890,6 +1185,7 @@
         btn.innerHTML = `<span class="text-base">${icons[k]}</span><span class="truncate max-w-full">${t('nav.' + k)}</span>`;
         btn.classList.toggle('tab-active', k === currentTab);
       });
+      updateCloudBadge();
     }
 
     function switchTab(tab) {
@@ -909,13 +1205,31 @@
       if (currentTab === 'quests') renderQuests();
     }
 
+    function getHeroSVG(stage) {
+      const p = [
+        { a: '#475569', c: '#64748b', ac: '#94a3b8' }, { a: '#2563eb', c: '#1e40af', ac: '#38bdf8' },
+        { a: '#0284c7', c: '#0369a1', ac: '#fbbf24' }, { a: '#6d28d9', c: '#4c1d95', ac: '#34d399' },
+        { a: '#0f766e', c: '#115e59', ac: '#fbbf24' }, { a: '#f59e0b', c: '#dc2626', ac: '#fef08a' }
+      ][stage] || { a: '#475569', c: '#64748b', ac: '#94a3b8' };
+      return `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-xl">
+        <ellipse cx="60" cy="108" rx="30" ry="6" fill="rgba(0,0,0,0.45)"/>
+        <path d="M32 98 L44 56 H76 L88 98 Z" fill="${p.c}" stroke="${p.ac}" stroke-width="2"/>
+        <rect x="44" y="58" width="32" height="34" rx="6" fill="${p.a}" stroke="${p.ac}" stroke-width="2"/>
+        <circle cx="60" cy="39" r="17" fill="#fde68a" stroke="#d97706" stroke-width="2"/>
+        ${stage===5 ? `<polygon points="45,26 49,12 56,22 60,10 64,22 71,12 75,26" fill="#fbbf24" stroke="#fef08a" stroke-width="1.5"/>`
+                    : `<path d="M42 35 Q60 16 78 35 Z" fill="${p.a}" stroke="${p.ac}" stroke-width="1.5"/>`}
+        <circle cx="54" cy="40" r="2.5" fill="#0f172a"/><circle cx="66" cy="40" r="2.5" fill="#0f172a"/>
+        <path d="M54 47 Q60 52 66 47" stroke="#0f172a" stroke-width="2" fill="none"/>
+        <line x1="94" y1="22" x2="94" y2="86" stroke="${p.ac}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="85" y1="70" x2="103" y2="70" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+      </svg>`;
+    }
+
     // =========================================================================
-    // 7. TAB 1: DASHBOARD (STATUS)
+    // 7. TAB 1: DASHBOARD
     // =========================================================================
     function renderDashboard() {
       const st = getStats();
-      const jobName = t('jobs')[st.stage];
-      const equipName = t('equips')[st.stage];
       const remainHp = Math.max(0, st.baseExpense - st.monthlyDiv);
       const hpPct = Math.max(0, Math.min(100, (remainHp / st.baseExpense) * 100));
 
@@ -923,79 +1237,47 @@
         <div class="rpg-card-gold p-4 sm:p-5">
           <div class="flex flex-col md:flex-row items-center gap-5">
             <div class="flex flex-col items-center shrink-0">
-              <div class="w-28 h-28 sm:w-32 sm:h-32 animate-float">${getHeroSVG(st.stage)}</div>
-              <span class="font-rpg text-xs px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-200 mt-1">${jobName}</span>
-              <span class="text-[10px] text-slate-400 mt-1">🗡️ ${equipName}</span>
+              <div class="w-28 h-28 animate-float">${getHeroSVG(st.stage)}</div>
+              <span class="font-rpg text-xs px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-200 mt-1">${t('jobs')[st.stage]}</span>
+              <span class="text-[10px] text-slate-400 mt-1">🗡️ ${t('equips')[st.stage]}</span>
             </div>
             <div class="flex-1 w-full space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <span class="font-rpg text-xl sm:text-2xl font-bold text-amber-300">Lv.${st.lv}</span>
-                  <input type="text" value="${esc(state.heroName)}" onchange="state.heroName=this.value.trim()||'Hero';saveState();showToast(t('common.saved'))"
-                    class="bg-transparent border-b border-dashed border-slate-500 focus:border-amber-400 focus:outline-none text-lg sm:text-xl font-bold text-white w-40 sm:w-52 px-1" />
+                  <span class="text-lg sm:text-xl font-bold text-white">${esc(state.heroName)}</span>
                 </div>
-                <button onclick="snapshotAssets()" class="rpg-btn px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">${t('dash.snapshot')}</button>
+                <div class="flex gap-1.5">
+                  <button onclick="snapshotAssets(true)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">${t('dash.snapshot')}</button>
+                  <button onclick="downloadStatusCard()" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">${t('dash.cardBtn')}</button>
+                </div>
               </div>
               <div>
-                <div class="flex justify-between text-xs mb-1">
-                  <span class="font-rpg text-amber-300">${t('dash.nextLv')}</span>
-                  <span class="font-rpg text-slate-300">${fmtMoney(st.nextLvRem)}</span>
-                </div>
-                <div class="w-full h-3 bg-slate-900 rounded-full border border-amber-500/40 overflow-hidden p-0.5">
-                  <div class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 transition-all duration-500" style="width:${st.lvProg}%"></div>
-                </div>
+                <div class="flex justify-between text-xs mb-1"><span class="font-rpg text-amber-300">${t('dash.nextLv')}</span><span class="font-rpg text-slate-300">${fmtMoney(st.nextLvRem)}</span></div>
+                <div class="w-full h-3 bg-slate-900 rounded-full border border-amber-500/40 overflow-hidden p-0.5"><div class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400" style="width:${st.lvProg}%"></div></div>
               </div>
               <div class="rpg-sub p-3">
                 <div class="flex items-center justify-between text-xs mb-1.5">
-                  <div class="flex items-center gap-1.5">
-                    <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-rpg text-[10px]">BOSS</span>
-                    <span class="font-bold text-rose-300">${st.coverRate >= 100 ? t('dash.bossDefeated') : t('dash.bossTitle')}</span>
-                  </div>
+                  <div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-rpg text-[10px]">BOSS</span><span class="font-bold text-rose-300">${st.coverRate>=100?t('dash.bossDefeated'):t('dash.bossTitle')}</span></div>
                   <span class="font-rpg text-rose-200">${t('dash.bossHp')} ${fmtMoney(remainHp)}</span>
                 </div>
-                <div class="w-full h-3.5 bg-slate-950 rounded-full border border-rose-500/50 overflow-hidden p-0.5">
-                  <div class="h-full rounded-full bg-gradient-to-r from-rose-600 via-red-500 to-orange-400 transition-all duration-500" style="width:${hpPct}%"></div>
-                </div>
-                <p class="text-[11px] text-slate-300 mt-1.5">
-                  ${st.coverRate >= 100 ? t('dash.bossClear') : t('dash.bossSub', { div: fmtMoney(st.monthlyDiv), pct: st.coverRate.toFixed(1) })}
-                </p>
+                <div class="w-full h-3.5 bg-slate-950 rounded-full border border-rose-500/50 overflow-hidden p-0.5"><div class="h-full rounded-full bg-gradient-to-r from-rose-600 via-red-500 to-orange-400" style="width:${hpPct}%"></div></div>
+                <p class="text-[11px] text-slate-300 mt-1.5">${st.coverRate>=100?t('dash.bossClear'):t('dash.bossSub',{div:fmtMoney(st.monthlyDiv),pct:st.coverRate.toFixed(1)})}</p>
               </div>
             </div>
           </div>
         </div>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="rpg-card p-3.5">
-            <div class="text-xs text-slate-400 flex justify-between"><span>${t('dash.kpiAsset')}</span><span>💎</span></div>
-            <div class="font-rpg text-lg sm:text-2xl font-bold text-amber-300 mt-1">${fmtMoney(st.totalAssets)}</div>
-            <div class="text-[11px] text-slate-400 mt-1">${t('dash.kpiAssetSub', { n: state.assets.length })}</div>
-          </div>
-          <div class="rpg-card p-3.5">
-            <div class="text-xs text-slate-400 flex justify-between"><span>${t('dash.kpiMonth')}</span><span>💰</span></div>
-            <div class="font-rpg text-lg sm:text-2xl font-bold mt-1 ${st.mCashflow>=0?'text-emerald-400':'text-rose-400'}">${st.mCashflow>=0?'+':''}${fmtMoney(st.mCashflow)}</div>
-            <div class="text-[11px] text-sky-300 mt-1">${t('dash.kpiSaveRate', { pct: st.savingsRate.toFixed(1) })}</div>
-          </div>
-          <div class="rpg-card p-3.5">
-            <div class="text-xs text-slate-400 flex justify-between"><span>${t('dash.kpiDiv')}</span><span>🌱</span></div>
-            <div class="font-rpg text-lg sm:text-2xl font-bold text-emerald-300 mt-1">${fmtMoney(st.annualDiv)}</div>
-            <div class="text-[11px] text-slate-400 mt-1">${t('dash.kpiDivMonth', { div: fmtMoney(st.monthlyDiv) })}</div>
-          </div>
-          <div class="rpg-card p-3.5">
-            <div class="text-xs text-slate-400 flex justify-between"><span>${t('dash.kpiCover')}</span><span>🛡️</span></div>
-            <div class="font-rpg text-lg sm:text-2xl font-bold text-sky-300 mt-1">${st.coverRate.toFixed(1)}%</div>
-            <div class="text-[11px] text-slate-400 mt-1">${t('dash.kpiCoverSub', { exp: fmtMoney(st.baseExpense) })}</div>
-          </div>
+          <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t('dash.kpiAsset')}</span><span>💎</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-amber-300 mt-1">${fmtMoney(st.totalAssets)}</div><div class="text-[11px] text-slate-400 mt-1">${t('dash.kpiAssetSub',{n:state.assets.length})}</div></div>
+          <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t('dash.kpiMonth')}</span><span>💰</span></div><div class="font-rpg text-lg sm:text-2xl font-bold mt-1 ${st.mCashflow>=0?'text-emerald-400':'text-rose-400'}">${st.mCashflow>=0?'+':''}${fmtMoney(st.mCashflow)}</div><div class="text-[11px] text-sky-300 mt-1">${t('dash.kpiSaveRate',{pct:st.savingsRate.toFixed(1)})}</div></div>
+          <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t('dash.kpiDiv')}</span><span>🌱</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-emerald-300 mt-1">${fmtMoney(st.annualDiv)}</div><div class="text-[11px] text-slate-400 mt-1">${t('dash.kpiDivMonth',{div:fmtMoney(st.monthlyDiv)})}</div></div>
+          <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t('dash.kpiCover')}</span><span>🛡️</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-sky-300 mt-1">${st.coverRate.toFixed(1)}%</div><div class="text-[11px] text-slate-400 mt-1">${t('dash.kpiCoverSub',{exp:fmtMoney(st.baseExpense)})}</div></div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="rpg-card p-4">
-            <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('dash.chartAlloc')}</h3>
-            <div class="relative h-56 w-full"><canvas id="cAlloc"></canvas></div>
-          </div>
-          <div class="rpg-card p-4">
-            <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('dash.chartHist')}</h3>
-            <div class="relative h-56 w-full"><canvas id="cHist"></canvas></div>
-          </div>
+          <div class="rpg-card p-4"><h3 class="font-rpg text-sm text-amber-300 mb-3">${t('dash.chartAlloc')}</h3><div class="relative h-56 w-full"><canvas id="cAlloc"></canvas></div></div>
+          <div class="rpg-card p-4"><h3 class="font-rpg text-sm text-amber-300 mb-3">${t('dash.chartHist')}</h3><div class="relative h-56 w-full"><canvas id="cHist"></canvas></div></div>
         </div>
 
         <div class="rpg-card p-4 sm:p-5">
@@ -1006,11 +1288,7 @@
           <form id="goalForm" onsubmit="addGoal(event)" class="hidden rpg-sub p-3 mb-3 grid grid-cols-1 sm:grid-cols-4 gap-2">
             <input id="gTitle" required placeholder="${t('dash.goalNamePh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
             <input id="gTarget" type="number" required min="10000" step="10000" placeholder="${t('dash.goalTargetPh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
-            <select id="gLink" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white">
-              <option value="total">${t('dash.goalLinks.total')}</option>
-              <option value="cash">${t('dash.goalLinks.cash')}</option>
-              <option value="nisa">${t('dash.goalLinks.nisa')}</option>
-            </select>
+            <select id="gLink" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white"><option value="total">${t('dash.goalLinks.total')}</option><option value="cash">${t('dash.goalLinks.cash')}</option><option value="nisa">${t('dash.goalLinks.nisa')}</option></select>
             <button type="submit" class="rpg-btn rounded-lg bg-emerald-600 text-white text-xs font-bold py-2">${t('dash.goalSubmit')}</button>
           </form>
           <div class="space-y-2.5">
@@ -1018,11 +1296,7 @@
               const cur = g.link==='cash'?st.cashAssets:g.link==='nisa'?st.nisaAssets:st.totalAssets;
               const pct = Math.min(100, (cur/g.target)*100);
               return `<div class="rpg-sub p-3">
-                <div class="flex justify-between items-center text-xs mb-1">
-                  <span class="font-bold ${pct>=100?'text-amber-300':'text-white'}">${pct>=100?'🏆':'🎯'} ${esc(g.title)}</span>
-                  <div class="flex items-center gap-2"><span class="font-rpg text-amber-300">${pct.toFixed(1)}%</span>
-                  <button onclick="state.goals=state.goals.filter(x=>x.id!=='${g.id}');saveState();renderDashboard()" class="text-slate-500 hover:text-rose-400">✕</button></div>
-                </div>
+                <div class="flex justify-between items-center text-xs mb-1"><span class="font-bold ${pct>=100?'text-amber-300':'text-white'}">${pct>=100?'🏆':'🎯'} ${esc(g.title)}</span><div class="flex items-center gap-2"><span class="font-rpg text-amber-300">${pct.toFixed(1)}%</span><button onclick="state.goals=state.goals.filter(x=>x.id!=='${g.id}');saveState();renderDashboard()" class="text-slate-500 hover:text-rose-400">✕</button></div></div>
                 <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-sky-500 to-amber-400" style="width:${pct}%"></div></div>
                 <div class="flex justify-between text-[11px] text-slate-400 mt-1"><span>${t('dash.goalNow')}: ${fmtMoney(cur)}</span><span>${t('dash.goalTarget')}: ${fmtMoney(g.target)}</span></div>
               </div>`;
@@ -1030,7 +1304,6 @@
           </div>
         </div>`;
 
-      // Charts
       const catMap = {};
       state.assets.forEach(a => catMap[a.category] = (catMap[a.category] || 0) + (Number(a.balance) || 0));
       if (charts.alloc) charts.alloc.destroy();
@@ -1049,11 +1322,12 @@
       });
     }
 
-    function snapshotAssets() {
+    function snapshotAssets(rerender = true) {
       const st = getStats(); const ym = getMonthStr();
       const idx = state.history.findIndex(h => h.month === ym);
       if (idx >= 0) state.history[idx].total = st.totalAssets; else state.history.push({ month: ym, total: st.totalAssets });
-      saveState(); SFX.play('coin'); showToast(t('common.saved'), '📸'); renderDashboard();
+      saveState(); SFX.play('coin'); showToast(t('common.saved'), '📸');
+      if (rerender && currentTab === 'dashboard') renderDashboard();
     }
     function addGoal(e) {
       e.preventDefault();
@@ -1062,7 +1336,7 @@
     }
 
     // =========================================================================
-    // 8. TAB 2: BUDGET (KAKEIBO)
+    // 8. TAB 2: BUDGET
     // =========================================================================
     function renderBudget() {
       const st = getStats();
@@ -1075,7 +1349,7 @@
             <h2 class="font-rpg text-lg text-amber-300">${t('budget.title')}</h2>
             <div class="flex items-center gap-2">
               <button onclick="shiftMonth(-1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold">◀</button>
-              <input type="month" value="${budgetMonth}" onchange="budgetMonth=this.value;renderBudget()" class="rounded-lg bg-slate-900 border border-amber-500/50 px-3 py-1.5 text-xs sm:text-sm font-bold text-amber-200" />
+              <input type="month" value="${budgetMonth}" onchange="budgetMonth=this.value;renderBudget()" class="rounded-lg bg-slate-900 border border-amber-500/50 px-3 py-1.5 text-xs font-bold text-amber-200" />
               <button onclick="shiftMonth(1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold">▶</button>
             </div>
           </div>
@@ -1093,10 +1367,7 @@
           <form onsubmit="addTx(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
             <input id="txDate" type="date" required value="${new Date().toISOString().slice(0,10)}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
             <select id="txType" onchange="updateTxCats()" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white">
-              <option value="invest">${t('budget.types.invest')}</option>
-              <option value="variable">${t('budget.types.variable')}</option>
-              <option value="fixed">${t('budget.types.fixed')}</option>
-              <option value="income">${t('budget.types.income')}</option>
+              <option value="invest">${t('budget.types.invest')}</option><option value="variable">${t('budget.types.variable')}</option><option value="fixed">${t('budget.types.fixed')}</option><option value="income">${t('budget.types.income')}</option>
             </select>
             <select id="txCat" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white"></select>
             <input id="txAmt" type="number" required min="1" placeholder="${t('budget.amountPh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white" />
@@ -1114,50 +1385,29 @@
             </div>
           </div>
           <form id="tplForm" onsubmit="addTemplate(event)" class="hidden rpg-sub p-3 mb-3 grid grid-cols-1 sm:grid-cols-5 gap-2">
-            <select id="tplType" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white">
-              <option value="fixed">${t('budget.types.fixed')}</option>
-              <option value="invest">${t('budget.types.invest')}</option>
-            </select>
+            <select id="tplType" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white"><option value="fixed">${t('budget.types.fixed')}</option><option value="invest">${t('budget.types.invest')}</option></select>
             <input id="tplCat" required placeholder="カテゴリ / Category" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white" />
             <input id="tplAmt" type="number" required min="1" placeholder="${t('budget.amountPh')}" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white" />
             <input id="tplMemo" placeholder="${t('budget.memoPh')}" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white" />
             <button type="submit" class="rpg-btn rounded bg-amber-500 text-slate-950 font-bold text-xs py-1.5">${t('budget.submit')}</button>
           </form>
           <div class="flex flex-wrap gap-2">
-            ${state.templates.map(tp => `<div class="rpg-sub px-2.5 py-1.5 text-xs flex items-center gap-2">
-              <span class="${tColors[tp.type]} font-bold">${esc(tp.category)}</span>
-              <span class="font-rpg text-amber-200">${fmtMoney(tp.amount)}</span>
-              <button onclick="state.templates=state.templates.filter(x=>x.id!=='${tp.id}');saveState();renderBudget()" class="text-slate-500 hover:text-rose-400">✕</button>
-            </div>`).join('')}
+            ${state.templates.map(tp => `<div class="rpg-sub px-2.5 py-1.5 text-xs flex items-center gap-2"><span class="${tColors[tp.type]} font-bold">${esc(tp.category)}</span><span class="font-rpg text-amber-200">${fmtMoney(tp.amount)}</span><button onclick="state.templates=state.templates.filter(x=>x.id!=='${tp.id}');saveState();renderBudget()" class="text-slate-500 hover:text-rose-400">✕</button></div>`).join('')}
           </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div class="lg:col-span-5 rpg-card p-4">
-            <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('budget.chartExp')}</h3>
-            <div class="relative h-56 w-full"><canvas id="cExp"></canvas></div>
-          </div>
+          <div class="lg:col-span-5 rpg-card p-4"><h3 class="font-rpg text-sm text-amber-300 mb-3">${t('budget.chartExp')}</h3><div class="relative h-56 w-full"><canvas id="cExp"></canvas></div></div>
           <div class="lg:col-span-7 rpg-card p-4">
-            <div class="flex justify-between items-center mb-3">
-              <h3 class="font-rpg text-sm text-amber-300">${t('budget.txList')}</h3>
+            <div class="flex justify-between items-center mb-3"><h3 class="font-rpg text-sm text-amber-300">${t('budget.txList')}</h3>
               <select onchange="txFilter=this.value;renderBudget()" class="rounded bg-slate-900 border border-slate-600 px-2 py-1 text-xs text-white">
-                <option value="all" ${txFilter==='all'?'selected':''}>${t('budget.filterAll')}</option>
-                <option value="income" ${txFilter==='income'?'selected':''}>${t('budget.income')}</option>
-                <option value="fixed" ${txFilter==='fixed'?'selected':''}>${t('budget.types.fixed')}</option>
-                <option value="variable" ${txFilter==='variable'?'selected':''}>${t('budget.types.variable')}</option>
-                <option value="invest" ${txFilter==='invest'?'selected':''}>${t('budget.invest')}</option>
+                <option value="all" ${txFilter==='all'?'selected':''}>${t('budget.filterAll')}</option><option value="income" ${txFilter==='income'?'selected':''}>${t('budget.income')}</option><option value="fixed" ${txFilter==='fixed'?'selected':''}>${t('budget.types.fixed')}</option><option value="variable" ${txFilter==='variable'?'selected':''}>${t('budget.types.variable')}</option><option value="invest" ${txFilter==='invest'?'selected':''}>${t('budget.invest')}</option>
               </select>
             </div>
             <div class="custom-scroll space-y-2 max-h-64 overflow-y-auto pr-1">
               ${list.length ? list.map(tx => `<div class="rpg-sub px-3 py-2 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2"><span class="text-xs font-bold text-white truncate">${esc(tx.category)}</span><span class="text-[10px] text-slate-400">${tx.date.slice(5)}</span></div>
-                  ${tx.memo ? `<div class="text-[11px] text-slate-400 truncate">${esc(tx.memo)}</div>` : ''}
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="font-rpg text-sm font-bold ${tColors[tx.type]}">${tx.type==='income'?'+':''}${fmtMoney(tx.amount)}</span>
-                  <button onclick="state.transactions=state.transactions.filter(x=>x.id!=='${tx.id}');saveState();renderBudget()" class="text-slate-500 hover:text-rose-400 text-xs">✕</button>
-                </div>
+                <div class="min-w-0"><div class="flex items-center gap-2"><span class="text-xs font-bold text-white truncate">${esc(tx.category)}</span><span class="text-[10px] text-slate-400">${tx.date.slice(5)}</span></div>${tx.memo?`<div class="text-[11px] text-slate-400 truncate">${esc(tx.memo)}</div>`:''}</div>
+                <div class="flex items-center gap-2 shrink-0"><span class="font-rpg text-sm font-bold ${tColors[tx.type]}">${tx.type==='income'?'+':''}${fmtMoney(tx.amount)}</span><button onclick="state.transactions=state.transactions.filter(x=>x.id!=='${tx.id}');saveState();renderBudget()" class="text-slate-500 hover:text-rose-400 text-xs">✕</button></div>
               </div>`).join('') : `<p class="text-xs text-slate-400 text-center py-6">${t('budget.noTx')}</p>`}
             </div>
           </div>
@@ -1174,53 +1424,30 @@
       });
     }
 
-    function updateTxCats() {
-      const sel = document.getElementById('txCat');
-      const tp = document.getElementById('txType')?.value || 'invest';
-      if (sel) sel.innerHTML = TX_CATS[tp].map(c => `<option value="${c}">${c}</option>`).join('');
-    }
-    function shiftMonth(d) {
-      const [y, m] = budgetMonth.split('-').map(Number);
-      const dt = new Date(y, m - 1 + d, 1);
-      budgetMonth = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`;
-      renderBudget();
-    }
+    function updateTxCats() { const sel = document.getElementById('txCat'); const tp = document.getElementById('txType')?.value || 'invest'; if (sel) sel.innerHTML = TX_CATS[tp].map(c => `<option value="${c}">${c}</option>`).join(''); }
+    function shiftMonth(d) { const [y, m] = budgetMonth.split('-').map(Number); const dt = new Date(y, m - 1 + d, 1); budgetMonth = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`; renderBudget(); }
     function addTx(e) {
       e.preventDefault();
-      const type = document.getElementById('txType').value;
-      const amount = Number(document.getElementById('txAmt').value);
+      const type = document.getElementById('txType').value, amount = Number(document.getElementById('txAmt').value);
       state.transactions.unshift({ id: uid(), date: document.getElementById('txDate').value, type, category: document.getElementById('txCat').value, amount, memo: document.getElementById('txMemo').value.trim() });
-      if (type === 'invest') {
-        const g = Math.max(10, Math.floor(amount / 1000) * 10);
-        state.adventure.gold += g;
-        SFX.play('coin');
-        showToast(t('budget.goldEarned', { g }), '🪙');
-      } else { SFX.play('click'); showToast(t('common.saved')); }
+      if (type === 'invest') { const g = Math.max(10, Math.floor(amount / 1000) * 10); state.adventure.gold += g; SFX.play('coin'); showToast(t('budget.goldEarned', { g }), '🪙'); }
+      else { SFX.play('click'); showToast(t('common.saved')); }
       saveState(); evaluateTrophies(true); renderBudget();
     }
-    function addTemplate(e) {
-      e.preventDefault();
-      state.templates.push({ id: uid(), type: document.getElementById('tplType').value, category: document.getElementById('tplCat').value.trim(), amount: Number(document.getElementById('tplAmt').value), memo: document.getElementById('tplMemo').value.trim() });
-      saveState(); SFX.play('click'); renderBudget();
-    }
+    function addTemplate(e) { e.preventDefault(); state.templates.push({ id: uid(), type: document.getElementById('tplType').value, category: document.getElementById('tplCat').value.trim(), amount: Number(document.getElementById('tplAmt').value), memo: document.getElementById('tplMemo').value.trim() }); saveState(); SFX.play('click'); renderBudget(); }
     function applyTemplates() {
       if (!state.templates.length) return;
-      let earnedG = 0;
-      state.templates.forEach(tp => {
-        state.transactions.unshift({ id: uid(), date: `${budgetMonth}-01`, type: tp.type, category: tp.category, amount: tp.amount, memo: tp.memo });
-        if (tp.type === 'invest') earnedG += Math.floor(tp.amount / 1000) * 10;
-      });
-      if (earnedG > 0) { state.adventure.gold += earnedG; SFX.play('coin'); showToast(t('budget.goldEarned', { g: earnedG }), '🪙'); }
-      else { SFX.play('click'); showToast(t('common.saved')); }
+      let g = 0;
+      state.templates.forEach(tp => { state.transactions.unshift({ id: uid(), date: `${budgetMonth}-01`, type: tp.type, category: tp.category, amount: tp.amount, memo: tp.memo }); if (tp.type === 'invest') g += Math.floor(tp.amount / 1000) * 10; });
+      if (g > 0) { state.adventure.gold += g; SFX.play('coin'); showToast(t('budget.goldEarned', { g }), '🪙'); } else { SFX.play('click'); showToast(t('common.saved')); }
       saveState(); evaluateTrophies(true); renderBudget();
     }
 
     // =========================================================================
-    // 9. TAB 3: ASSETS & NISA + DIVIDEND CALENDAR
+    // 9. TAB 3: ASSETS & NISA
     // =========================================================================
     function renderAssets() {
-      const st = getStats();
-      const isC = state.nisaMode === 'couple';
+      const st = getStats(), isC = state.nisaMode === 'couple';
       const maxG = isC ? 480 : 240, maxT = isC ? 240 : 120, maxL = isC ? 3600 : 1800;
       const uG = state.nisaAnnual?.growth || 0, uT = state.nisaAnnual?.tsumitate || 0, uL = Math.round(st.nisaAssets / 10000);
 
@@ -1234,53 +1461,28 @@
             </div>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div class="rpg-sub p-3 space-y-2">
-              <div class="flex justify-between text-xs"><span class="font-bold text-amber-300">${t('assets.growth')}</span><span class="font-rpg">${Math.min(100,(uG/maxG)*100).toFixed(0)}%</span></div>
-              <div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-amber-400" style="width:${Math.min(100,(uG/maxG)*100)}%"></div></div>
-              <div class="flex justify-between items-center text-xs"><span class="text-slate-400">${t('assets.usedMan')}</span>
-                <div><input type="number" value="${uG}" onchange="state.nisaAnnual.growth=Number(this.value)||0;saveState();renderAssets()" class="w-16 rounded bg-slate-900 border border-slate-600 px-1.5 py-0.5 text-right font-bold text-white" /> / ${maxG}</div>
-              </div>
-            </div>
-            <div class="rpg-sub p-3 space-y-2">
-              <div class="flex justify-between text-xs"><span class="font-bold text-sky-300">${t('assets.tsumi')}</span><span class="font-rpg">${Math.min(100,(uT/maxT)*100).toFixed(0)}%</span></div>
-              <div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-sky-400" style="width:${Math.min(100,(uT/maxT)*100)}%"></div></div>
-              <div class="flex justify-between items-center text-xs"><span class="text-slate-400">${t('assets.usedMan')}</span>
-                <div><input type="number" value="${uT}" onchange="state.nisaAnnual.tsumitate=Number(this.value)||0;saveState();renderAssets()" class="w-16 rounded bg-slate-900 border border-slate-600 px-1.5 py-0.5 text-right font-bold text-white" /> / ${maxT}</div>
-              </div>
-            </div>
-            <div class="rpg-sub p-3 space-y-2">
-              <div class="flex justify-between text-xs"><span class="font-bold text-emerald-300">${t('assets.life')}</span><span class="font-rpg">${Math.min(100,(uL/maxL)*100).toFixed(1)}%</span></div>
-              <div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:${Math.min(100,(uL/maxL)*100)}%"></div></div>
-              <div class="flex justify-between text-xs pt-1"><span class="font-bold">${state.privacy?'***':uL.toLocaleString()}</span><span class="text-slate-400">/ ${maxL.toLocaleString()} ${t('common.man')}</span></div>
-            </div>
+            <div class="rpg-sub p-3 space-y-2"><div class="flex justify-between text-xs"><span class="font-bold text-amber-300">${t('assets.growth')}</span><span class="font-rpg">${Math.min(100,(uG/maxG)*100).toFixed(0)}%</span></div><div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-amber-400" style="width:${Math.min(100,(uG/maxG)*100)}%"></div></div><div class="flex justify-between items-center text-xs"><span class="text-slate-400">${t('assets.usedMan')}</span><div><input type="number" value="${uG}" onchange="state.nisaAnnual.growth=Number(this.value)||0;saveState();renderAssets()" class="w-16 rounded bg-slate-900 border border-slate-600 px-1.5 py-0.5 text-right font-bold text-white" /> / ${maxG}</div></div></div>
+            <div class="rpg-sub p-3 space-y-2"><div class="flex justify-between text-xs"><span class="font-bold text-sky-300">${t('assets.tsumi')}</span><span class="font-rpg">${Math.min(100,(uT/maxT)*100).toFixed(0)}%</span></div><div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-sky-400" style="width:${Math.min(100,(uT/maxT)*100)}%"></div></div><div class="flex justify-between items-center text-xs"><span class="text-slate-400">${t('assets.usedMan')}</span><div><input type="number" value="${uT}" onchange="state.nisaAnnual.tsumitate=Number(this.value)||0;saveState();renderAssets()" class="w-16 rounded bg-slate-900 border border-slate-600 px-1.5 py-0.5 text-right font-bold text-white" /> / ${maxT}</div></div></div>
+            <div class="rpg-sub p-3 space-y-2"><div class="flex justify-between text-xs"><span class="font-bold text-emerald-300">${t('assets.life')}</span><span class="font-rpg">${Math.min(100,(uL/maxL)*100).toFixed(1)}%</span></div><div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:${Math.min(100,(uL/maxL)*100)}%"></div></div><div class="flex justify-between text-xs pt-1"><span class="font-bold">${state.privacy?'***':uL.toLocaleString()}</span><span class="text-slate-400">/ ${maxL.toLocaleString()} ${t('common.man')}</span></div></div>
           </div>
         </div>
 
         <div class="rpg-card p-4 sm:p-5 space-y-3">
           <div class="text-xs font-bold text-sky-300">${t('assets.presetTitle')}</div>
-          <div class="flex flex-wrap gap-1.5">
-            ${ETF_PRESETS.map((p, i) => `<button type="button" onclick="fillPreset(${i})" class="rpg-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] text-amber-200">${p.name} (${p.yld}%)</button>`).join('')}
-          </div>
+          <div class="flex flex-wrap gap-1.5">${ETF_PRESETS.map((p, i) => `<button type="button" onclick="fillPreset(${i})" class="rpg-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] text-amber-200">${p.name} (${p.yld}%)</button>`).join('')}</div>
           <h3 class="font-rpg text-sm text-amber-300 pt-2">${t('assets.addTitle')}</h3>
           <form onsubmit="addAsset(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
             <input id="asName" required placeholder="${t('assets.namePh')}" class="lg:col-span-2 rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
-            <select id="asCat" class="rounded-lg bg-slate-900 border border-slate-600 px-2 py-2 text-xs text-white">
-              <option value="高配当株・ETF">高配当株・ETF</option><option value="インデックス投信">インデックス投信</option><option value="現金・預金">現金・預金</option><option value="個別株・その他">個別株・その他</option>
-            </select>
+            <select id="asCat" class="rounded-lg bg-slate-900 border border-slate-600 px-2 py-2 text-xs text-white"><option value="高配当株・ETF">高配当株・ETF</option><option value="インデックス投信">インデックス投信</option><option value="現金・預金">現金・預金</option><option value="個別株・その他">個別株・その他</option></select>
             <input id="asBal" type="number" required min="0" step="1000" placeholder="${t('assets.balPh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white" />
             <input id="asYld" type="number" min="0" max="20" step="0.1" value="0" placeholder="${t('assets.yldPh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
             <input id="asMonths" placeholder="${t('assets.divMonthPh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
-            <select id="asNisa" class="lg:col-span-2 rounded-lg bg-slate-900 border border-slate-600 px-2 py-2 text-xs text-white">
-              <option value="成長枠">NISA成長枠</option><option value="つみたて枠">NISAつみたて枠</option><option value="特定・現金">特定・現金</option>
-            </select>
+            <select id="asNisa" class="lg:col-span-2 rounded-lg bg-slate-900 border border-slate-600 px-2 py-2 text-xs text-white"><option value="成長枠">NISA成長枠</option><option value="つみたて枠">NISAつみたて枠</option><option value="特定・現金">特定・現金</option></select>
             <button type="submit" class="lg:col-span-4 rpg-btn rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2">${t('assets.addBtn')}</button>
           </form>
         </div>
 
-        <div class="rpg-card p-4">
-          <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('assets.calTitle')}</h3>
-          <div class="relative h-48 w-full"><canvas id="cDivCal"></canvas></div>
-        </div>
+        <div class="rpg-card p-4"><h3 class="font-rpg text-sm text-amber-300 mb-3">${t('assets.calTitle')}</h3><div class="relative h-48 w-full"><canvas id="cDivCal"></canvas></div></div>
 
         <div class="rpg-card p-4 sm:p-5">
           <div class="flex justify-between items-center mb-3"><h3 class="font-rpg text-base text-amber-300">${t('assets.listTitle')}</h3><span class="text-[11px] text-slate-400">${t('assets.listHint')}</span></div>
@@ -1288,10 +1490,7 @@
             ${state.assets.length ? state.assets.map(a => {
               const est = (Number(a.balance)||0) * ((Number(a.yieldPct)||0)/100);
               return `<div class="rpg-sub p-3 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-2"><span class="text-sm font-bold text-white">${esc(a.name)}</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">${a.nisaType}</span></div>
-                  <div class="text-[11px] text-slate-400 mt-0.5">${t('assets.yld')} ${a.yieldPct}% ／ ${t('assets.estDiv')}: <span class="text-emerald-300 font-bold">${fmtMoney(est)}</span></div>
-                </div>
+                <div><div class="flex items-center gap-2"><span class="text-sm font-bold text-white">${esc(a.name)}</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">${a.nisaType}</span></div><div class="text-[11px] text-slate-400 mt-0.5">${t('assets.yld')} ${a.yieldPct}% ／ ${t('assets.estDiv')}: <span class="text-emerald-300 font-bold">${fmtMoney(est)}</span></div></div>
                 <div class="flex items-center gap-2">
                   <input type="number" value="${a.balance}" step="10000" onchange="updateAssetBal('${a.id}',this.value)" class="w-28 rounded bg-slate-900 border border-amber-500/50 px-2 py-1 text-right font-rpg text-sm font-bold text-amber-300" />
                   <button onclick="state.assets=state.assets.filter(x=>x.id!=='${a.id}');saveState();renderAssets()" class="text-slate-500 hover:text-rose-400 text-xs">✕</button>
@@ -1301,7 +1500,6 @@
           </div>
         </div>`;
 
-      // Monthly Dividend Calendar Chart
       const monthlyArr = new Array(12).fill(0);
       state.assets.forEach(a => {
         const ann = (Number(a.balance)||0) * ((Number(a.yieldPct)||0)/100);
@@ -1317,42 +1515,21 @@
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
       });
     }
-
-    function fillPreset(i) {
-      const p = ETF_PRESETS[i];
-      document.getElementById('asName').value = p.name;
-      document.getElementById('asCat').value = p.cat;
-      document.getElementById('asYld').value = p.yld;
-      document.getElementById('asMonths').value = p.months;
-      document.getElementById('asNisa').value = p.nisa;
-      SFX.play('click');
-    }
-    function addAsset(e) {
-      e.preventDefault();
-      state.assets.push({
-        id: uid(), name: document.getElementById('asName').value.trim(), category: document.getElementById('asCat').value,
-        balance: Number(document.getElementById('asBal').value) || 0, target: 1000000,
-        yieldPct: Number(document.getElementById('asYld').value) || 0, divMonths: document.getElementById('asMonths').value.trim(),
-        nisaType: document.getElementById('asNisa').value
-      });
-      saveState(); SFX.play('coin'); evaluateTrophies(true); renderAssets();
-    }
-    function updateAssetBal(id, val) {
-      const a = state.assets.find(x => x.id === id);
-      if (a) { a.balance = Math.max(0, Number(val) || 0); saveState(); SFX.play('click'); evaluateTrophies(true); renderAssets(); }
-    }
+    function fillPreset(i) { const p = ETF_PRESETS[i]; document.getElementById('asName').value = p.name; document.getElementById('asCat').value = p.cat; document.getElementById('asYld').value = p.yld; document.getElementById('asMonths').value = p.months; document.getElementById('asNisa').value = p.nisa; SFX.play('click'); }
+    function addAsset(e) { e.preventDefault(); state.assets.push({ id: uid(), name: document.getElementById('asName').value.trim(), category: document.getElementById('asCat').value, balance: Number(document.getElementById('asBal').value)||0, yieldPct: Number(document.getElementById('asYld').value)||0, divMonths: document.getElementById('asMonths').value.trim(), nisaType: document.getElementById('asNisa').value }); saveState(); SFX.play('coin'); evaluateTrophies(true); renderAssets(); }
+    function updateAssetBal(id, val) { const a = state.assets.find(x => x.id === id); if (a) { a.balance = Math.max(0, Number(val)||0); saveState(); SFX.play('click'); evaluateTrophies(true); renderAssets(); } }
 
     // =========================================================================
-    // 10. TAB 4: ADVENTURE MODE (HERO + MONSTERS ROGUELIKE)
+    // 10. TAB 4: 60FPS PIXEL-ART ROGUELIKE AUTO-BATTLE
     // =========================================================================
-    function getHeroCombatStats() {
-      const st = getStats();
-      const heroHp = 80 + st.lv * 6;
-      const heroAtk = 15 + Math.floor(st.lv * 1.8);
-      const heroMaxMp = 10 + Math.floor(st.lv / 5) * 2;
-      const passives = HERO_PASSIVES.filter(p => st.totalAssets >= p.req).map(p => p.id);
-      return { st, heroHp, heroAtk, heroMaxMp, passives };
-    }
+    const px = {
+      floor: 1, wave: 1, hp: 100, maxHp: 100, shield: 0, mp: 0, maxMp: 100,
+      atkBuff: 0, reviveUsed: false, speed: 1, autoSpell: true,
+      cards: [], cardModal: null, scrollX: 0, shake: 0,
+      atkCd: 0, enemyCd: 0, thunderCd: 3,
+      enemy: null, floats: [], coins: [], flash: 0,
+      rafId: null, lastTime: 0
+    };
 
     function getMonsterStats(mId) {
       const base = MONSTERS.find(m => m.id === mId);
@@ -1362,317 +1539,390 @@
       return { ...base, lb, hp: Math.round(base.hp * mult), atk: Math.round(base.atk * mult) };
     }
 
-    function renderAdventure() {
-      const hc = getHeroCombatStats();
-      document.getElementById('tab-adventure').innerHTML = `
-        <div class="rpg-card-gold p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-3 sm:gap-5">
-            <div><div class="text-[10px] text-slate-400">${t('adv.gold')}</div><div class="font-rpg text-lg sm:text-xl text-amber-300 font-bold">🪙 ${state.adventure.gold.toLocaleString()} G</div></div>
-            <div><div class="text-[10px] text-slate-400">${t('adv.maxFloor')}</div><div class="font-rpg text-lg sm:text-xl text-sky-300 font-bold">🏰 ${state.adventure.maxFloor}F</div></div>
-            <div><div class="text-[10px] text-slate-400">${t('adv.heroAura')}</div><div class="font-rpg text-xs sm:text-sm text-emerald-300 font-bold">Lv.${hc.st.lv} (ATK ${hc.heroAtk} / MP ${hc.heroMaxMp})</div></div>
-          </div>
-          <div class="flex gap-1.5">
-            <button onclick="advSubTab='dungeon';SFX.play('click');renderAdventure()" class="rpg-btn px-3 py-1.5 rounded-lg border text-xs font-bold ${advSubTab==='dungeon'?'tab-active':'border-slate-600 bg-slate-800 text-slate-300'}">${t('adv.subDungeon')}</button>
-            <button onclick="advSubTab='eggs';SFX.play('click');renderAdventure()" class="rpg-btn px-3 py-1.5 rounded-lg border text-xs font-bold ${advSubTab==='eggs'?'tab-active':'border-slate-600 bg-slate-800 text-slate-300'}">${t('adv.subEggs')}</button>
-            <button onclick="advSubTab='skills';SFX.play('click');renderAdventure()" class="rpg-btn px-3 py-1.5 rounded-lg border text-xs font-bold ${advSubTab==='skills'?'tab-active':'border-slate-600 bg-slate-800 text-slate-300'}">${t('adv.subSkills')}</button>
-          </div>
-        </div>
-        <div id="advContent"></div>`;
-
-      if (advSubTab === 'dungeon') renderDungeonView();
-      if (advSubTab === 'eggs') renderEggShopView();
-      if (advSubTab === 'skills') renderHeroSkillsView();
-    }
-
-    function startDungeonRun() {
-      const hc = getHeroCombatStats();
-      const partyMons = state.adventure.party.map(id => getMonsterStats(id));
-      const maxHp = hc.heroHp + partyMons.reduce((s, m) => s + m.hp, 0);
-      const baseAtk = hc.heroAtk + partyMons.reduce((s, m) => s + m.atk, 0);
-      run = {
-        floor: 1, phase: 'route', partyHp: maxHp, partyMaxHp: maxHp,
-        heroAtk: hc.heroAtk, partyAtk: baseAtk, heroMp: hc.heroMaxMp, heroMaxMp: hc.heroMaxMp,
-        shield: 0, shieldTurns: 0, atkBuffTurns: 0, reviveUsed: false, turn: 1,
-        passives: hc.passives, relics: [], enemy: null, routes: [], relicChoices: [], logs: [], showSpells: false
-      };
-      generateRoutes();
-      SFX.play('click');
-      renderDungeonView();
-    }
-
-    function generateRoutes() {
-      if (run.floor % 5 === 0) {
-        run.routes = [{ type: 'boss' }];
-      } else {
-        const pool = ['battle', 'elite', 'rest', 'event'];
-        run.routes = [{ type: 'battle' }, { type: pool[1 + Math.floor(Math.random() * 3)] }];
-      }
-      run.phase = 'route';
-    }
-
-    function pickRoute(idx) {
-      const r = run.routes[idx];
-      SFX.play('click');
-      if (r.type === 'rest') {
-        const heal = Math.round(run.partyMaxHp * 0.45);
-        run.partyHp = Math.min(run.partyMaxHp, run.partyHp + heal);
-        run.heroMp = run.heroMaxMp;
-        run.logs = [`🏕️ HP +${heal} & MP MAX!`];
-        SFX.play('heal');
-        advanceFloor();
-        return;
-      }
-      if (r.type === 'event') {
-        const bonusG = 80 + run.floor * 25;
-        state.adventure.gold += bonusG;
-        saveState();
-        SFX.play('coin');
-        showToast(`✨ +${bonusG}G!`, '🪙');
-        advanceFloor();
-        return;
-      }
-      // Start Battle
-      const isBoss = r.type === 'boss';
-      const isElite = r.type === 'elite';
-      const tpl = isBoss ? ENEMIES[4] : ENEMIES[Math.floor(Math.random() * 4)];
-      const scale = 1 + (run.floor - 1) * 0.25;
-      const mult = isBoss ? 2.4 : isElite ? 1.5 : 1.0;
-      run.enemy = {
-        ...tpl, isBoss, isElite,
-        maxHp: Math.round(75 * scale * mult),
-        hp: Math.round(75 * scale * mult),
-        atk: Math.round(14 * scale * (isBoss ? 1.5 : isElite ? 1.25 : 1.0))
-      };
-      run.turn = 1; run.shieldTurns = 0; run.atkBuffTurns = 0; run.showSpells = false;
-      run.shield = run.passives.includes('emg_shield') ? Math.round(run.partyMaxHp * 0.20) : 0;
-      run.logs = [`⚔️ ${run.floor}F: ${run.enemy.icon} ${run.enemy.name[state.lang]}!`];
-      run.phase = 'battle';
-      renderDungeonView();
-    }
-
-    function getRelicMult(key) {
-      return run.relics.reduce((s, r) => s + (r.effect[key] || 0), 0);
-    }
-
-    function battleAction(action, spellId = null) {
-      if (!run || run.phase !== 'battle') return;
+    function getPartyPower() {
       const st = getStats();
-      const atkMult = 1 + getRelicMult('atkPct') + (run.atkBuffTurns > 0 ? 0.40 : 0) + (run.passives.includes('comp_wind') ? (run.turn - 1) * 0.05 : 0);
-      const critChance = 0.1 + (run.passives.includes('upper_aura') ? 0.20 : 0);
-      const isCrit = Math.random() < critChance;
-      let guarding = false;
-
-      if (action === 'attack') {
-        let dmg = Math.round(run.partyAtk * atkMult * (isCrit ? 1.5 : 1.0));
-        run.enemy.hp = Math.max(0, run.enemy.hp - dmg);
-        run.heroMp = Math.min(run.heroMaxMp, run.heroMp + 2);
-        run.logs.push(`⚔️ ${dmg}${isCrit ? ' CRIT!' : ''} dmg! (+2 MP)`);
-        SFX.play('attack');
-      } else if (action === 'guard') {
-        guarding = true;
-        run.heroMp = Math.min(run.heroMaxMp, run.heroMp + 4);
-        run.logs.push(`🛡️ Guard & Charge! (+4 MP)`);
-        SFX.play('heal');
-      } else if (action === 'spell') {
-        const sp = HERO_SPELLS.find(x => x.id === spellId);
-        if (!sp || run.heroMp < sp.mp) return;
-        run.heroMp -= sp.mp;
-        run.showSpells = false;
-        SFX.play('spell');
-        if (sp.id === 'frugal_slash') {
-          const dmg = Math.round(run.heroAtk * 1.6 * atkMult);
-          run.enemy.hp = Math.max(0, run.enemy.hp - dmg);
-          run.logs.push(`🗡️ ${sp.name[state.lang]}: ${dmg} dmg!`);
-        } else if (sp.id === 'div_heal') {
-          const heal = Math.round(run.partyMaxHp * 0.35 + st.monthlyDiv / 800);
-          run.partyHp = Math.min(run.partyMaxHp, run.partyHp + heal);
-          run.logs.push(`💚 ${sp.name[state.lang]}: HP +${heal}!`);
-        } else if (sp.id === 'dca_barrier') {
-          const sh = Math.round(run.partyMaxHp * 0.30);
-          run.shield += sh; run.shieldTurns = 2;
-          run.logs.push(`🛡️ ${sp.name[state.lang]}: Shield +${sh}!`);
-        } else if (sp.id === 'dip_meteor') {
-          const low = (run.partyHp / run.partyMaxHp) < 0.6;
-          const dmg = Math.round(run.partyAtk * 2.8 * (low ? 1.5 : 1.0) * atkMult);
-          run.enemy.hp = Math.max(0, run.enemy.hp - dmg);
-          run.logs.push(`☄️ ${sp.name[state.lang]}: ${dmg} dmg${low ? ' (LOW HP BONUS!)' : ''}!`);
-        } else if (sp.id === 'compound_burst') {
-          run.atkBuffTurns = 3;
-          const dmg = Math.round(run.partyAtk * 2.5 * atkMult);
-          run.enemy.hp = Math.max(0, run.enemy.hp - dmg);
-          run.logs.push(`⚡ ${sp.name[state.lang]}: ATK+40% & ${dmg} dmg!`);
-        } else if (sp.id === 'fire_ultima') {
-          const dmg = Math.round(run.partyAtk * 4.5 * atkMult);
-          const heal = Math.round(run.partyMaxHp * 0.50);
-          run.enemy.hp = Math.max(0, run.enemy.hp - dmg);
-          run.partyHp = Math.min(run.partyMaxHp, run.partyHp + heal);
-          run.logs.push(`🌟 ${sp.name[state.lang]}: ${dmg} dmg & HP +${heal}!`);
-        }
-      }
-
-      // Check Victory
-      if (run.enemy.hp <= 0) {
-        const gMult = 1 + getRelicMult('goldPct') + (run.passives.includes('upper_aura') ? 0.25 : 0);
-        const dropG = Math.round((40 + run.floor * 18) * (run.enemy.isBoss ? 3 : run.enemy.isElite ? 1.6 : 1) * gMult);
-        state.adventure.gold += dropG;
-        if (run.floor > state.adventure.maxFloor) state.adventure.maxFloor = run.floor;
-        const winHeal = Math.round(run.partyMaxHp * getRelicMult('healWin'));
-        if (winHeal > 0) run.partyHp = Math.min(run.partyMaxHp, run.partyHp + winHeal);
-        saveState(); evaluateTrophies(true);
-        SFX.play('victory');
-        if (run.enemy.isBoss) launchConfetti(70);
-        showToast(`🏆 +${dropG}G!`, '🪙');
-        // Pick 3 random relics
-        run.relicChoices = [...RELICS].sort(() => Math.random() - 0.5).slice(0, 3);
-        run.phase = 'relic';
-        renderAdventure();
-        return;
-      }
-
-      // Enemy Turn
-      let eDmg = run.enemy.atk;
-      if (guarding) eDmg *= 0.5;
-      if (run.shieldTurns > 0) { eDmg *= 0.75; run.shieldTurns--; }
-      if (run.passives.includes('div_ward')) eDmg *= 0.85;
-      eDmg *= Math.max(0.4, 1 - getRelicMult('defPct'));
-      eDmg = Math.max(1, Math.round(eDmg));
-
-      if (run.shield > 0) {
-        const abs = Math.min(run.shield, eDmg);
-        run.shield -= abs;
-        eDmg -= abs;
-      }
-      run.partyHp = Math.max(0, run.partyHp - eDmg);
-      run.logs.push(`💥 Enemy: -${eDmg} HP`);
-      SFX.play('hit');
-
-      // End of turn passives / regen
-      const mpRegen = (run.passives.includes('fire_wings') ? 1 : 0) + getRelicMult('mpTurn');
-      if (mpRegen > 0) run.heroMp = Math.min(run.heroMaxMp, run.heroMp + mpRegen);
-      if (run.atkBuffTurns > 0) run.atkBuffTurns--;
-      run.turn++;
-
-      // Check Defeat / Revive
-      if (run.partyHp <= 0) {
-        if (run.passives.includes('fire_wings') && !run.reviveUsed) {
-          run.reviveUsed = true;
-          run.partyHp = Math.round(run.partyMaxHp * 0.5);
-          run.logs.push(`🕊️ FIRE Wings Auto-Revive!`);
-          SFX.play('heal');
-        } else {
-          run.phase = 'gameover';
-        }
-      }
-      renderDungeonView();
+      const mons = state.adventure.party.map(id => getMonsterStats(id));
+      const hpMult = 1 + px.cards.filter(c => c === 'c_hp').length * 0.30;
+      const maxHp = Math.round((90 + st.lv * 7 + mons.reduce((s, m) => s + m.hp, 0)) * hpMult);
+      const atk = Math.round(16 + st.lv * 2 + mons.reduce((s, m) => s + m.atk, 0));
+      const passives = HERO_PASSIVES.filter(p => st.totalAssets >= p.req).map(p => p.id);
+      return { st, mons, maxHp, atk, passives };
     }
 
-    function pickRelic(idx) {
-      run.relics.push(run.relicChoices[idx]);
+    function resetPixelRun() {
+      const pw = getPartyPower();
+      px.floor = 1; px.wave = 1; px.cards = []; px.cardModal = null;
+      px.maxHp = pw.maxHp; px.hp = pw.maxHp; px.mp = 20; px.reviveUsed = false; px.atkBuff = 0;
+      px.shield = pw.passives.includes('emg_shield') ? Math.round(pw.maxHp * 0.20) : 0;
+      spawnPixelEnemy();
+      if (currentTab === 'adventure' && advSubTab === 'dungeon') updateAdvHud();
+    }
+
+    function spawnPixelEnemy() {
+      const isBoss = (px.floor % 5 === 0) && (px.wave === 3);
+      const scale = 1 + (px.floor - 1) * 0.28;
+      const mult = isBoss ? 2.8 : 1.0;
+      const names = isBoss
+        ? { ja: '暴落ドラゴン', th: 'มังกรตลาดพัง', en: 'Crash Dragon' }
+        : [
+            { ja: '浪費スライム', th: 'สไลม์ฟุ่มเฟือย', en: 'Spend Slime' },
+            { ja: '物価ゴブリン', th: 'ก็อบลินเงินเฟ้อ', en: 'Inflation Goblin' },
+            { ja: '税金ナイト', th: 'อัศวินภาษี', en: 'Tax Knight' },
+            { ja: 'インフレゴーレム', th: 'โกเลมเงินเฟ้อ', en: 'Inflation Golem' }
+          ][(px.floor + px.wave) % 4];
+      const colors = isBoss ? ['#ef4444', '#f97316'] : [['#a855f7','#c084fc'], ['#22c55e','#4ade80'], ['#64748b','#94a3b8'], ['#f59e0b','#fbbf24']][(px.floor + px.wave) % 4];
+      px.enemy = {
+        name: names, isBoss, color: colors[0], accent: colors[1],
+        maxHp: Math.round(65 * scale * mult), hp: Math.round(65 * scale * mult),
+        atk: Math.round(11 * scale * (isBoss ? 1.55 : 1.0)), x: 340, hitFlash: 0
+      };
+    }
+
+    function castPixelSpell(spId) {
+      if (px.cardModal || !px.enemy) return;
+      const pw = getPartyPower();
+      const sp = HERO_SPELLS.find(x => x.id === spId);
+      if (!sp || pw.st.totalAssets < sp.req || px.mp < sp.mp) return;
+      px.mp -= sp.mp;
+      SFX.play('spell');
+      px.flash = 0.22;
+      const atk = pw.atk * (px.atkBuff > 0 ? 1.4 : 1.0);
+      if (sp.id === 'frugal_slash') dealEnemyDmg(Math.round(atk * 2.2), sp.color, true);
+      else if (sp.id === 'div_heal') { const h = Math.round(px.maxHp * 0.35); px.hp = Math.min(px.maxHp, px.hp + h); addFloat(90, 110, `+${h}`, '#34d399'); }
+      else if (sp.id === 'dca_barrier') { const s = Math.round(px.maxHp * 0.30); px.shield += s; addFloat(90, 110, `🛡️+${s}`, '#60a5fa'); }
+      else if (sp.id === 'dip_meteor') { const m = (px.hp/px.maxHp)<0.5?5.0:3.5; dealEnemyDmg(Math.round(atk * m), '#f97316', true); }
+      else if (sp.id === 'compound_burst') { px.atkBuff = 10; dealEnemyDmg(Math.round(atk * 4.2), '#fbbf24', true); }
+      else if (sp.id === 'fire_ultima') { dealEnemyDmg(Math.round(atk * 6.5), '#e879f9', true); const h = Math.round(px.maxHp * 0.50); px.hp = Math.min(px.maxHp, px.hp + h); }
+      updateAdvHud();
+    }
+
+    function dealEnemyDmg(dmg, color = '#ffffff', isCrit = false) {
+      if (!px.enemy) return;
+      px.enemy.hp = Math.max(0, px.enemy.hp - dmg);
+      px.enemy.hitFlash = 0.14;
+      if (isCrit) px.shake = 6;
+      addFloat(px.enemy.x + (Math.random()*20-10), 115, isCrit ? `${dmg}!` : `${dmg}`, color);
+      if (px.enemy.hp <= 0) onPixelEnemyDefeated();
+    }
+
+    function onPixelEnemyDefeated() {
+      const pw = getPartyPower();
+      const gMult = pw.passives.includes('upper_aura') ? 1.25 : 1.0;
+      const dropG = Math.round((12 + px.floor * 5) * (px.enemy.isBoss ? 4 : 1) * gMult);
+      state.adventure.gold += dropG;
+      for (let i = 0; i < (px.enemy.isBoss ? 14 : 6); i++) {
+        px.coins.push({ x: px.enemy.x, y: 140, vx: (Math.random()-0.5)*140, vy: -80 - Math.random()*100, life: 0.9 });
+      }
+      SFX.play(px.enemy.isBoss ? 'victory' : 'coin');
+      if (px.wave < 3) {
+        px.wave++;
+        spawnPixelEnemy();
+      } else {
+        if (px.floor > state.adventure.maxFloor) { state.adventure.maxFloor = px.floor; evaluateTrophies(true); }
+        saveState();
+        px.cardModal = [...ROGUE_CARDS].sort(() => Math.random() - 0.5).slice(0, 3);
+        if (currentTab === 'adventure' && advSubTab === 'dungeon') renderCardChoiceOverlay();
+      }
+      updateAdvHud();
+    }
+
+    function pickRogueCard(idx) {
+      const c = px.cardModal[idx];
+      px.cards.push(c.id);
+      if (c.id === 'c_hp') { const pw = getPartyPower(); px.maxHp = pw.maxHp; px.hp = px.maxHp; }
+      px.cardModal = null;
+      px.floor++; px.wave = 1;
+      const pw = getPartyPower();
+      if (pw.passives.includes('emg_shield')) px.shield = Math.max(px.shield, Math.round(px.maxHp * 0.20));
+      spawnPixelEnemy();
       SFX.play('coin');
-      advanceFloor();
-    }
-    function advanceFloor() {
-      run.floor++;
-      generateRoutes();
-      renderDungeonView();
+      const ov = document.getElementById('cardOverlay'); if (ov) ov.classList.add('hidden');
+      updateAdvHud();
     }
 
-    function renderDungeonView() {
-      const box = document.getElementById('advContent');
-      const hc = getHeroCombatStats();
-      if (!run) {
-        const partyMons = state.adventure.party.map(id => getMonsterStats(id));
-        box.innerHTML = `
-          <div class="rpg-card p-5 text-center space-y-4">
-            <div class="flex justify-center items-center gap-3">
-              <div class="w-20 h-20 animate-float">${getHeroSVG(hc.st.stage)}</div>
-              ${partyMons.map(m => `<div class="rpg-sub p-2 text-center"><div class="text-2xl">${m.icon}</div><div class="text-[10px] text-amber-200">${m.name[state.lang]}</div></div>`).join('')}
-            </div>
-            <p class="text-xs text-slate-300">${t('adv.needParty')}</p>
-            <button onclick="startDungeonRun()" class="rpg-btn px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-sm shadow-lg">${t('adv.startRun')}</button>
-          </div>`;
-        return;
+    function addFloat(x, y, text, color) { px.floats.push({ x, y, text, color, life: 0.85 }); }
+
+    function stepPixelEngine(dt) {
+      if (px.cardModal || !px.enemy) return;
+      const sDt = dt * px.speed;
+      const pw = getPartyPower();
+      px.maxHp = pw.maxHp;
+      if (px.hp > px.maxHp) px.hp = px.maxHp;
+      px.scrollX = (px.scrollX + 55 * sDt) % 480;
+      if (px.shake > 0) px.shake = Math.max(0, px.shake - 28 * dt);
+      if (px.flash > 0) px.flash = Math.max(0, px.flash - dt);
+      if (px.atkBuff > 0) px.atkBuff = Math.max(0, px.atkBuff - sDt);
+      if (px.enemy.hitFlash > 0) px.enemy.hitFlash = Math.max(0, px.enemy.hitFlash - dt);
+
+      // Enemy approaches
+      if (px.enemy.x > 250) {
+        px.enemy.x = Math.max(250, px.enemy.x - 130 * sDt);
+      } else {
+        // Combat ticks
+        const spdMult = 1 + px.cards.filter(c => c === 'c_spd').length * 0.25 + (pw.passives.includes('comp_wind') ? 0.15 : 0);
+        px.atkCd -= sDt * spdMult;
+        px.enemyCd -= sDt;
+        px.mp = Math.min(px.maxMp, px.mp + (pw.passives.includes('fire_wings') ? 14 : 9) * sDt);
+
+        if (px.atkCd <= 0) {
+          px.atkCd = 0.9;
+          const critP = 0.1 + px.cards.filter(c => c === 'c_crit').length * 0.20 + (pw.passives.includes('upper_aura') ? 0.20 : 0);
+          const isCrit = Math.random() < critP;
+          const dmg = Math.round(pw.atk * (px.atkBuff > 0 ? 1.4 : 1.0) * (isCrit ? 1.6 : 1.0));
+          dealEnemyDmg(dmg, isCrit ? '#fbbf24' : '#ffffff', isCrit);
+          SFX.play('attack');
+        }
+
+        // Thunder card
+        const thCount = px.cards.filter(c => c === 'c_thun').length;
+        if (thCount > 0 && px.enemy && px.enemy.hp > 0) {
+          px.thunderCd -= sDt;
+          if (px.thunderCd <= 0) {
+            px.thunderCd = 3.0;
+            dealEnemyDmg(Math.round(pw.atk * 1.4 * thCount), '#38bdf8', true);
+          }
+        }
+
+        // Auto-Spell
+        if (px.autoSpell && px.enemy && px.enemy.hp > 0) {
+          const unlocked = HERO_SPELLS.filter(s => pw.st.totalAssets >= s.req && px.mp >= s.mp);
+          if (unlocked.length) {
+            const healSp = unlocked.find(s => s.id === 'div_heal');
+            if (healSp && px.hp / px.maxHp < 0.55) castPixelSpell('div_heal');
+            else castPixelSpell(unlocked[unlocked.length - 1].id);
+          }
+        }
+
+        // Enemy attack
+        if (px.enemyCd <= 0 && px.enemy && px.enemy.hp > 0) {
+          px.enemyCd = 1.45;
+          let ed = px.enemy.atk * Math.pow(0.8, px.cards.filter(c => c === 'c_def').length) * (pw.passives.includes('div_ward') ? 0.85 : 1.0);
+          ed = Math.max(1, Math.round(ed));
+          if (px.shield > 0) { const ab = Math.min(px.shield, ed); px.shield -= ab; ed -= ab; }
+          px.hp = Math.max(0, px.hp - ed);
+          addFloat(95, 120, `-${ed}`, '#fb7185');
+          if (px.hp <= 0) {
+            if (pw.passives.includes('fire_wings') && !px.reviveUsed) {
+              px.reviveUsed = true; px.hp = Math.round(px.maxHp * 0.5); addFloat(95, 100, 'REVIVE!', '#fbbf24');
+            } else {
+              resetPixelRun();
+            }
+          }
+        }
       }
 
-      const hpPct = (run.partyHp / run.partyMaxHp) * 100;
-      const mpPct = (run.heroMp / run.heroMaxMp) * 100;
-      let bodyHtml = '';
+      px.floats.forEach(f => { f.y -= 35 * dt; f.life -= dt; });
+      px.floats = px.floats.filter(f => f.life > 0);
+      px.coins.forEach(c => { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 320 * dt; c.life -= dt; });
+      px.coins = px.coins.filter(c => c.life > 0);
+    }
 
-      if (run.phase === 'route') {
-        bodyHtml = `<div class="text-center space-y-3 py-3">
-          <div class="font-rpg text-sm text-amber-300">${t('adv.chooseRoute')} (${run.floor}F)</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg mx-auto">
-            ${run.routes.map((r, i) => `<button onclick="pickRoute(${i})" class="rpg-btn rpg-sub hover:border-amber-400 p-4 text-sm font-bold text-white">${t('adv.routes.' + r.type)}</button>`).join('')}
-          </div>
-        </div>`;
-      } else if (run.phase === 'battle') {
-        const ePct = (run.enemy.hp / run.enemy.maxHp) * 100;
-        bodyHtml = `
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center py-2">
-            <div class="rpg-sub p-4 text-center space-y-2">
-              <div class="text-5xl animate-float">${run.enemy.icon}</div>
-              <div class="font-rpg text-base text-rose-300">${run.enemy.name[state.lang]}</div>
-              <div class="h-3 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-rose-500 transition-all" style="width:${ePct}%"></div></div>
-              <div class="text-xs font-rpg text-rose-200">HP ${run.enemy.hp} / ${run.enemy.maxHp} (ATK ${run.enemy.atk})</div>
-            </div>
-            <div class="space-y-2.5">
-              <div class="grid grid-cols-3 gap-2">
-                <button onclick="battleAction('attack')" class="rpg-btn py-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">${t('adv.actAttack')}</button>
-                <button onclick="run.showSpells=!run.showSpells;renderDungeonView()" class="rpg-btn py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">${t('adv.actSpell')}</button>
-                <button onclick="battleAction('guard')" class="rpg-btn py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">${t('adv.actGuard')}</button>
-              </div>
-              ${run.showSpells ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
-                ${HERO_SPELLS.map(sp => {
-                  const unlocked = hc.st.totalAssets >= sp.req;
-                  const canCast = unlocked && run.heroMp >= sp.mp;
-                  return `<button onclick="battleAction('spell','${sp.id}')" ${canCast?'':'disabled'} class="rpg-btn text-left p-2 rounded-lg border text-xs ${unlocked?'border-indigo-400/60 bg-indigo-950/50 text-white':'border-slate-700 bg-slate-900/60 text-slate-500'}">
-                    <div class="flex justify-between font-bold"><span>${sp.icon} ${sp.name[state.lang]}</span><span class="text-sky-300">${unlocked ? `MP ${sp.mp}` : `🔒 ${fmtMoney(sp.req)}`}</span></div>
-                    <div class="text-[10px] text-slate-400 truncate">${sp.desc[state.lang]}</div>
-                  </button>`;
-                }).join('')}
-              </div>` : ''}
-              <div class="rpg-sub p-2.5 h-24 overflow-y-auto custom-scroll text-xs space-y-1 text-slate-200">
-                ${run.logs.slice(-6).map(l => `<div>${l}</div>`).join('')}
-              </div>
-            </div>
-          </div>`;
-      } else if (run.phase === 'relic') {
-        bodyHtml = `<div class="text-center space-y-3 py-3">
-          <div class="font-rpg text-base text-amber-300">${t('adv.chooseRelic')}</div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            ${run.relicChoices.map((r, i) => `<button onclick="pickRelic(${i})" class="rpg-btn rpg-sub hover:border-amber-400 p-3 text-center space-y-1">
-              <div class="text-2xl">${r.icon}</div><div class="text-xs font-bold text-amber-200">${r.name[state.lang]}</div><div class="text-[11px] text-slate-400">${r.desc[state.lang]}</div>
+    function drawPixelScene(cv) {
+      const ctx = cv.getContext('2d');
+      const W = 480, H = 200;
+      if (cv.width !== W) { cv.width = W; cv.height = H; }
+      ctx.save();
+      if (px.shake > 0) ctx.translate((Math.random()-0.5)*px.shake, (Math.random()-0.5)*px.shake);
+
+      // 5 Biomes cycling every 5 floors
+      const bIdx = Math.floor((px.floor - 1) / 5) % 5;
+      const biomes = [
+        { sky: '#0f172a', hill: '#1e3a5f', ground: '#15803d', top: '#22c55e' }, // Grassland
+        { sky: '#0c1222', hill: '#1e1b4b', ground: '#1d4ed8', top: '#38bdf8' }, // Crystal Cave
+        { sky: '#1f0b0b', hill: '#450a0a', ground: '#7c2d12', top: '#f97316' }, // Magma Volcano
+        { sky: '#12081c', hill: '#2e1065', ground: '#3b0764', top: '#a855f7' }, // Demon Castle
+        { sky: '#020617', hill: '#0f172a', ground: '#1e293b', top: '#fbbf24' }  // Cosmos
+      ][bIdx];
+
+      ctx.fillStyle = biomes.sky; ctx.fillRect(0, 0, W, H);
+      // Stars / distant hills
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      for (let i = 0; i < 18; i++) ctx.fillRect(((i * 67 - px.scrollX * 0.25) % W + W) % W, 16 + (i * 23) % 70, 2, 2);
+      ctx.fillStyle = biomes.hill;
+      for (let i = -1; i < 6; i++) {
+        const hx = i * 110 - (px.scrollX * 0.5) % 110;
+        ctx.fillRect(hx, 115, 90, 50); ctx.fillRect(hx + 15, 100, 60, 15);
+      }
+      // Ground
+      ctx.fillStyle = biomes.ground; ctx.fillRect(0, 160, W, 40);
+      ctx.fillStyle = biomes.top; ctx.fillRect(0, 160, W, 6);
+      for (let i = 0; i < 20; i++) ctx.fillRect(((i * 32 - px.scrollX) % W + W) % W, 172, 12, 4);
+
+      const pw = getPartyPower();
+      const bob = Math.sin(performance.now() * 0.012) * 3;
+
+      // Pixel Hero (evolves with stage)
+      const hx = 96, hy = 128 + bob;
+      const hColors = ['#64748b','#3b82f6','#0ea5e9','#8b5cf6','#14b8a6','#f59e0b'][pw.st.stage];
+      ctx.fillStyle = '#00000055'; ctx.fillRect(hx - 4, 158, 28, 5);
+      ctx.fillStyle = hColors; ctx.fillRect(hx, hy + 10, 20, 20); // body
+      ctx.fillStyle = '#fde68a'; ctx.fillRect(hx + 2, hy - 4, 16, 14); // head
+      ctx.fillStyle = pw.st.stage >= 5 ? '#fbbf24' : hColors; ctx.fillRect(hx, hy - 10, 20, 6); // helm/crown
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(hx + 12, hy, 3, 3); // eye
+      // Sword
+      ctx.fillStyle = pw.st.stage >= 3 ? '#fbbf24' : '#e2e8f0';
+      ctx.fillRect(hx + 22, hy - 4, 5, 22);
+      ctx.fillStyle = '#f59e0b'; ctx.fillRect(hx + 19, hy + 12, 11, 3);
+
+      // Party Pixel Monsters (up to 3)
+      pw.mons.forEach((m, i) => {
+        const mx = 22 + i * 24, my = 140 + Math.sin(performance.now() * 0.014 + i) * 3;
+        ctx.fillStyle = m.color; ctx.fillRect(mx, my, 16, 16);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(mx + 10, my + 4, 3, 3);
+      });
+
+      // Pixel Enemy
+      if (px.enemy) {
+        const ex = px.enemy.x, ew = px.enemy.isBoss ? 52 : 30, eh = px.enemy.isBoss ? 52 : 30;
+        const ey = 160 - eh + Math.sin(performance.now() * 0.01) * 3;
+        ctx.fillStyle = px.enemy.hitFlash > 0 ? '#ffffff' : px.enemy.color;
+        ctx.fillRect(ex, ey, ew, eh);
+        ctx.fillStyle = px.enemy.accent; ctx.fillRect(ex + 4, ey - 6, 8, 6); ctx.fillRect(ex + ew - 12, ey - 6, 8, 6);
+        ctx.fillStyle = '#fef08a'; ctx.fillRect(ex + 6, ey + 10, 6, 5);
+        // Enemy HP Bar
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(ex - 4, ey - 16, ew + 8, 6);
+        ctx.fillStyle = '#f43f5e'; ctx.fillRect(ex - 3, ey - 15, (ew + 6) * (px.enemy.hp / px.enemy.maxHp), 4);
+      }
+
+      // Coins & Floating Damage
+      px.coins.forEach(c => { ctx.fillStyle = '#fbbf24'; ctx.fillRect(c.x, c.y, 5, 5); });
+      ctx.font = 'bold 13px DotGothic16, monospace';
+      px.floats.forEach(f => { ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); });
+
+      if (px.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${px.flash})`; ctx.fillRect(0, 0, W, H); }
+      ctx.restore();
+    }
+
+    function pixelLoop(ts) {
+      const dt = Math.min(0.05, (ts - (px.lastTime || ts)) / 1000);
+      px.lastTime = ts;
+      if (currentTab === 'adventure' && advSubTab === 'dungeon') {
+        stepPixelEngine(dt);
+        const cv = document.getElementById('pixelCanvas');
+        if (cv) drawPixelScene(cv);
+        updateAdvHudLive();
+      }
+      px.rafId = requestAnimationFrame(pixelLoop);
+    }
+
+    function updateAdvHudLive() {
+      const hpBar = document.getElementById('pxHpBar'), mpBar = document.getElementById('pxMpBar');
+      const hpTxt = document.getElementById('pxHpTxt'), mpTxt = document.getElementById('pxMpTxt');
+      if (hpBar) hpBar.style.width = `${(px.hp / px.maxHp) * 100}%`;
+      if (mpBar) mpBar.style.width = `${(px.mp / px.maxMp) * 100}%`;
+      if (hpTxt) hpTxt.textContent = `${px.hp}/${px.maxHp}` + (px.shield > 0 ? ` (🛡️${px.shield})` : '');
+      if (mpTxt) mpTxt.textContent = `${Math.floor(px.mp)}/${px.maxMp}`;
+      document.querySelectorAll('.px-sp-btn').forEach(b => {
+        const req = Number(b.dataset.req), mp = Number(b.dataset.mp);
+        const ok = getStats().totalAssets >= req && px.mp >= mp;
+        b.disabled = !ok;
+      });
+    }
+
+    function updateAdvHud() {
+      const gEl = document.getElementById('advGoldVal'), fEl = document.getElementById('advFloorVal'), bEl = document.getElementById('pxBiomeTxt');
+      if (gEl) gEl.textContent = `🪙 ${state.adventure.gold.toLocaleString()} G`;
+      if (fEl) fEl.textContent = `🏰 ${state.adventure.maxFloor}F`;
+      if (bEl) bEl.textContent = `🏰 ${px.floor}F (${px.wave}/3) - ${t('adv.biomes')[Math.floor((px.floor-1)/5)%5]}`;
+    }
+
+    function renderCardChoiceOverlay() {
+      const ov = document.getElementById('cardOverlay');
+      if (!ov || !px.cardModal) return;
+      ov.classList.remove('hidden');
+      ov.innerHTML = `
+        <div class="rpg-card-gold p-4 max-w-lg w-full space-y-3 text-center">
+          <div class="font-rpg text-sm text-amber-300">${t('adv.pickCard')}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            ${px.cardModal.map((c, i) => `<button onclick="pickRogueCard(${i})" class="rpg-btn rpg-sub hover:border-amber-400 p-3 space-y-1">
+              <div class="text-2xl">${c.icon}</div><div class="text-xs font-bold text-amber-200">${c.name[state.lang]}</div><div class="text-[10px] text-slate-400">${c.desc[state.lang]}</div>
             </button>`).join('')}
           </div>
         </div>`;
-      } else if (run.phase === 'gameover') {
-        bodyHtml = `<div class="text-center space-y-3 py-5">
-          <div class="text-sm font-bold text-rose-300">${t('adv.gameover')}</div>
-          <button onclick="run=null;renderDungeonView()" class="rpg-btn px-5 py-2.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs">${t('adv.retreat')}</button>
-        </div>`;
-      }
+    }
 
-      box.innerHTML = `
-        <div class="rpg-card p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-2.5">
-            <div class="font-rpg text-sm text-amber-300">🏰 ${t('adv.floor')} ${run.floor}F ／ ${t('adv.turn')} ${run.turn}</div>
-            <div class="flex items-center gap-2 text-xs">
-              ${run.relics.map(r => `<span title="${r.name[state.lang]}">${r.icon}</span>`).join('')}
-              <button onclick="run=null;renderDungeonView()" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-300">${t('adv.retreat')}</button>
-            </div>
+    function renderAdventure() {
+      const pw = getPartyPower();
+      document.getElementById('tab-adventure').innerHTML = `
+        <div class="rpg-card-gold p-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-4">
+            <div><div class="text-[10px] text-slate-400">${t('adv.gold')}</div><div id="advGoldVal" class="font-rpg text-lg text-amber-300 font-bold">🪙 ${state.adventure.gold.toLocaleString()} G</div></div>
+            <div><div class="text-[10px] text-slate-400">${t('adv.maxFloor')}</div><div id="advFloorVal" class="font-rpg text-lg text-sky-300 font-bold">🏰 ${state.adventure.maxFloor}F</div></div>
+            <div><div class="text-[10px] text-slate-400">${t('adv.heroAura')}</div><div class="font-rpg text-xs sm:text-sm text-emerald-300 font-bold">Lv.${pw.st.lv} (ATK ${pw.atk})</div></div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <div class="flex justify-between text-xs mb-1"><span class="text-emerald-300 font-bold">${t('adv.partyHp')} ${run.shield>0?`(🛡️+${run.shield})`:''}</span><span class="font-rpg">${run.partyHp} / ${run.partyMaxHp}</span></div>
-              <div class="h-3 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 transition-all" style="width:${hpPct}%"></div></div>
-            </div>
-            <div>
-              <div class="flex justify-between text-xs mb-1"><span class="text-sky-300 font-bold">${t('adv.heroMp')}</span><span class="font-rpg">${run.heroMp} / ${run.heroMaxMp}</span></div>
-              <div class="h-3 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-sky-500 transition-all" style="width:${mpPct}%"></div></div>
-            </div>
+          <div class="flex gap-1.5">
+            <button onclick="advSubTab='dungeon';SFX.play('click');renderAdventure()" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${advSubTab==='dungeon'?'tab-active':'border-slate-600 bg-slate-800 text-slate-300'}">${t('adv.subDungeon')}</button>
+            <button onclick="advSubTab='eggs';SFX.play('click');renderAdventure()" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${advSubTab==='eggs'?'tab-active':'border-slate-600 bg-slate-800 text-slate-300'}">${t('adv.subEggs')}</button>
+            <button onclick="advSubTab='skills';SFX.play('click');renderAdventure()" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${advSubTab==='skills'?'tab-active':'border-slate-600 bg-slate-800 text-slate-300'}">${t('adv.subSkills')}</button>
           </div>
-          ${bodyHtml}
-        </div>`;
+        </div>
+        <div id="advBody"></div>`;
+
+      if (advSubTab === 'dungeon') {
+        if (!px.enemy) resetPixelRun();
+        document.getElementById('advBody').innerHTML = `
+          <div class="rpg-card p-4 space-y-3 relative">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div id="pxBiomeTxt" class="font-rpg text-xs sm:text-sm text-amber-300">🏰 ${px.floor}F (${px.wave}/3) - ${t('adv.biomes')[Math.floor((px.floor-1)/5)%5]}</div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="px.speed=px.speed===1?2:1;this.textContent=px.speed+'x';SFX.play('click')" class="rpg-btn px-2.5 py-1 rounded bg-slate-800 border border-amber-500/50 text-xs font-bold text-amber-300">${px.speed}x</button>
+                <button onclick="px.autoSpell=!px.autoSpell;renderAdventure()" class="rpg-btn px-2.5 py-1 rounded border text-xs font-bold ${px.autoSpell?'bg-indigo-600 border-indigo-400 text-white':'bg-slate-800 border-slate-600 text-slate-400'}">${t('adv.autoSpell')}: ${px.autoSpell?'ON':'OFF'}</button>
+                <button onclick="resetPixelRun()" class="rpg-btn px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-xs text-slate-300">${t('adv.resetRun')}</button>
+              </div>
+            </div>
+            <div class="relative">
+              <canvas id="pixelCanvas" class="border border-slate-700 bg-slate-950"></canvas>
+              <div id="cardOverlay" class="hidden absolute inset-0 bg-black/75 rounded-lg flex items-center justify-center p-3"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><div class="flex justify-between text-[11px] mb-1"><span class="text-emerald-300 font-bold">HP</span><span id="pxHpTxt" class="font-rpg">${px.hp}/${px.maxHp}</span></div><div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div id="pxHpBar" class="h-full bg-emerald-500" style="width:100%"></div></div></div>
+              <div><div class="flex justify-between text-[11px] mb-1"><span class="text-sky-300 font-bold">MP</span><span id="pxMpTxt" class="font-rpg">0/100</span></div><div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div id="pxMpBar" class="h-full bg-sky-500" style="width:0%"></div></div></div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+              ${HERO_SPELLS.map(sp => {
+                const unl = pw.st.totalAssets >= sp.req;
+                return `<button onclick="castPixelSpell('${sp.id}')" data-req="${sp.req}" data-mp="${sp.mp}" class="px-sp-btn rpg-btn p-2 rounded-lg border text-left text-[11px] ${unl?'border-indigo-400/60 bg-indigo-950/50 text-white':'border-slate-700 bg-slate-900/60 text-slate-500'}">
+                  <div class="font-bold truncate">${sp.icon} ${sp.name[state.lang]}</div>
+                  <div class="text-[10px] ${unl?'text-sky-300':'text-slate-500'}">${unl?`MP ${sp.mp}`:`🔒 ${fmtMoney(sp.req)}`}</div>
+                </button>`;
+              }).join('')}
+            </div>
+          </div>`;
+        if (px.cardModal) renderCardChoiceOverlay();
+      } else if (advSubTab === 'eggs') {
+        document.getElementById('advBody').innerHTML = `
+          <div class="space-y-4">
+            <div class="rpg-card p-4">
+              <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('adv.eggShop')}</h3>
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                ${EGGS.map(e => `<div class="rpg-sub p-3 text-center space-y-2"><div class="text-3xl">${e.icon}</div><div class="text-xs font-bold text-white">${e.name[state.lang]}</div><button onclick="hatchEgg('${e.id}')" class="rpg-btn w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">${t('adv.hatchBtn')} (${e.cost}G)</button></div>`).join('')}
+              </div>
+            </div>
+            <div class="rpg-card p-4">
+              <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('adv.myBox')} (${state.adventure.monsters.length}/16)</h3>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                ${state.adventure.monsters.map(om => {
+                  const m = getMonsterStats(om.id), inP = state.adventure.party.includes(om.id);
+                  return `<button onclick="togglePartyMon('${om.id}')" class="rpg-btn text-left p-2.5 rounded-xl border ${inP?'border-amber-400 bg-amber-950/30':'border-slate-700 bg-slate-900/60'}">
+                    <div class="flex justify-between items-center"><span class="text-2xl">${m.icon}</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">${m.r} ${m.lb>0?`+${m.lb}`:''}</span></div>
+                    <div class="text-xs font-bold text-white mt-1 truncate">${m.name[state.lang]}</div>
+                    <div class="text-[10px] text-slate-400">HP ${m.hp} / ATK ${m.atk}</div>
+                    <div class="text-[10px] font-bold mt-1 ${inP?'text-emerald-300':'text-slate-400'}">${inP?'✅ '+t('adv.inParty'):'+ '+t('adv.addParty')}</div>
+                  </button>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>`;
+      } else {
+        const renderList = (items, isSp) => items.map(it => {
+          const ok = pw.st.totalAssets >= it.req;
+          return `<div class="rpg-sub p-3 space-y-1 ${ok?'border-amber-400/60':'opacity-70'}">
+            <div class="flex justify-between text-xs"><span class="font-bold ${ok?'text-amber-300':'text-slate-300'}">${it.icon} ${it.name[state.lang]}</span><span class="font-rpg text-[11px] ${ok?'text-emerald-300':'text-slate-400'}">${ok?(isSp?`MP ${it.mp}`:t('adv.unlocked')):`🔒 ${fmtMoney(it.req)}`}</span></div>
+            <p class="text-[11px] text-slate-400">${it.desc[state.lang]}</p>
+          </div>`;
+        }).join('');
+        document.getElementById('advBody').innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4"><div class="rpg-card p-4 space-y-2"><h3 class="font-rpg text-sm text-amber-300">${t('adv.spellsTitle')}</h3>${renderList(HERO_SPELLS,true)}</div><div class="rpg-card p-4 space-y-2"><h3 class="font-rpg text-sm text-amber-300">${t('adv.passivesTitle')}</h3>${renderList(HERO_PASSIVES,false)}</div></div>`;
+      }
     }
 
     function hatchEgg(eggId) {
@@ -1680,101 +1930,31 @@
       if (state.adventure.gold < egg.cost) { showToast(t('adv.notEnoughG'), '⚠️'); return; }
       state.adventure.gold -= egg.cost;
       const r = Math.random();
-      let rarity = 'C';
-      if (r < egg.rates.L) rarity = 'L';
-      else if (r < egg.rates.L + egg.rates.E) rarity = 'E';
-      else if (r < egg.rates.L + egg.rates.E + egg.rates.R) rarity = 'R';
-      const pool = MONSTERS.filter(m => m.r === rarity);
+      let rar = 'C';
+      if (r < egg.rates.L) rar = 'L'; else if (r < egg.rates.L + egg.rates.E) rar = 'E'; else if (r < egg.rates.L + egg.rates.E + egg.rates.R) rar = 'R';
+      const pool = MONSTERS.filter(m => m.r === rar);
       const picked = pool[Math.floor(Math.random() * pool.length)];
-
-      const existing = state.adventure.monsters.find(m => m.id === picked.id);
-      if (existing) {
-        existing.lb++;
-        showToast(`${picked.icon} ${picked.name[state.lang]} ${t('adv.lb')} +${existing.lb}!`, '✨');
-      } else {
-        state.adventure.monsters.push({ id: picked.id, lb: 0 });
-        if (state.adventure.party.length < 3) state.adventure.party.push(picked.id);
-        showToast(`${picked.icon} ${picked.name[state.lang]} [${rarity}]!`, '🥚');
-      }
-      SFX.play('hatch');
-      if (rarity === 'E' || rarity === 'L') launchConfetti(60);
+      const ex = state.adventure.monsters.find(m => m.id === picked.id);
+      if (ex) { ex.lb++; showToast(`${picked.icon} ${picked.name[state.lang]} ${t('adv.lb')} +${ex.lb}!`, '✨'); }
+      else { state.adventure.monsters.push({ id: picked.id, lb: 0 }); if (state.adventure.party.length < 3) state.adventure.party.push(picked.id); showToast(`${picked.icon} ${picked.name[state.lang]} [${rar}]!`, '🥚'); }
+      SFX.play('hatch'); if (rar==='E'||rar==='L') launchConfetti(60);
       saveState(); evaluateTrophies(true); renderAdventure();
     }
-
     function togglePartyMon(mId) {
       const idx = state.adventure.party.indexOf(mId);
-      if (idx >= 0) state.adventure.party.splice(idx, 1);
-      else if (state.adventure.party.length < 3) state.adventure.party.push(mId);
-      saveState(); SFX.play('click'); renderEggShopView();
-    }
-
-    function renderEggShopView() {
-      const box = document.getElementById('advContent');
-      box.innerHTML = `
-        <div class="space-y-4">
-          <div class="rpg-card p-4">
-            <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('adv.eggShop')}</h3>
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              ${EGGS.map(e => `<div class="rpg-sub p-3 text-center space-y-2">
-                <div class="text-3xl">${e.icon}</div>
-                <div class="text-xs font-bold text-white">${e.name[state.lang]}</div>
-                <button onclick="hatchEgg('${e.id}')" class="rpg-btn w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">${t('adv.hatchBtn')} (${e.cost}G)</button>
-              </div>`).join('')}
-            </div>
-          </div>
-          <div class="rpg-card p-4">
-            <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('adv.myBox')} (${state.adventure.monsters.length} / 16)</h3>
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
-              ${state.adventure.monsters.map(om => {
-                const m = getMonsterStats(om.id);
-                const inP = state.adventure.party.includes(om.id);
-                return `<button onclick="togglePartyMon('${om.id}')" class="rpg-btn text-left p-2.5 rounded-xl border ${inP?'border-amber-400 bg-amber-950/30':'border-slate-700 bg-slate-900/60'}">
-                  <div class="flex justify-between items-center"><span class="text-2xl">${m.icon}</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">${m.r} ${m.lb>0?`+${m.lb}`:''}</span></div>
-                  <div class="text-xs font-bold text-white mt-1 truncate">${m.name[state.lang]}</div>
-                  <div class="text-[10px] text-slate-400">HP ${m.hp} / ATK ${m.atk}</div>
-                  <div class="text-[10px] font-bold mt-1 ${inP?'text-emerald-300':'text-slate-400'}">${inP ? '✅ ' + t('adv.inParty') : '+ ' + t('adv.addParty')}</div>
-                </button>`;
-              }).join('')}
-            </div>
-          </div>
-        </div>`;
-    }
-
-    function renderHeroSkillsView() {
-      const st = getStats();
-      const box = document.getElementById('advContent');
-      const renderList = (items, isSpell) => items.map(it => {
-        const ok = st.totalAssets >= it.req;
-        const pct = it.req > 0 ? Math.min(100, (st.totalAssets / it.req) * 100) : 100;
-        return `<div class="rpg-sub p-3 space-y-1.5 ${ok?'border-amber-400/60':'opacity-75'}">
-          <div class="flex justify-between items-center text-xs">
-            <span class="font-bold ${ok?'text-amber-300':'text-slate-300'}">${it.icon} ${it.name[state.lang]}</span>
-            <span class="font-rpg text-[11px] ${ok?'text-emerald-300':'text-slate-400'}">${ok ? (isSpell ? `${t('adv.mpCost')} ${it.mp}` : t('adv.unlocked')) : `🔒 ${fmtMoney(it.req)}`}</span>
-          </div>
-          <p class="text-[11px] text-slate-400">${it.desc[state.lang]}</p>
-          ${!ok ? `<div class="h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-amber-500" style="width:${pct}%"></div></div>` : ''}
-        </div>`;
-      }).join('');
-
-      box.innerHTML = `
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="rpg-card p-4 space-y-2.5"><h3 class="font-rpg text-sm text-amber-300">${t('adv.spellsTitle')}</h3>${renderList(HERO_SPELLS, true)}</div>
-          <div class="rpg-card p-4 space-y-2.5"><h3 class="font-rpg text-sm text-amber-300">${t('adv.passivesTitle')}</h3>${renderList(HERO_PASSIVES, false)}</div>
-        </div>`;
+      if (idx >= 0) state.adventure.party.splice(idx, 1); else if (state.adventure.party.length < 3) state.adventure.party.push(mId);
+      saveState(); SFX.play('click'); renderAdventure();
     }
 
     // =========================================================================
-    // 11. TAB 5: QUESTS, TROPHIES, STATUS CARD PNG & DATA
+    // 11. TAB 5: QUESTS, E2EE CLOUD PANEL, PROFILE & BACKUP
     // =========================================================================
     function evaluateTrophies(notify) {
       const st = getStats();
       const c = {
-        first_tx: state.transactions.length >= 1,
-        asset_100: st.totalAssets >= 1000000, asset_500: st.totalAssets >= 5000000,
-        asset_1000: st.totalAssets >= 10000000, asset_3000: st.totalAssets >= 30000000,
-        div_10k: st.monthlyDiv >= 10000, div_50k: st.monthlyDiv >= 50000,
-        hatch_1: state.adventure.monsters.length >= 1, boss_5f: state.adventure.maxFloor >= 5,
-        fire_100: st.coverRate >= 100
+        first_tx: state.transactions.length >= 1, asset_100: st.totalAssets >= 1000000, asset_500: st.totalAssets >= 5000000,
+        asset_1000: st.totalAssets >= 10000000, asset_3000: st.totalAssets >= 30000000, div_10k: st.monthlyDiv >= 10000,
+        div_50k: st.monthlyDiv >= 50000, hatch_1: state.adventure.monsters.length >= 1, boss_5f: state.adventure.maxFloor >= 5, fire_100: st.coverRate >= 100
       };
       let chg = false;
       Object.entries(c).forEach(([id, ok]) => {
@@ -1794,13 +1974,24 @@
         { done: st.mCashflow > 0, label: `💰 ${fmtMoney(st.mCashflow)}` }
       ];
       document.getElementById('tab-quests').innerHTML = `
+        <div class="rpg-card-gold p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><h2 class="font-rpg text-base text-amber-300">${t('cloud.title')}</h2><p class="text-xs text-slate-300 mt-0.5">${t('cloud.desc')}</p></div>
+            <button onclick="openCloudModal()" class="rpg-btn px-4 py-2 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold text-xs">${cloud.user ? '⚙️ ' + (cloud.unlocked ? t('cloud.statusSynced') : t('cloud.statusLocked')) : t('cloud.loginGoogle')}</button>
+          </div>
+          ${cloud.user ? `<div class="rpg-sub p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-emerald-300">✅ ${esc(cloud.user.email)} (${cloud.unlocked ? '🔓 E2EE Active' : '🔒 ' + t('cloud.statusLocked')})</span>
+            <div class="flex gap-2">
+              ${cloud.unlocked ? `<button onclick="uploadCloudData(true)" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">${t('cloud.saveNow')}</button><button onclick="manualLoadCloud()" class="px-2.5 py-1 rounded bg-sky-600 text-white font-bold">${t('cloud.loadNow')}</button>` : ''}
+              <button onclick="logoutCloud()" class="px-2.5 py-1 rounded bg-slate-700 text-slate-200 font-bold">${t('cloud.logout')}</button>
+            </div>
+          </div>` : ''}
+        </div>
+
         <div class="rpg-card p-4 sm:p-5">
           <h2 class="font-rpg text-base text-amber-300 mb-3">${t('quests.missions')}</h2>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-            ${missions.map(m => `<div class="rpg-sub p-3 flex justify-between items-center text-xs ${m.done?'border-emerald-500/60':''}">
-              <span class="font-bold text-slate-200">${m.done?'✅':'⬜'} ${m.label}</span>
-              <span class="font-rpg ${m.done?'text-emerald-300':'text-slate-500'}">${m.done?t('common.clear'):t('common.active')}</span>
-            </div>`).join('')}
+            ${missions.map(m => `<div class="rpg-sub p-3 flex justify-between items-center text-xs ${m.done?'border-emerald-500/60':''}"><span class="font-bold text-slate-200">${m.done?'✅':'⬜'} ${m.label}</span><span class="font-rpg ${m.done?'text-emerald-300':'text-slate-500'}">${m.done?t('common.clear'):t('common.active')}</span></div>`).join('')}
           </div>
         </div>
 
@@ -1809,33 +2000,34 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             ${TROPHIES.map(tr => {
               const ok = state.unlockedTrophies.includes(tr.id);
-              return `<div class="p-3 rounded-xl border flex items-center gap-3 ${ok?'trophy-unlocked':'border-slate-700 bg-slate-900/50 opacity-50'}">
-                <span class="text-2xl ${ok?'':'grayscale'}">${tr.icon}</span>
-                <div><div class="text-xs font-bold ${ok?'text-amber-200':'text-slate-400'}">${tr.name[state.lang]}</div><div class="text-[10px] text-slate-400">${tr.desc[state.lang]}</div></div>
-              </div>`;
+              return `<div class="p-3 rounded-xl border flex items-center gap-3 ${ok?'trophy-unlocked':'border-slate-700 bg-slate-900/50 opacity-50'}"><span class="text-2xl ${ok?'':'grayscale'}">${tr.icon}</span><div><div class="text-xs font-bold ${ok?'text-amber-200':'text-slate-400'}">${tr.name[state.lang]}</div><div class="text-[10px] text-slate-400">${tr.desc[state.lang]}</div></div></div>`;
             }).join('')}
           </div>
         </div>
 
-        <div class="rpg-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <h2 class="font-rpg text-base text-amber-300">${t('quests.cardTitle')}</h2>
-          <button onclick="downloadStatusCard()" class="rpg-btn px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs">${t('quests.cardBtn')}</button>
-        </div>
-
-        <div class="rpg-card p-4 sm:p-5 space-y-3">
-          <h2 class="font-rpg text-base text-amber-300">${t('quests.dataTitle')}</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div class="rpg-sub p-3.5 space-y-2">
-              <button onclick="openConfirm(t('quests.pCouple'),()=>{state=makePreset('couple',state.lang);saveState();switchTab('dashboard')})" class="rpg-btn w-full text-left px-3 py-2 rounded-lg bg-slate-800 text-xs font-bold text-amber-200">${t('quests.pCouple')}</button>
-              <button onclick="openConfirm(t('quests.pSingle'),()=>{state=makePreset('single',state.lang);saveState();switchTab('dashboard')})" class="rpg-btn w-full text-left px-3 py-2 rounded-lg bg-slate-800 text-xs font-bold text-sky-200">${t('quests.pSingle')}</button>
-              <button onclick="openConfirm(t('quests.pEmpty'),()=>{state=makePreset('empty',state.lang);saveState();switchTab('dashboard')})" class="rpg-btn w-full text-left px-3 py-2 rounded-lg bg-rose-950/70 text-xs font-bold text-rose-200">${t('quests.pEmpty')}</button>
-            </div>
-            <div class="rpg-sub p-3.5 space-y-2">
-              <button onclick="exportJSON()" class="rpg-btn w-full py-2.5 rounded-lg bg-sky-600 text-xs font-bold text-white">${t('quests.exportBtn')}</button>
-              <label class="rpg-btn block w-full text-center py-2.5 rounded-lg bg-slate-700 text-xs font-bold text-white cursor-pointer">${t('quests.importBtn')}<input type="file" accept=".json" onchange="importJSON(event)" class="hidden" /></label>
-            </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rpg-card p-4 space-y-3">
+            <h2 class="font-rpg text-base text-amber-300">${t('quests.profileTitle')}</h2>
+            <form onsubmit="saveProfile(event)" class="space-y-2.5">
+              <div><label class="block text-xs text-slate-400 mb-1">${t('quests.heroName')}</label><input id="pfName" value="${esc(state.heroName)}" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" /></div>
+              <div><label class="block text-xs text-slate-400 mb-1">${t('quests.monthTarget')}</label><input id="pfExp" type="number" step="10000" value="${state.monthlyBudgetTarget}" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white" /></div>
+              <button type="submit" class="w-full rpg-btn py-2 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs">${t('quests.saveProf')}</button>
+            </form>
+          </div>
+          <div class="rpg-card p-4 space-y-2.5">
+            <h2 class="font-rpg text-base text-amber-300">${t('quests.dataTitle')}</h2>
+            <button onclick="exportJSON()" class="rpg-btn w-full py-2.5 rounded-lg bg-sky-600 text-xs font-bold text-white">${t('quests.exportBtn')}</button>
+            <label class="rpg-btn block w-full text-center py-2.5 rounded-lg bg-slate-700 text-xs font-bold text-white cursor-pointer">${t('quests.importBtn')}<input type="file" accept=".json" onchange="importJSON(event)" class="hidden" /></label>
+            <button onclick="openConfirm(t('quests.resetBtn'),()=>{state=makeFreshState(state.lang);state.tutorialDone=true;saveState();switchTab('dashboard')})" class="rpg-btn w-full py-2 rounded-lg bg-rose-950/80 border border-rose-500/40 text-xs font-bold text-rose-200">${t('quests.resetBtn')}</button>
           </div>
         </div>`;
+    }
+
+    function saveProfile(e) {
+      e.preventDefault();
+      state.heroName = document.getElementById('pfName').value.trim() || '冒険者';
+      state.monthlyBudgetTarget = Number(document.getElementById('pfExp').value) || 200000;
+      saveState(); SFX.play('coin'); showToast(t('common.saved'));
     }
 
     function downloadStatusCard() {
@@ -1856,21 +2048,31 @@
       SFX.play('coin'); showToast(t('common.saved'), '📸');
     }
 
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `asset_quest_${getMonthStr()}.json`; a.click();
-      showToast(t('common.saved'), '💾');
+    function exportJSON() { const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `asset_quest_${getMonthStr()}.json`; a.click(); showToast(t('common.saved'), '💾'); }
+    function importJSON(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { state = JSON.parse(r.result); saveState(); updateHeaderAndNav(); switchTab('dashboard'); showToast(t('common.saved')); } catch { showToast('Invalid JSON', '⚠️'); } }; r.readAsText(f); e.target.value = ''; }
+
+    function renderTutorialText() {
+      document.getElementById('tutTitle').textContent = t('tut.title');
+      document.getElementById('tutDesc').textContent = t('tut.desc');
+      document.getElementById('tutLblName').textContent = t('tut.name');
+      document.getElementById('tutLblExp').textContent = t('tut.exp');
+      document.getElementById('tutLblAsset').textContent = t('tut.asset');
+      document.getElementById('tutBtnStart').textContent = t('tut.start');
+      document.getElementById('tutName').value = state.heroName || '冒険者';
     }
-    function importJSON(e) {
-      const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = () => { try { state = JSON.parse(r.result); saveState(); updateHeaderAndNav(); switchTab('dashboard'); showToast(t('common.saved')); } catch { showToast('Invalid JSON', '⚠️'); } };
-      r.readAsText(f); e.target.value = '';
+    function finishTutorial(e) {
+      e.preventDefault();
+      state.heroName = document.getElementById('tutName').value.trim() || '冒険者';
+      state.monthlyBudgetTarget = Number(document.getElementById('tutExpense').value) || 200000;
+      const initA = Number(document.getElementById('tutAsset').value) || 0;
+      state.assets = initA > 0 ? [{ id: uid(), name: '初期資産 / Initial', category: '現金・預金', balance: initA, yieldPct: 0.1, divMonths: '', nisaType: '特定・現金' }] : [];
+      state.history = [{ month: getMonthStr(), total: initA }];
+      state.tutorialDone = true;
+      saveState(); closeModal('tutorialModal'); SFX.play('victory'); launchConfetti(60); renderCurrentTab();
     }
-    function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 
     // =========================================================================
-    // 12. CONFETTI & INIT
+    // 12. CONFETTI & WINDOW ONLOAD
     // =========================================================================
     const cCanvas = document.getElementById('confettiCanvas'), cCtx = cCanvas.getContext('2d');
     let parts = [], cRun = false;
@@ -1890,15 +2092,18 @@
     }
 
     window.onload = function () {
-      tryFetchMarketData();
+      if (fbReady && fbAuth) {
+        fbAuth.onAuthStateChanged(handleAuthChange);
+      }
       updateHeaderAndNav();
       evaluateTrophies(false);
-      if (!state.tutorialDone) {
+      if (!state.tutorialDone && state.assets.length === 0 && state.transactions.length === 0) {
         renderTutorialText();
         const m = document.getElementById('tutorialModal');
         m.classList.remove('hidden'); m.classList.add('flex');
       }
       switchTab('dashboard');
+      requestAnimationFrame(pixelLoop);
     };
   </script>
 </body>
