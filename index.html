@@ -1,18 +1,17 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ASSET QUEST - RPG家計簿＆資産形成アプリ</title>
+  <title>ASSET QUEST - RPG Finance & Roguelike</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <!-- Google Fonts: Noto Sans JP & DotGothic16 -->
+  <!-- Google Fonts: DotGothic16, Noto Sans JP, Noto Sans Thai -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-navy: #0b1120;
@@ -20,726 +19,703 @@
       --gold: #f59e0b;
       --gold-light: #fbbf24;
     }
-
     body {
       background-color: var(--bg-navy);
       background-image:
-        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.08), transparent 38%),
-        radial-gradient(circle at 88% 15%, rgba(245, 158, 11, 0.08), transparent 38%),
-        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.06), transparent 42%);
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.09), transparent 38%),
+        radial-gradient(circle at 88% 15%, rgba(245, 158, 11, 0.09), transparent 38%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.07), transparent 42%);
       color: #f1f5f9;
-      font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Noto Sans JP', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
       overflow-x: hidden;
     }
-
     .font-rpg {
-      font-family: 'DotGothic16', monospace;
-      letter-spacing: 0.04em;
+      font-family: 'DotGothic16', 'Noto Sans Thai', monospace;
+      letter-spacing: 0.03em;
     }
-
     .rpg-card {
       background: linear-gradient(180deg, rgba(22, 33, 58, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
-      border: 1.5px solid rgba(245, 158, 11, 0.45);
+      border: 1.5px solid rgba(245, 158, 11, 0.42);
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       border-radius: 14px;
     }
-
     .rpg-card-gold {
       background: linear-gradient(180deg, rgba(26, 38, 66, 0.98) 0%, rgba(15, 23, 42, 0.99) 100%);
       border: 2px solid #f59e0b;
       box-shadow: 0 0 0 2px #0b1120, 0 0 0 4px rgba(245, 158, 11, 0.25), 0 12px 30px rgba(0, 0, 0, 0.55);
       border-radius: 14px;
     }
-
     .rpg-sub {
-      background: rgba(9, 14, 28, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(9, 14, 28, 0.74);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 10px;
     }
-
     .rpg-btn {
-      transition: all 0.15s ease;
+      transition: all 0.14s ease;
     }
     .rpg-btn:active:not(:disabled) {
-      transform: translateY(1px);
+      transform: translateY(1px) scale(0.99);
     }
-
+    .rpg-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
     .tab-active {
       background: linear-gradient(180deg, rgba(245, 158, 11, 0.25) 0%, rgba(245, 158, 11, 0.1) 100%);
-      color: #fbbf24;
-      border-color: #f59e0b;
-    }
-
-    .trophy-unlocked {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(16, 185, 129, 0.08) 100%);
+      color: #fbbf24 !important;
       border-color: #f59e0b !important;
-      box-shadow: 0 0 16px rgba(245, 158, 11, 0.2);
     }
-
+    .trophy-unlocked {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(16, 185, 129, 0.08) 100%);
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.22);
+    }
     @keyframes floatSlow {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-5px); }
     }
-    .animate-float {
-      animation: floatSlow 3.2s ease-in-out infinite;
+    .animate-float { animation: floatSlow 3.2s ease-in-out infinite; }
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); filter: brightness(1); }
+      25% { transform: translateX(-7px); filter: brightness(1.7); }
+      50% { transform: translateX(7px); filter: brightness(0.8); }
+      75% { transform: translateX(-4px); filter: brightness(1.4); }
     }
-
+    .animate-hit { animation: hitShake 0.38s ease-in-out; }
     #confettiCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      z-index: 80;
+      position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90;
     }
-
-    /* スクロールバー */
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 4px; }
     .custom-scroll::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.45); border-radius: 4px; }
   </style>
 </head>
 <body class="min-h-screen pb-24 md:pb-12">
-  <!-- 紙吹雪Canvas -->
   <canvas id="confettiCanvas"></canvas>
 
-  <!-- トースト通知 -->
-  <div id="toast" class="fixed top-5 right-5 z-50 hidden">
-    <div class="rpg-card-gold px-4 py-3 flex items-center gap-2.5 text-sm font-bold text-amber-300 shadow-2xl">
-      <span id="toastIcon" class="text-lg">✨</span>
-      <span id="toastMsg">保存しました！</span>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 right-4 z-[85] hidden">
+    <div class="rpg-card-gold px-4 py-3 flex items-center gap-2.5 text-xs sm:text-sm font-bold text-amber-300 shadow-2xl max-w-xs sm:max-w-sm">
+      <span id="toastIcon" class="text-lg shrink-0">✨</span>
+      <span id="toastMsg" class="leading-snug">Saved!</span>
     </div>
   </div>
 
-  <!-- 汎用確認モーダル（confirm()の代替） -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+  <!-- Custom Confirm Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/75 p-4">
     <div class="rpg-card-gold max-w-sm w-full p-5">
-      <h3 class="font-rpg text-lg text-amber-300 mb-2" id="confirmTitle">確認</h3>
-      <p class="text-sm text-slate-200 mb-5 leading-relaxed" id="confirmBody">本当に実行しますか？</p>
+      <h3 class="font-rpg text-lg text-amber-300 mb-2" id="confirmTitle">Confirm</h3>
+      <p class="text-sm text-slate-200 mb-5 leading-relaxed" id="confirmBody"></p>
       <div class="flex justify-end gap-2.5">
-        <button onclick="closeConfirm(false)" class="rpg-btn px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white">キャンセル</button>
-        <button onclick="closeConfirm(true)" class="rpg-btn px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white">実行する</button>
+        <button onclick="closeConfirm(false)" id="btnConfirmCancel" class="rpg-btn px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white">Cancel</button>
+        <button onclick="closeConfirm(true)" id="btnConfirmOk" class="rpg-btn px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white">OK</button>
       </div>
     </div>
   </div>
 
-  <!-- ヘッダー -->
-  <header class="sticky top-0 z-30 bg-[#0b1120]/90 backdrop-blur-md border-b border-amber-500/30">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center border border-amber-200 shadow-md text-xl">
-          ⚔️
+  <!-- First-Time Tutorial Modal -->
+  <div id="tutorialModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/80 p-4 overflow-y-auto">
+    <div class="rpg-card-gold max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-rpg text-xl text-amber-300" id="tutTitle">⚔️ ASSET QUEST</h2>
+        <div class="flex gap-1">
+          <button onclick="setLang('ja')" class="px-2 py-1 rounded text-[11px] font-bold bg-slate-800 border border-slate-600 hover:border-amber-400">🇯🇵</button>
+          <button onclick="setLang('th')" class="px-2 py-1 rounded text-[11px] font-bold bg-slate-800 border border-slate-600 hover:border-amber-400">🇹🇭</button>
+          <button onclick="setLang('en')" class="px-2 py-1 rounded text-[11px] font-bold bg-slate-800 border border-slate-600 hover:border-amber-400">🇺🇸</button>
+        </div>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" id="tutDesc"></p>
+      <form onsubmit="finishTutorial(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs text-amber-300 mb-1" id="tutLblName"></label>
+          <input id="tutName" type="text" required class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none" />
         </div>
         <div>
-          <h1 class="font-rpg text-xl sm:text-2xl font-bold text-amber-300 leading-none">ASSET QUEST</h1>
-          <p class="text-[11px] text-slate-400 mt-0.5">RPG家計簿＆資産形成アプリ</p>
+          <label class="block text-xs text-amber-300 mb-1" id="tutLblExp"></label>
+          <input id="tutExpense" type="number" required min="10000" step="10000" value="200000" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-sm font-bold text-white focus:border-amber-400 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-amber-300 mb-1" id="tutLblAsset"></label>
+          <input id="tutAsset" type="number" required min="0" step="10000" value="1000000" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-sm font-bold text-white focus:border-amber-400 focus:outline-none" />
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2 pt-2">
+          <button type="submit" id="tutBtnStart" class="flex-1 rpg-btn py-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs sm:text-sm"></button>
+          <button type="button" onclick="loadDemo10M(true)" id="tutBtnDemo" class="rpg-btn py-2.5 px-3 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-[#0b1120]/95 backdrop-blur-md border-b border-amber-500/30">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center border border-amber-200 shadow-md text-lg sm:text-xl">⚔️</div>
+        <div>
+          <h1 class="font-rpg text-lg sm:text-xl font-bold text-amber-300 leading-none">ASSET QUEST</h1>
+          <p class="text-[10px] text-slate-400 mt-0.5 hidden sm:block" id="hdrSubtitle"></p>
         </div>
       </div>
 
-      <!-- デスクトップ用ナビゲーション -->
-      <nav class="hidden md:flex items-center gap-2">
-        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn rpg-btn px-3.5 py-2 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300">🏰 ステータス</button>
-        <button data-tab="budget" onclick="switchTab('budget')" class="nav-btn rpg-btn px-3.5 py-2 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300">📝 家計簿</button>
-        <button data-tab="assets" onclick="switchTab('assets')" class="nav-btn rpg-btn px-3.5 py-2 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300">💎 資産・NISA</button>
-        <button data-tab="quests" onclick="switchTab('quests')" class="nav-btn rpg-btn px-3.5 py-2 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300">🏆 クエスト＆設定</button>
+      <!-- Desktop Navigation -->
+      <nav class="hidden lg:flex items-center gap-1.5" id="desktopNav">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
+        <button data-tab="budget" onclick="switchTab('budget')" class="nav-btn rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
+        <button data-tab="assets" onclick="switchTab('assets')" class="nav-btn rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
+        <button data-tab="adventure" onclick="switchTab('adventure')" class="nav-btn rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
+        <button data-tab="quests" onclick="switchTab('quests')" class="nav-btn rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-bold text-slate-300 hover:text-amber-300"></button>
       </nav>
 
-      <!-- ミニLv表示 -->
-      <div class="flex items-center gap-2 bg-slate-900/90 border border-amber-500/40 rounded-lg px-2.5 py-1.5">
-        <span id="headerLv" class="font-rpg text-xs font-bold text-amber-300">Lv.1</span>
-        <div class="w-14 h-2 bg-slate-800 rounded-full overflow-hidden">
-          <div id="headerExpBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width: 30%"></div>
+      <!-- Header Utility Controls -->
+      <div class="flex items-center gap-1.5">
+        <!-- Language Toggle -->
+        <div class="inline-flex rounded-lg bg-slate-900 border border-slate-700 p-0.5 text-[11px] font-bold">
+          <button onclick="setLang('ja')" id="langBtn-ja" class="px-1.5 py-1 rounded transition">🇯🇵</button>
+          <button onclick="setLang('th')" id="langBtn-th" class="px-1.5 py-1 rounded transition">🇹🇭</button>
+          <button onclick="setLang('en')" id="langBtn-en" class="px-1.5 py-1 rounded transition">🇺🇸</button>
         </div>
+        <button onclick="togglePrivacy()" id="btnPrivacy" class="rpg-btn px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs" title="Privacy Mode">👁️</button>
+        <button onclick="toggleSound()" id="btnSound" class="rpg-btn px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs" title="Sound">🔊</button>
+        <button onclick="loadDemo10M(false)" id="btnDemo10M" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-[11px] font-bold text-amber-200 hidden sm:inline-flex items-center gap-1"></button>
       </div>
     </div>
   </header>
 
-  <!-- メインコンテナ -->
-  <main class="max-w-6xl mx-auto px-4 pt-5">
-
-    <!-- =================================================================== -->
-    <!-- TAB 1: 🏰 ステータス (Dashboard) -->
-    <!-- =================================================================== -->
-    <section id="tab-dashboard" class="tab-panel space-y-5">
-      <!-- 勇者ステータスカード -->
-      <div class="rpg-card-gold p-4 sm:p-5">
-        <div class="flex flex-col md:flex-row items-center gap-5">
-          <!-- 勇者アバター -->
-          <div class="flex flex-col items-center shrink-0">
-            <div id="heroSvgBox" class="w-28 h-28 sm:w-32 sm:h-32 animate-float"></div>
-            <span id="heroJobBadge" class="font-rpg text-xs px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-200 mt-1">
-              見習い冒険者
-            </span>
-          </div>
-
-          <!-- 勇者情報 & EXP -->
-          <div class="flex-1 w-full space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span id="heroLvText" class="font-rpg text-xl sm:text-2xl font-bold text-amber-300">Lv.1</span>
-                <input id="heroNameInput" type="text" value="冒険者" onchange="updateHeroName(this.value)"
-                  class="bg-transparent border-b border-dashed border-slate-500 focus:border-amber-400 focus:outline-none text-lg sm:text-xl font-bold text-white w-40 sm:w-52 px-1"
-                  title="クリックして名前を変更" />
-              </div>
-              <button onclick="snapshotAssetHistory()" class="rpg-btn px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5">
-                📸 今月の資産を記録
-              </button>
-            </div>
-
-            <!-- EXPバー -->
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="font-rpg text-amber-300">EXP（家計簿・資産記録でUP!）</span>
-                <span id="heroExpText" class="font-rpg text-slate-300">0 / 100 EXP</span>
-              </div>
-              <div class="w-full h-3 bg-slate-900 rounded-full border border-amber-500/40 overflow-hidden p-0.5">
-                <div id="heroExpBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
-              </div>
-            </div>
-
-            <!-- 生活費モンスター HPバー -->
-            <div class="rpg-sub p-3">
-              <div class="flex items-center justify-between text-xs mb-1.5">
-                <div class="flex items-center gap-1.5">
-                  <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-rpg text-[10px]">BOSS</span>
-                  <span id="bossTitle" class="font-bold text-rose-300">今月の生活費モンスター</span>
-                </div>
-                <span id="bossHpText" class="font-rpg text-rose-200">残り HP 200,000円</span>
-              </div>
-              <div class="w-full h-3.5 bg-slate-950 rounded-full border border-rose-500/50 overflow-hidden p-0.5">
-                <div id="bossHpBar" class="h-full rounded-full bg-gradient-to-r from-rose-600 via-red-500 to-orange-400 transition-all duration-500" style="width: 85%"></div>
-              </div>
-              <p id="bossSubText" class="text-[11px] text-slate-400 mt-1.5">
-                予想月間配当で生活費の <span class="text-emerald-300 font-bold">0%</span> を自動で削っています！
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 4つの主要KPIカード -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="rpg-card p-4">
-          <div class="text-xs text-slate-400 flex items-center justify-between">
-            <span>総資産</span><span>💎</span>
-          </div>
-          <div id="kpiTotalAsset" class="font-rpg text-xl sm:text-2xl font-bold text-amber-300 mt-1">¥0</div>
-          <div id="kpiAssetSub" class="text-[11px] text-slate-400 mt-1">登録資産: 0件</div>
-        </div>
-
-        <div class="rpg-card p-4">
-          <div class="text-xs text-slate-400 flex items-center justify-between">
-            <span>今月の収支 / 貯蓄率</span><span>💰</span>
-          </div>
-          <div id="kpiMonthCashflow" class="font-rpg text-xl sm:text-2xl font-bold text-emerald-400 mt-1">+¥0</div>
-          <div id="kpiSavingsRate" class="text-[11px] text-sky-300 mt-1">貯蓄・投資率: 0%</div>
-        </div>
-
-        <div class="rpg-card p-4">
-          <div class="text-xs text-slate-400 flex items-center justify-between">
-            <span>予想年間配当</span><span>🌱</span>
-          </div>
-          <div id="kpiAnnualDiv" class="font-rpg text-xl sm:text-2xl font-bold text-emerald-300 mt-1">¥0</div>
-          <div id="kpiMonthlyDiv" class="text-[11px] text-slate-400 mt-1">月平均: ¥0</div>
-        </div>
-
-        <div class="rpg-card p-4">
-          <div class="text-xs text-slate-400 flex items-center justify-between">
-            <span>生活費カバー率</span><span>🛡️</span>
-          </div>
-          <div id="kpiCoverRate" class="font-rpg text-xl sm:text-2xl font-bold text-sky-300 mt-1">0.0%</div>
-          <div id="kpiCoverSub" class="text-[11px] text-slate-400 mt-1">今月の生活費基準</div>
-        </div>
-      </div>
-
-      <!-- グラフ2枚 -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="rpg-card p-4">
-          <h3 class="font-rpg text-sm sm:text-base text-amber-300 mb-3">🍩 資産配分（ポートフォリオ）</h3>
-          <div class="relative h-60 w-full">
-            <canvas id="allocationChart"></canvas>
-          </div>
-        </div>
-        <div class="rpg-card p-4">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="font-rpg text-sm sm:text-base text-amber-300">📈 総資産の推移（万円）</h3>
-            <span class="text-[11px] text-slate-400">スナップショット履歴</span>
-          </div>
-          <div class="relative h-60 w-full">
-            <canvas id="historyChart"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- 目標クエスト（カスタマイズ可能） -->
-      <div class="rpg-card p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h3 class="font-rpg text-base sm:text-lg text-amber-300">🎯 目標クエスト（マイルストーン）</h3>
-          <button onclick="toggleGoalForm()" class="rpg-btn px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">
-            ＋ 目標を追加
-          </button>
-        </div>
-
-        <!-- 目標追加フォーム -->
-        <form id="goalForm" onsubmit="addGoal(event)" class="hidden rpg-sub p-3.5 mb-4 grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-          <input id="goalTitle" type="text" required placeholder="目標名 (例: 資産1,000万円突破)"
-            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
-          <input id="goalTarget" type="number" required min="10000" step="10000" placeholder="目標額 (円)"
-            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
-          <select id="goalLink" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none">
-            <option value="total">総資産に自動連動</option>
-            <option value="cash">現金・預金に自動連動</option>
-            <option value="nisa">NISA資産に自動連動</option>
-          </select>
-          <button type="submit" class="rpg-btn rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2">
-            クエスト登録
-          </button>
-        </form>
-
-        <div id="goalsList" class="space-y-3"></div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- TAB 2: 📝 家計簿 (Budget & Transactions) -->
-    <!-- =================================================================== -->
-    <section id="tab-budget" class="tab-panel hidden space-y-5">
-      <!-- 月セレクター & 月間サマリー -->
-      <div class="rpg-card p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 class="font-rpg text-lg text-amber-300">📝 家計簿・収支ログ</h2>
-          <div class="flex items-center gap-2">
-            <button onclick="shiftMonth(-1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">◀</button>
-            <input id="budgetMonth" type="month" onchange="renderBudget()"
-              class="rounded-lg bg-slate-900 border border-amber-500/50 px-3 py-1.5 text-sm font-bold text-amber-200 focus:outline-none" />
-            <button onclick="shiftMonth(1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">▶</button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-          <div class="rpg-sub p-3 text-center">
-            <div class="text-[11px] text-slate-400">収入</div>
-            <div id="sumIncome" class="font-rpg text-base sm:text-lg text-emerald-400 font-bold mt-0.5">¥0</div>
-          </div>
-          <div class="rpg-sub p-3 text-center">
-            <div class="text-[11px] text-slate-400">支出 (固定+変動)</div>
-            <div id="sumExpense" class="font-rpg text-base sm:text-lg text-rose-400 font-bold mt-0.5">¥0</div>
-          </div>
-          <div class="rpg-sub p-3 text-center">
-            <div class="text-[11px] text-slate-400">投資・貯蓄</div>
-            <div id="sumInvest" class="font-rpg text-base sm:text-lg text-sky-400 font-bold mt-0.5">¥0</div>
-          </div>
-          <div class="rpg-sub p-3 text-center">
-            <div class="text-[11px] text-slate-400">余剰キャッシュ</div>
-            <div id="sumFree" class="font-rpg text-base sm:text-lg text-amber-300 font-bold mt-0.5">¥0</div>
-          </div>
-          <div class="rpg-sub p-3 text-center col-span-2 sm:col-span-1">
-            <div class="text-[11px] text-slate-400">貯蓄・投資率</div>
-            <div id="sumRate" class="font-rpg text-base sm:text-lg text-emerald-300 font-bold mt-0.5">0%</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- クイック入力フォーム -->
-      <div class="rpg-card p-4 sm:p-5">
-        <h3 class="font-rpg text-sm sm:text-base text-amber-300 mb-3">⚡ クイック記録（+15 EXP!）</h3>
-        <form onsubmit="addTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
-          <input id="txDate" type="date" required
-            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
-          <select id="txType" onchange="updateCategoryOptions()"
-            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white focus:border-amber-400 focus:outline-none">
-            <option value="variable">🔴 変動費</option>
-            <option value="fixed">🟠 固定費</option>
-            <option value="income">🟢 収入</option>
-            <option value="invest">🔵 投資・貯蓄</option>
-          </select>
-          <select id="txCategory"
-            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none">
-          </select>
-          <input id="txAmount" type="number" required min="1" step="1" placeholder="金額 (円)"
-            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white focus:border-amber-400 focus:outline-none" />
-          <input id="txMemo" type="text" placeholder="メモ (任意)"
-            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
-          <button type="submit" class="rpg-btn rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs py-2">
-            ＋ 記録する
-          </button>
-        </form>
-      </div>
-
-      <!-- 支出内訳チャート & 明細リスト -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-5 rpg-card p-4">
-          <h3 class="font-rpg text-sm text-amber-300 mb-3">📊 今月の支出内訳</h3>
-          <div class="relative h-60 w-full">
-            <canvas id="expenseChart"></canvas>
-          </div>
-        </div>
-
-        <div class="lg:col-span-7 rpg-card p-4 flex flex-col">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h3 class="font-rpg text-sm text-amber-300">📜 取引履歴</h3>
-            <select id="txFilter" onchange="renderBudget()"
-              class="rounded-lg bg-slate-900 border border-slate-600 px-2.5 py-1 text-xs text-slate-200 focus:outline-none">
-              <option value="all">すべて表示</option>
-              <option value="income">収入のみ</option>
-              <option value="fixed">固定費のみ</option>
-              <option value="variable">変動費のみ</option>
-              <option value="invest">投資・貯蓄のみ</option>
-            </select>
-          </div>
-          <div id="txList" class="custom-scroll space-y-2 max-h-72 overflow-y-auto pr-1"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- TAB 3: 💎 資産・NISA (Assets & NISA Tracker) -->
-    <!-- =================================================================== -->
-    <section id="tab-assets" class="tab-panel hidden space-y-5">
-      <!-- 新NISAトラッカー -->
-      <div class="rpg-card-gold p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 class="font-rpg text-lg text-amber-300">💎 新NISA 非課税枠トラッカー</h2>
-            <p class="text-xs text-slate-400">今年使った枠と生涯枠の進捗を管理します</p>
-          </div>
-          <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-700">
-            <button id="nisaSingleBtn" onclick="setNisaMode('single')" class="px-3 py-1.5 rounded-md text-xs font-bold transition">1人 (1,800万)</button>
-            <button id="nisaCoupleBtn" onclick="setNisaMode('couple')" class="px-3 py-1.5 rounded-md text-xs font-bold transition">夫婦2人 (3,600万)</button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <!-- 今年の成長投資枠 -->
-          <div class="rpg-sub p-3.5 space-y-2">
-            <div class="flex justify-between text-xs">
-              <span class="font-bold text-amber-300">今年の成長投資枠</span>
-              <span id="nisaGrowthPct" class="font-rpg text-amber-200">0%</span>
-            </div>
-            <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden">
-              <div id="nisaGrowthBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-300" style="width: 0%"></div>
-            </div>
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <span class="text-slate-400">利用済(万円):</span>
-              <div class="flex items-center gap-1">
-                <input id="inNisaGrowth" type="number" min="0" step="10" onchange="updateNisaAnnual()"
-                  class="w-20 rounded bg-slate-900 border border-slate-600 px-2 py-1 text-right font-bold text-white text-xs" />
-                <span id="nisaGrowthMax" class="text-slate-400">/ 480万</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 今年のつみたて投資枠 -->
-          <div class="rpg-sub p-3.5 space-y-2">
-            <div class="flex justify-between text-xs">
-              <span class="font-bold text-sky-300">今年のつみたて枠</span>
-              <span id="nisaTsumiPct" class="font-rpg text-sky-200">0%</span>
-            </div>
-            <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden">
-              <div id="nisaTsumiBar" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-300" style="width: 0%"></div>
-            </div>
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <span class="text-slate-400">利用済(万円):</span>
-              <div class="flex items-center gap-1">
-                <input id="inNisaTsumi" type="number" min="0" step="5" onchange="updateNisaAnnual()"
-                  class="w-20 rounded bg-slate-900 border border-slate-600 px-2 py-1 text-right font-bold text-white text-xs" />
-                <span id="nisaTsumiMax" class="text-slate-400">/ 240万</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 生涯非課税枠（NISA資産から自動集計） -->
-          <div class="rpg-sub p-3.5 space-y-2">
-            <div class="flex justify-between text-xs">
-              <span class="font-bold text-emerald-300">生涯非課税枠 (自動集計)</span>
-              <span id="nisaLifePct" class="font-rpg text-emerald-200">0%</span>
-            </div>
-            <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden">
-              <div id="nisaLifeBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-300" style="width: 0%"></div>
-            </div>
-            <div class="flex justify-between text-xs text-slate-300 pt-1">
-              <span id="nisaLifeUsed" class="font-bold">0万円</span>
-              <span id="nisaLifeMax" class="text-slate-400">/ 3,600万円</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 資産追加フォーム -->
-      <div class="rpg-card p-4 sm:p-5">
-        <h3 class="font-rpg text-sm sm:text-base text-amber-300 mb-3">➕ 資産・口座を追加（+25 EXP!）</h3>
-        <form onsubmit="addAsset(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
-          <input id="asName" type="text" required placeholder="資産名 (例: 高配当ETF)"
-            class="lg:col-span-2 rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
-          <select id="asCat" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:outline-none">
-            <option value="高配当株・ETF">高配当株・ETF</option>
-            <option value="インデックス投信">インデックス投信</option>
-            <option value="現金・預金">現金・預金</option>
-            <option value="個別株・その他">個別株・その他</option>
-          </select>
-          <input id="asBalance" type="number" required min="0" step="1000" placeholder="現在残高 (円)"
-            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white focus:outline-none" />
-          <input id="asTarget" type="number" min="0" step="10000" placeholder="目標額 (円)"
-            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:outline-none" />
-          <input id="asYield" type="number" min="0" max="20" step="0.1" value="0" placeholder="利回り(%)"
-            class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:outline-none" />
-          <select id="asNisa" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white focus:outline-none">
-            <option value="成長枠">NISA成長枠</option>
-            <option value="つみたて枠">NISAつみたて枠</option>
-            <option value="特定・現金">特定・現金</option>
-          </select>
-          <button type="submit" class="lg:col-span-7 rpg-btn rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5">
-            💎 ポートフォリオに追加する
-          </button>
-        </form>
-      </div>
-
-      <!-- 保有資産一覧 -->
-      <div class="rpg-card p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 class="font-rpg text-base text-amber-300">🏦 資産ポートフォリオ一覧</h3>
-          <span class="text-xs text-slate-400">残高は直接書き換えてEnterで即更新できます</span>
-        </div>
-        <div id="assetList" class="space-y-3"></div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- TAB 4: 🏆 クエスト＆設定 (Quests, Trophies & Data Management) -->
-    <!-- =================================================================== -->
-    <section id="tab-quests" class="tab-panel hidden space-y-5">
-      <!-- 今月のデイリー/マンスリーミッション -->
-      <div class="rpg-card p-4 sm:p-5">
-        <h2 class="font-rpg text-lg text-amber-300 mb-3">⚔ 今月のギルドミッション（自動判定）</h2>
-        <div id="monthlyMissions" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-      </div>
-
-      <!-- 生涯実績トロフィー -->
-      <div class="rpg-card p-4 sm:p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="font-rpg text-lg text-amber-300">🏆 生涯実績トロフィー</h2>
-          <span id="trophySummaryBadge" class="font-rpg text-xs px-2.5 py-1 rounded bg-amber-500/20 border border-amber-400 text-amber-200">0 / 10</span>
-        </div>
-        <div id="trophyGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-      </div>
-
-      <!-- データ管理＆プリセット -->
-      <div class="rpg-card p-4 sm:p-5">
-        <h2 class="font-rpg text-lg text-amber-300 mb-2">⚙️ 冒険の書（データ管理・プリセット）</h2>
-        <p class="text-xs text-slate-400 mb-4">すべてのデータはお使いのブラウザ（localStorage）に自動保存されます。</p>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="rpg-sub p-4 space-y-2.5">
-            <div class="text-xs font-bold text-amber-300">📖 テンプレートを読み込む</div>
-            <button onclick="confirmLoadPreset('couple')" class="rpg-btn w-full text-left px-3.5 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-xs font-bold text-amber-200">
-              👫 サンプル：共働き夫婦（資産形成中）
-            </button>
-            <button onclick="confirmLoadPreset('single')" class="rpg-btn w-full text-left px-3.5 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-sky-500/40 text-xs font-bold text-sky-200">
-              🌱 サンプル：20代独身スタート
-            </button>
-            <button onclick="confirmLoadPreset('empty')" class="rpg-btn w-full text-left px-3.5 py-2.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/50 text-xs font-bold text-rose-200">
-              🧹 ゼロから始める（データ初期化）
-            </button>
-          </div>
-
-          <div class="rpg-sub p-4 space-y-2.5">
-            <div class="text-xs font-bold text-sky-300">💾 バックアップ（JSONエクスポート / インポート）</div>
-            <button onclick="exportJSON()" class="rpg-btn w-full px-3.5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">
-              ⬇ JSONファイルでバックアップ保存
-            </button>
-            <label class="rpg-btn block w-full text-center px-3.5 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white cursor-pointer">
-              ⬆ JSONファイルから復元する
-              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
-            </label>
-          </div>
-        </div>
-      </div>
-    </section>
+  <!-- Main Container -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-4">
+    <!-- TAB 1: STATUS -->
+    <section id="tab-dashboard" class="tab-panel space-y-4"></section>
+    <!-- TAB 2: BUDGET -->
+    <section id="tab-budget" class="tab-panel hidden space-y-4"></section>
+    <!-- TAB 3: ASSETS & NISA -->
+    <section id="tab-assets" class="tab-panel hidden space-y-4"></section>
+    <!-- TAB 4: ADVENTURE (ROGUELIKE) -->
+    <section id="tab-adventure" class="tab-panel hidden space-y-4"></section>
+    <!-- TAB 5: QUESTS & SETTINGS -->
+    <section id="tab-quests" class="tab-panel hidden space-y-4"></section>
   </main>
 
-  <!-- モバイル用ボトムナビゲーション -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0b1120]/95 backdrop-blur-md border-t border-amber-500/40 grid grid-cols-4 px-1 py-1.5">
-    <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn flex flex-col items-center py-1.5 rounded-lg border border-transparent text-[10px] font-bold text-slate-300">
-      <span class="text-base">🏰</span><span>ステータス</span>
-    </button>
-    <button data-tab="budget" onclick="switchTab('budget')" class="nav-btn flex flex-col items-center py-1.5 rounded-lg border border-transparent text-[10px] font-bold text-slate-300">
-      <span class="text-base">📝</span><span>家計簿</span>
-    </button>
-    <button data-tab="assets" onclick="switchTab('assets')" class="nav-btn flex flex-col items-center py-1.5 rounded-lg border border-transparent text-[10px] font-bold text-slate-300">
-      <span class="text-base">💎</span><span>資産・NISA</span>
-    </button>
-    <button data-tab="quests" onclick="switchTab('quests')" class="nav-btn flex flex-col items-center py-1.5 rounded-lg border border-transparent text-[10px] font-bold text-slate-300">
-      <span class="text-base">🏆</span><span>クエスト</span>
-    </button>
+  <!-- Mobile Bottom Tab Bar -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0b1120]/95 backdrop-blur-md border-t border-amber-500/40 grid grid-cols-5 px-1 py-1.5" id="mobileNav">
+    <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn flex flex-col items-center py-1 rounded-lg border border-transparent text-[10px] font-bold text-slate-300"></button>
+    <button data-tab="budget" onclick="switchTab('budget')" class="nav-btn flex flex-col items-center py-1 rounded-lg border border-transparent text-[10px] font-bold text-slate-300"></button>
+    <button data-tab="assets" onclick="switchTab('assets')" class="nav-btn flex flex-col items-center py-1 rounded-lg border border-transparent text-[10px] font-bold text-slate-300"></button>
+    <button data-tab="adventure" onclick="switchTab('adventure')" class="nav-btn flex flex-col items-center py-1 rounded-lg border border-transparent text-[10px] font-bold text-slate-300"></button>
+    <button data-tab="quests" onclick="switchTab('quests')" class="nav-btn flex flex-col items-center py-1 rounded-lg border border-transparent text-[10px] font-bold text-slate-300"></button>
   </nav>
 
   <script>
     // =========================================================================
-    // 1. 定数・カテゴリ定義・トロフィー定義
+    // 1. I18N DICTIONARY (日本語 / ไทย / English)
     // =========================================================================
-    const STORAGE_KEY = 'asset_quest_v1';
-
-    const CATEGORIES = {
-      income: ['給与', 'ボーナス', '配当金', '副業', 'その他収入'],
-      fixed: ['家賃・住宅', '光熱費', '通信費', '保険・サブスク', '車・交通'],
-      variable: ['食費', '日用品', '趣味・娯楽', '子ども・教育', '交際費', '医療・その他'],
-      invest: ['新NISA成長枠', '新NISAつみたて枠', '特定口座・株', '貯金・防衛資金']
+    const I18N = {
+      ja: {
+        subtitle: 'RPG家計簿＆資産形成＆ローグライク冒険',
+        demo10m: '⚡ 1,000万体験',
+        nav: { dashboard: 'ステータス', budget: '家計簿', assets: '資産・NISA', adventure: '冒険', quests: 'クエスト' },
+        tut: {
+          title: '⚔️ 冒険の始まり（初期設定）',
+          desc: 'あなたの資産額に応じて勇者がレベルアップし、強力な呪文やパッシブが解放されます！まずは3項目だけ設定しましょう。',
+          name: '勇者の名前', exp: '毎月の生活費目安（円）', asset: '現在の総資産（円）',
+          start: '🔥 この設定で冒険スタート！', demo: '⚡ 1,000万円サンプルで体験'
+        },
+        jobs: ['見習い冒険者', '貯蓄の剣士', '堅実ナイト', '配当魔導士', '資産の賢者', '伝説のFIRE勇者'],
+        equips: ['木の棒', '鉄の剣', '銀の盾＆剣', '配当の聖杖', '黄金の鎧', '伝説の王冠＆聖剣'],
+        dash: {
+          nextLv: '次のレベルまで', snapshot: '📸 今月の資産を記録',
+          bossTitle: '今月の生活費モンスター', bossDefeated: '生活費ドラゴン【完全撃破！】',
+          bossHp: '残り HP', bossSub: '予想月間配当（{div}）で生活費の {pct}% を自動で削っています！',
+          bossClear: '🎉 配当だけで生活費を100%カバー！自由の勇者です！',
+          kpiAsset: '総資産', kpiAssetSub: '登録資産: {n}件',
+          kpiMonth: '今月の収支 / 貯蓄率', kpiSaveRate: '貯蓄・投資率: {pct}%',
+          kpiDiv: '予想年間配当', kpiDivMonth: '月平均: {div}',
+          kpiCover: '生活費カバー率', kpiCoverSub: '生活費基準: {exp}',
+          chartAlloc: '🍩 資産配分（ポートフォリオ）', chartHist: '📈 総資産の推移（万円）',
+          goalsTitle: '🎯 目標クエスト（マイルストーン）', addGoal: '＋ 目標を追加',
+          goalNamePh: '目標名 (例: 資産1,000万円突破)', goalTargetPh: '目標額 (円)',
+          goalLinks: { total: '総資産に自動連動', cash: '現金・預金に連動', nisa: 'NISA資産に連動' },
+          goalSubmit: 'クエスト登録', goalNow: '現在', goalTarget: '目標', noGoals: '目標クエストはまだありません。'
+        },
+        budget: {
+          title: '📝 家計簿・収支ログ', income: '収入', expense: '支出', invest: '投資・貯蓄', free: '余剰金', rate: '貯蓄・投資率',
+          quickTitle: '⚡ クイック記録（投資・貯蓄 ¥1,000 ＝ 冒険ゴールド 10G！）',
+          types: { variable: '🔴 変動費', fixed: '🟠 固定費', income: '🟢 収入', invest: '🔵 投資・貯蓄' },
+          amountPh: '金額 (円)', memoPh: 'メモ (任意)', submit: '＋ 記録する',
+          tplTitle: '📋 固定費・毎月積立テンプレート', tplApply: '⚡ 今月に一括反映', tplAdd: '＋ テンプレ追加',
+          chartExp: '📊 今月の支出内訳', txList: '📜 取引履歴', filterAll: 'すべて表示', noTx: 'この月の記録はまだありません。',
+          goldEarned: '投資・貯蓄ボーナス！ +{g}G 獲得！'
+        },
+        assets: {
+          nisaTitle: '💎 新NISA 非課税枠トラッカー', nisaSub: '今年使った枠と生涯枠の進捗を管理',
+          single: '1人 (1,800万)', couple: '夫婦2人 (3,600万)',
+          growth: '今年の成長投資枠', tsumi: '今年のつみたて枠', life: '生涯非課税枠 (自動集計)', usedMan: '利用済(万円):',
+          presetTitle: '🔍 人気ETF・個別株プリセット（ワンクリック自動入力）',
+          addTitle: '➕ 資産・口座を追加', namePh: '資産名 (例: 2564 GX高配当)', balPh: '現在残高 (円)',
+          tgtPh: '目標額 (円)', yldPh: '利回り(%)', divMonthPh: '配当月 (例: 3,6,9,12)', addBtn: '💎 ポートフォリオに追加',
+          listTitle: '🏦 資産ポートフォリオ一覧', listHint: '残高は直接書き換えて即更新',
+          calTitle: '📅 月別 予想配当カレンダー（円）', estDiv: '予想年間配当', yld: '利回り', noAssets: '資産がまだ登録されていません。'
+        },
+        adv: {
+          gold: '冒険ゴールド', maxFloor: '最高到達', heroAura: '勇者オーラ',
+          subDungeon: '🗺️ ダンジョン', subEggs: '🥚 タマゴ屋＆仲間', subSkills: '✨ 勇者スキル',
+          startRun: '⚔️ ダンジョンに潜る（1Fから）', needParty: '※仲間がいなくても勇者1人で挑戦できます！',
+          floor: '階層', turn: 'ターン', partyHp: 'パーティHP', heroMp: '勇者MP', shield: 'シールド',
+          chooseRoute: '▶ 次のルートを選択してください',
+          routes: { battle: '⚔️ 通常戦', elite: '💀 エリート戦', boss: '🐉 フロアボス', rest: '🏕️ 休憩キャンプ', event: '❓ 金融イベント' },
+          actAttack: '⚔️ 攻撃 (+2MP)', actSpell: '✨ 呪文', actGuard: '🛡️ 防御＆チャージ (+4MP)',
+          chooseRelic: '🎁 勝利報酬！レリックを1つ選択', continueRun: '次へ進む', retreat: '撤退する',
+          gameover: '💀 パーティは力尽きた… 投資・貯蓄で資産と仲間を強化しよう！',
+          eggShop: '🥚 タマゴ屋（家計簿の投資・貯蓄でGを稼ごう！）',
+          myParty: '🐾 編成中パーティ（最大3体＋勇者）', myBox: '📦 仲間モンスター一覧（タップで編成）',
+          hatchBtn: '孵化させる', notEnoughG: 'ゴールドが足りません！家計簿で投資・貯蓄を記録しよう',
+          spellsTitle: '✨ 勇者の呪文（総資産で解放）', passivesTitle: '🛡️ 勇者のパッシブ（総資産で自動発動）',
+          unlocked: '解放済', lockedReq: '必要総資産', mpCost: '消費MP',
+          inParty: '編成中', addParty: '編成する', removeParty: '外す', lb: '限界突破'
+        },
+        quests: {
+          missions: '⚔ 今月のギルドミッション（自動判定）', trophies: '🏆 生涯実績トロフィー',
+          cardTitle: '🖼️ RPGステータスカード画像（シェア用）', cardBtn: '📸 ステータスカードをPNG保存',
+          dataTitle: '⚙️ 冒険の書（データ管理・プリセット）',
+          pCouple: '👫 サンプル：共働き夫婦（資産形成中）', pSingle: '🌱 サンプル：20代独身スタート', pEmpty: '🧹 ゼロから始める（初期化）',
+          exportBtn: '⬇ JSONバックアップ保存', importBtn: '⬆ JSONから復元'
+        },
+        common: { cancel: 'キャンセル', ok: '実行する', clear: 'CLEAR', active: '挑戦中', saved: '保存しました！', deleted: '削除しました', confirmTitle: '確認', man: '万円', months: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'] }
+      },
+      th: {
+        subtitle: 'แอปบัญชีรายรับ-รายจ่าย สะสมทรัพย์ & ผจญภัย RPG',
+        demo10m: '⚡ ทดลอง 10ล้านเยน',
+        nav: { dashboard: 'สถานะ', budget: 'รายรับ-จ่าย', assets: 'สินทรัพย์', adventure: 'ผจญภัย', quests: 'เควสต์' },
+        tut: {
+          title: '⚔️ เริ่มต้นการผจญภัย',
+          desc: 'เลเวลผู้กล้า เวทมนตร์ และสกิลติดตัวจะปลดล็อกตามสินทรัพย์รวมของคุณ! มาตั้งค่า 3 อย่างเพื่อเริ่มต้นกันเลย',
+          name: 'ชื่อผู้กล้า', exp: 'ค่าใช้จ่ายรายเดือนโดยประมาณ (เยน)', asset: 'สินทรัพย์รวมปัจจุบัน (เยน)',
+          start: '🔥 เริ่มการผจญภัยเลย!', demo: '⚡ ทดลองใช้ข้อมูล 10 ล้านเยน'
+        },
+        jobs: ['นักผจญภัยฝึกหัด', 'นักดาบแห่งการออม', 'อัศวินการเงิน', 'จอมเวทเงินปันผล', 'ปราชญ์แห่งความมั่งคั่ง', 'ผู้กล้า FIRE ในตำนาน'],
+        equips: ['ไม้เท้าไม้', 'ดาบเหล็ก', 'โล่และดาบเงิน', 'คทาปันผลศักดิ์สิทธิ์', 'เกราะทองคำ', 'มงกุฎและดาบในตำนาน'],
+        dash: {
+          nextLv: 'อีกเท่าไหร่ถึงเลเวลถัดไป', snapshot: '📸 บันทึกสินทรัพย์เดือนนี้',
+          bossTitle: 'มอนสเตอร์ค่าใช้จ่ายรายเดือน', bossDefeated: 'มังกรค่าใช้จ่าย [พิชิตแล้ว!]',
+          bossHp: 'HP คงเหลือ', bossSub: 'เงินปันผลเฉลี่ย ({div}/เดือน) ช่วยลดค่าใช้จ่ายได้ {pct}% อัตโนมัติ!',
+          bossClear: '🎉 เงินปันผลครอบคลุมค่าใช้จ่าย 100% แล้ว! อิสรภาพทางการเงิน!',
+          kpiAsset: 'สินทรัพย์รวม', kpiAssetSub: 'จำนวนสินทรัพย์: {n} รายการ',
+          kpiMonth: 'กระแสเงินสด / อัตราออม', kpiSaveRate: 'อัตราออม・ลงทุน: {pct}%',
+          kpiDiv: 'เงินปันผลคาดการณ์/ปี', kpiDivMonth: 'เฉลี่ย/เดือน: {div}',
+          kpiCover: 'ปันผลคลุมค่าใช้จ่าย', kpiCoverSub: 'ฐานค่าใช้จ่าย: {exp}',
+          chartAlloc: '🍩 สัดส่วนพอร์ตการลงทุน', chartHist: '📈 กราฟสินทรัพย์รวม (หมื่นเยน)',
+          goalsTitle: '🎯 เควสต์เป้าหมายการเงิน', addGoal: '＋ เพิ่มเป้าหมาย',
+          goalNamePh: 'ชื่อเป้าหมาย (เช่น สินทรัพย์ 10 ล้าน)', goalTargetPh: 'เป้าหมาย (เยน)',
+          goalLinks: { total: 'เชื่อมกับสินทรัพย์รวม', cash: 'เชื่อมกับเงินสด/เงินฝาก', nisa: 'เชื่อมกับกองทุน NISA' },
+          goalSubmit: 'บันทึกเป้าหมาย', goalNow: 'ปัจจุบัน', goalTarget: 'เป้าหมาย', noGoals: 'ยังไม่มีเควสต์เป้าหมาย'
+        },
+        budget: {
+          title: '📝 บัญชีรายรับ-รายจ่าย', income: 'รายรับ', expense: 'รายจ่าย', invest: 'ลงทุน・ออมเงิน', free: 'เงินคงเหลือ', rate: 'อัตราออม・ลงทุน',
+          quickTitle: '⚡ บันทึกด่วน (ลงทุน・ออมเงิน ¥1,000 = 10G โหมดผจญภัย!)',
+          types: { variable: '🔴 รายจ่ายผันแปร', fixed: '🟠 รายจ่ายคงที่', income: '🟢 รายรับ', invest: '🔵 ลงทุน・ออมเงิน' },
+          amountPh: 'จำนวนเงิน (เยน)', memoPh: 'บันทึกช่วยจำ', submit: '＋ บันทึก',
+          tplTitle: '📋 เทมเพลตรายจ่ายคงที่・ลงทุนประจำ', tplApply: '⚡ ใส่เข้าเดือนนี้ทั้งหมด', tplAdd: '＋ เพิ่มเทมเพลต',
+          chartExp: '📊 สัดส่วนรายจ่ายเดือนนี้', txList: '📜 ประวัติรายการ', filterAll: 'แสดงทั้งหมด', noTx: 'ยังไม่มีรายการในเดือนนี้',
+          goldEarned: 'โบนัสออม・ลงทุน! ได้รับ +{g}G!'
+        },
+        assets: {
+          nisaTitle: '💎 ตัวติดตามโควตา NISA ปลอดภาษี', nisaSub: 'จัดการโควตาปีนี้และโควตาตลอดชีพ',
+          single: '1 คน (18 ล้าน)', couple: 'คู่สมรส 2 คน (36 ล้าน)',
+          growth: 'โควตาเติบโต (Growth) ปีนี้', tsumi: 'โควตาสะสม (Tsumitate) ปีนี้', life: 'โควตาตลอดชีพ (คำนวณอัตโนมัติ)', usedMan: 'ใช้ไปแล้ว(หมื่นเยน):',
+          presetTitle: '🔍 เลือก ETF / หุ้นยอดนิยม (กรอกปันผลอัตโนมัติ)',
+          addTitle: '➕ เพิ่มสินทรัพย์・บัญชี', namePh: 'ชื่อสินทรัพย์ (เช่น 2564 ETF)', balPh: 'ยอดคงเหลือ (เยน)',
+          tgtPh: 'เป้าหมาย (เยน)', yldPh: 'ปันผล(%)', divMonthPh: 'เดือนจ่ายปันผล (เช่น 3,6,9,12)', addBtn: '💎 เพิ่มเข้าพอร์ต',
+          listTitle: '🏦 รายการสินทรัพย์ในพอร์ต', listHint: 'แก้ตัวเลขยอดเงินเพื่ออัปเดตทันที',
+          calTitle: '📅 ปฏิทินเงินปันผลรายเดือน (เยน)', estDiv: 'ปันผลคาดการณ์/ปี', yld: 'อัตราปันผล', noAssets: 'ยังไม่มีสินทรัพย์ในพอร์ต'
+        },
+        adv: {
+          gold: 'โกลด์ผจญภัย', maxFloor: 'ชั้นสูงสุด', heroAura: 'ออร่าผู้กล้า',
+          subDungeon: '🗺️ ดันเจี้ยน', subEggs: '🥚 ร้านไข่ & ปาร์ตี้', subSkills: '✨ สกิลผู้กล้า',
+          startRun: '⚔️ ลงดันเจี้ยน (เริ่มชั้น 1F)', needParty: '*ลุยเดี่ยวหรือพาคู่หูสูงสุด 3 ตัวลงไปด้วยได้!',
+          floor: 'ชั้น', turn: 'เทิร์น', partyHp: 'HP ปาร์ตี้', heroMp: 'MP ผู้กล้า', shield: 'เกราะ',
+          chooseRoute: '▶ เลือกเส้นทางถัดไป',
+          routes: { battle: '⚔️ ต่อสู้ทั่วไป', elite: '💀 มอนสเตอร์ระดับสูง', boss: '🐉 บอสประจำชั้น', rest: '🏕️ แคมป์พักผ่อน', event: '❓ อีเวนต์การเงิน' },
+          actAttack: '⚔️ โจมตี (+2MP)', actSpell: '✨ เวทมนตร์', actGuard: '🛡️ ป้องกัน & ชาร์จ (+4MP)',
+          chooseRelic: '🎁 ชนะแล้ว! เลือกเรลิก 1 ชิ้น', continueRun: 'ไปต่อ', retreat: 'ถอนตัว',
+          gameover: '💀 ปาร์ตี้พ่ายแพ้… มาออมเงินและลงทุนเพื่อเพิ่มพลังกันเถอะ!',
+          eggShop: '🥚 ร้านขายไข่ (เก็บโกลด์จากการออม・ลงทุนในบัญชีรายรับ-จ่าย!)',
+          myParty: '🐾 ปาร์ตี้ปัจจุบัน (ผู้กล้า + สูงสุด 3 ตัว)', myBox: '📦 มอนสเตอร์ทั้งหมด (แตะเพื่อจัดทีม)',
+          hatchBtn: 'ฟักไข่', notEnoughG: 'โกลด์ไม่พอ! ไปบันทึกลงทุนหรือออมเงินเพื่อรับโกลด์',
+          spellsTitle: '✨ เวทมนตร์ผู้กล้า (ปลดล็อกตามสินทรัพย์รวม)', passivesTitle: '🛡️ สกิลติดตัว (ทำงานอัตโนมัติ)',
+          unlocked: 'ปลดล็อกแล้ว', lockedReq: 'ต้องการสินทรัพย์', mpCost: 'ใช้ MP',
+          inParty: 'อยู่ในทีม', addParty: 'เข้าทีม', removeParty: 'ออกทีม', lb: 'อัปเกรด'
+        },
+        quests: {
+          missions: '⚔ ภารกิจกิลด์เดือนนี้ (ตรวจอัตโนมัติ)', trophies: '🏆 ถ้วยรางวัลความสำเร็จ',
+          cardTitle: '🖼️ การ์ดสถานะ RPG (สำหรับแชร์)', cardBtn: '📸 บันทึกการ์ดเป็นรูป PNG',
+          dataTitle: '⚙️ บันทึกการผจญภัย (จัดการข้อมูล)',
+          pCouple: '👫 ตัวอย่าง: คู่สมรสทำงานคู่', pSingle: '🌱 ตัวอย่าง: วัยทำงานเริ่มต้น', pEmpty: '🧹 เริ่มใหม่จากศูนย์ (รีเซ็ต)',
+          exportBtn: '⬇ สำรองข้อมูล (JSON)', importBtn: '⬆ กู้คืนข้อมูล (JSON)'
+        },
+        common: { cancel: 'ยกเลิก', ok: 'ตกลง', clear: 'สำเร็จ', active: 'กำลังทำ', saved: 'บันทึกแล้ว!', deleted: 'ลบแล้ว', confirmTitle: 'ยืนยัน', man: 'หมื่นเยน', months: ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'] }
+      },
+      en: {
+        subtitle: 'RPG Budget, Asset Manager & Roguelike',
+        demo10m: '⚡ 10M Demo',
+        nav: { dashboard: 'Status', budget: 'Budget', assets: 'Assets', adventure: 'Adventure', quests: 'Quests' },
+        tut: {
+          title: '⚔️ Begin Your Quest',
+          desc: 'Your Hero levels up and unlocks Spells & Passives as your real Total Assets grow! Set up 3 quick details to begin.',
+          name: 'Hero Name', exp: 'Monthly Living Expense (¥)', asset: 'Current Total Assets (¥)',
+          start: '🔥 Start Adventure!', demo: '⚡ Try ¥10M Demo Data'
+        },
+        jobs: ['Novice Adventurer', 'Savings Swordsman', 'Steady Knight', 'Dividend Mage', 'Wealth Sage', 'Legendary FIRE Hero'],
+        equips: ['Wooden Stick', 'Iron Sword', 'Silver Shield & Sword', 'Dividend Staff', 'Golden Armor', 'Legendary Crown & Blade'],
+        dash: {
+          nextLv: 'To Next Level', snapshot: '📸 Snapshot Assets',
+          bossTitle: 'Monthly Expense Monster', bossDefeated: 'Expense Dragon [DEFEATED!]',
+          bossHp: 'HP Left', bossSub: 'Monthly Dividends ({div}) automatically cut {pct}% of living expenses!',
+          bossClear: '🎉 Dividends cover 100% of living expenses! Financial Freedom!',
+          kpiAsset: 'Total Assets', kpiAssetSub: 'Assets: {n}',
+          kpiMonth: 'Cashflow / Savings Rate', kpiSaveRate: 'Savings & Invest Rate: {pct}%',
+          kpiDiv: 'Est. Annual Dividend', kpiDivMonth: 'Monthly Avg: {div}',
+          kpiCover: 'Expense Cover %', kpiCoverSub: 'Base Expense: {exp}',
+          chartAlloc: '🍩 Portfolio Allocation', chartHist: '📈 Asset History (10k ¥)',
+          goalsTitle: '🎯 Milestone Quests', addGoal: '+ Add Goal',
+          goalNamePh: 'Goal Name (e.g. ¥10M Assets)', goalTargetPh: 'Target (¥)',
+          goalLinks: { total: 'Link to Total Assets', cash: 'Link to Cash', nisa: 'Link to NISA' },
+          goalSubmit: 'Add Quest', goalNow: 'Now', goalTarget: 'Target', noGoals: 'No milestone quests yet.'
+        },
+        budget: {
+          title: '📝 Kakeibo & Cashflow', income: 'Income', expense: 'Expense', invest: 'Invest/Save', free: 'Surplus', rate: 'Save Rate',
+          quickTitle: '⚡ Quick Entry (Invest/Save ¥1,000 = 10G Adventure Gold!)',
+          types: { variable: '🔴 Variable', fixed: '🟠 Fixed', income: '🟢 Income', invest: '🔵 Invest/Save' },
+          amountPh: 'Amount (¥)', memoPh: 'Memo (optional)', submit: '+ Record',
+          tplTitle: '📋 Fixed Cost & DCA Templates', tplApply: '⚡ Apply All to Month', tplAdd: '+ Add Template',
+          chartExp: '📊 Monthly Expense Breakdown', txList: '📜 Transactions', filterAll: 'All', noTx: 'No records this month.',
+          goldEarned: 'Invest/Save Bonus! +{g}G earned!'
+        },
+        assets: {
+          nisaTitle: '💎 New NISA Quota Tracker', nisaSub: 'Track annual & lifetime tax-free limits',
+          single: 'Solo (¥18M)', couple: 'Couple (¥36M)',
+          growth: 'Annual Growth Quota', tsumi: 'Annual Tsumitate Quota', life: 'Lifetime Quota (Auto)', usedMan: 'Used (10k ¥):',
+          presetTitle: '🔍 Popular ETF & Stock Presets (1-Click Auto-fill)',
+          addTitle: '➕ Add Asset / Account', namePh: 'Asset Name (e.g. 2564 ETF)', balPh: 'Balance (¥)',
+          tgtPh: 'Target (¥)', yldPh: 'Yield (%)', divMonthPh: 'Div Months (e.g. 3,6,9,12)', addBtn: '💎 Add to Portfolio',
+          listTitle: '🏦 Asset Portfolio', listHint: 'Edit balance inline to update',
+          calTitle: '📅 Monthly Dividend Calendar (¥)', estDiv: 'Est. Annual Div', yld: 'Yield', noAssets: 'No assets added yet.'
+        },
+        adv: {
+          gold: 'Adventure Gold', maxFloor: 'Best Floor', heroAura: 'Hero Aura',
+          subDungeon: '🗺️ Dungeon', subEggs: '🥚 Egg Shop & Party', subSkills: '✨ Hero Skills',
+          startRun: '⚔️ Enter Dungeon (1F)', needParty: '*Hero can fight solo or with up to 3 monsters!',
+          floor: 'Floor', turn: 'Turn', partyHp: 'Party HP', heroMp: 'Hero MP', shield: 'Shield',
+          chooseRoute: '▶ Choose your next path',
+          routes: { battle: '⚔️ Battle', elite: '💀 Elite', boss: '🐉 Floor Boss', rest: '🏕️ Rest Camp', event: '❓ Finance Event' },
+          actAttack: '⚔️ Attack (+2MP)', actSpell: '✨ Spells', actGuard: '🛡️ Guard & Charge (+4MP)',
+          chooseRelic: '🎁 Victory! Pick 1 Relic', continueRun: 'Continue', retreat: 'Retreat',
+          gameover: '💀 Defeated... Save & invest more to power up your Hero and Monsters!',
+          eggShop: '🥚 Egg Shop (Earn Gold by recording Invest/Save in Budget!)',
+          myParty: '🐾 Active Party (Hero + up to 3)', myBox: '📦 Monster Box (Tap to equip)',
+          hatchBtn: 'Hatch', notEnoughG: 'Not enough Gold! Record savings/investments in Budget.',
+          spellsTitle: '✨ Hero Spells (Unlocked by Total Assets)', passivesTitle: '🛡️ Hero Passives (Auto-Active)',
+          unlocked: 'UNLOCKED', lockedReq: 'Requires', mpCost: 'MP',
+          inParty: 'In Party', addParty: 'Equip', removeParty: 'Remove', lb: 'LB'
+        },
+        quests: {
+          missions: '⚔ Monthly Guild Missions (Auto)', trophies: '🏆 Lifetime Trophies',
+          cardTitle: '🖼️ RPG Status Card (Shareable PNG)', cardBtn: '📸 Download Status Card PNG',
+          dataTitle: '⚙️ Adventure Log (Data & Presets)',
+          pCouple: '👫 Sample: Dual-Income Couple', pSingle: '🌱 Sample: 20s Solo Starter', pEmpty: '🧹 Start Fresh (Reset)',
+          exportBtn: '⬇ Export JSON Backup', importBtn: '⬆ Import JSON Backup'
+        },
+        common: { cancel: 'Cancel', ok: 'Confirm', clear: 'CLEAR', active: 'ACTIVE', saved: 'Saved!', deleted: 'Deleted', confirmTitle: 'Confirm', man: '0k ¥', months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] }
+      }
     };
 
-    const TYPE_LABELS = {
-      income: { label: '収入', color: 'text-emerald-400', bg: 'bg-emerald-500/15 border-emerald-500/40' },
-      fixed: { label: '固定費', color: 'text-orange-400', bg: 'bg-orange-500/15 border-orange-500/40' },
-      variable: { label: '変動費', color: 'text-rose-400', bg: 'bg-rose-500/15 border-rose-500/40' },
-      invest: { label: '投資・貯蓄', color: 'text-sky-400', bg: 'bg-sky-500/15 border-sky-500/40' }
-    };
+    function t(path, params = {}) {
+      const lang = state?.lang || 'ja';
+      const parts = path.split('.');
+      let cur = I18N[lang] || I18N.ja;
+      for (const p of parts) cur = cur?.[p];
+      if (typeof cur !== 'string') return cur ?? path;
+      return cur.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? '');
+    }
 
-    const TROPHIES = [
-      { id: 'first_tx', icon: '📝', title: '冒険の第一歩', desc: '家計簿を1件以上記録する' },
-      { id: 'asset_100', icon: '🥉', title: '資産100万円突破', desc: '総資産が100万円に到達' },
-      { id: 'asset_500', icon: '🥈', title: '資産500万円突破', desc: '総資産が500万円に到達' },
-      { id: 'asset_1000', icon: '🥇', title: '大台！資産1,000万円', desc: '総資産が1,000万円を突破' },
-      { id: 'asset_3000', icon: '👑', title: 'アッパーマス層', desc: '総資産が3,000万円を突破' },
-      { id: 'div_10k', icon: '🌱', title: '配当 月1万円達成', desc: '予想月間配当が1万円以上' },
-      { id: 'div_50k', icon: '🌳', title: '配当 月5万円達成', desc: '予想月間配当が5万円以上' },
-      { id: 'nisa_annual', icon: '💎', title: 'NISA年間枠コンプ', desc: '今年のNISA成長枠を満額達成' },
-      { id: 'save_50', icon: '🔥', title: '超節約家（貯蓄率50%）', desc: '今月の貯蓄・投資率が50%以上' },
-      { id: 'fire_100', icon: '🐉', title: '生活費モンスター撃破', desc: '配当だけで生活費カバー率100%' }
+    // =========================================================================
+    // 2. GAME DATA: SPELLS, PASSIVES, MONSTERS, EGGS, RELICS, PRESETS, TROPHIES
+    // =========================================================================
+    const HERO_SPELLS = [
+      { id: 'frugal_slash', req: 0, mp: 2, icon: '🗡️',
+        name: { ja: '節約スラッシュ', th: 'ฟันประหยัด', en: 'Frugal Slash' },
+        desc: { ja: '勇者ATKの1.6倍ダメージを与える', th: 'สร้างความเสียหาย 1.6 เท่าของ ATK ผู้กล้า', en: 'Deal 1.6x Hero ATK damage' } },
+      { id: 'div_heal', req: 500000, mp: 3, icon: '💚',
+        name: { ja: '配当ヒール', th: 'ฮีลปันผล', en: 'Dividend Heal' },
+        desc: { ja: 'パーティHPを回復（月間配当＆Lvで強化）', th: 'ฟื้นฟู HP ปาร์ตี้ (แรงขึ้นตามเงินปันผล & Lv)', en: 'Restore Party HP (scales with Dividend & Lv)' } },
+      { id: 'dca_barrier', req: 2000000, mp: 3, icon: '🛡️',
+        name: { ja: '積立バリア', th: 'เกราะออมต่อเนื่อง', en: 'DCA Barrier' },
+        desc: { ja: '最大HP30%のシールド獲得＆2ターン被ダメ軽減', th: 'รับเกราะ 30% Max HP และลดดาเมจ 2 เทิร์น', en: 'Gain 30% Max HP Shield & reduce dmg for 2 turns' } },
+      { id: 'dip_meteor', req: 5000000, mp: 5, icon: '☄️',
+        name: { ja: '暴落買いメテオ', th: 'อุกกาบาตช้อนซื้อ', en: 'Buy-the-Dip Meteor' },
+        desc: { ja: '2.8倍ダメージ（HP60%未満ならさらに1.5倍！）', th: 'ดาเมจ 2.8 เท่า (แรงขึ้น 1.5 เท่าเมื่อ HP < 60%!)', en: '2.8x dmg (1.5x bonus if Party HP < 60%)' } },
+      { id: 'compound_burst', req: 10000000, mp: 6, icon: '⚡',
+        name: { ja: '複利バースト', th: 'ระเบิดดอกเบี้ยทบต้น', en: 'Compound Burst' },
+        desc: { ja: '3ターン味方ATK+40%＆敵に2.5倍ダメージ', th: 'เพิ่ม ATK ทีม +40% 3 เทิร์น & โจมตี 2.5 เท่า', en: 'Boost Party ATK +40% (3T) & deal 2.5x dmg' } },
+      { id: 'fire_ultima', req: 20000000, mp: 8, icon: '🌟',
+        name: { ja: '経済的自由・アルテマ', th: 'อัลติมาอิสรภาพการเงิน', en: 'FIRE Ultima' },
+        desc: { ja: '防御無視4.5倍ダメージ＋パーティHP50%回復', th: 'ดาเมจแท้ 4.5 เท่า + ฟื้นฟู HP ทีม 50%', en: '4.5x true damage + restore 50% Party HP' } }
     ];
 
-    // =========================================================================
-    // 2. サンプルデータ生成
-    // =========================================================================
-    function getCurrentMonthStr() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    }
+    const HERO_PASSIVES = [
+      { id: 'emg_shield', req: 1000000, icon: '🔰',
+        name: { ja: '防衛資金バリア', th: 'เกราะเงินสำรอง', en: 'Emergency Shield' },
+        desc: { ja: '毎バトル開始時に最大HP20%のシールドを展開', th: 'เริ่มต่อสู้พร้อมเกราะ 20% ของ Max HP', en: 'Start every battle with 20% Max HP Shield' } },
+      { id: 'comp_wind', req: 3000000, icon: '🌪️',
+        name: { ja: '複利の追い風', th: 'ลมส่งดอกเบี้ยทบต้น', en: 'Compound Tailwind' },
+        desc: { ja: 'バトル中、毎ターン味方のATKが+5%ずつ上昇', th: 'ATK ทีมเพิ่มขึ้น +5% ทุกเทิร์นที่ต่อสู้', en: 'Party ATK increases +5% every turn' } },
+      { id: 'div_ward', req: 5000000, icon: '⚖️',
+        name: { ja: '分散投資の加護', th: 'พรแห่งการกระจายความเสี่ยง', en: 'Diversification Ward' },
+        desc: { ja: '受けるすべてのダメージを常時15%軽減', th: 'ลดความเสียหายที่ได้รับทั้งหมด 15%', en: 'Reduce all incoming damage by 15%' } },
+      { id: 'upper_aura', req: 10000000, icon: '👑',
+        name: { ja: 'アッパーマスオーラ', th: 'ออร่ามั่งคั่ง', en: 'Upper Mass Aura' },
+        desc: { ja: 'クリティカル率+20%＆ダンジョン獲得G+25%', th: 'อัตราคริติคอล +20% & โกลด์ดรอป +25%', en: 'Crit rate +20% & Dungeon Gold +25%' } },
+      { id: 'fire_wings', req: 30000000, icon: '🕊️',
+        name: { ja: '経済的自由の翼', th: 'ปีกแห่งอิสรภาพ', en: 'FIRE Wings' },
+        desc: { ja: '1探索に1回HP50%で自動復活＆毎ターンMP+1', th: 'คืนชีพอัตโนมัติ 1 ครั้ง (50% HP) & ฟื้น MP +1/เทิร์น', en: 'Auto-revive once per run (50% HP) & +1 MP/turn' } }
+    ];
 
-    function makePreset(key) {
-      const ym = getCurrentMonthStr();
-      const [y, m] = ym.split('-').map(Number);
-      const prevMonth = (offset) => {
-        const dt = new Date(y, m - 1 - offset, 1);
-        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
-      };
+    const MONSTERS = [
+      // Common (100G)
+      { id: 'm1', r: 'C', icon: '🟢', hp: 55, atk: 12, name: { ja: '節約スライム', th: 'สไลม์ประหยัด', en: 'Frugal Slime' } },
+      { id: 'm2', r: 'C', icon: '🪙', hp: 60, atk: 11, name: { ja: 'コツコツ小銭丸', th: 'เหรียญสะสมน้อย', en: 'Penny Pup' } },
+      { id: 'm3', r: 'C', icon: '🌱', hp: 50, atk: 14, name: { ja: 'つみたてリーフ', th: 'ใบไม้ออมทรัพย์', en: 'DCA Sprout' } },
+      { id: 'm4', r: 'C', icon: '🐷', hp: 70, atk: 10, name: { ja: 'ブタ貯金ナイト', th: 'อัศวินกระปุกหมู', en: 'Piggy Knight' } },
+      // Rare (500G)
+      { id: 'm5', r: 'R', icon: '🦊', hp: 85, atk: 20, name: { ja: 'ポイント還元キツネ', th: 'จิ้งจอกแต้มสะสม', en: 'Point Fox' } },
+      { id: 'm6', r: 'R', icon: '🐢', hp: 115, atk: 16, name: { ja: '債券タートル', th: 'เต่าพันธบัตร', en: 'Bond Turtle' } },
+      { id: 'm7', r: 'R', icon: '🦉', hp: 80, atk: 24, name: { ja: '配当フクロウ', th: 'นกฮูกปันผล', en: 'Dividend Owl' } },
+      { id: 'm8', r: 'R', icon: '🐺', hp: 95, atk: 22, name: { ja: 'インデックスウルフ', th: 'หมาป่าอินเด็กซ์', en: 'Index Wolf' } },
+      // Epic (1500G)
+      { id: 'm9', r: 'E', icon: '🦁', hp: 145, atk: 34, name: { ja: '高配当ライオン', th: 'สิงโตปันผลสูง', en: 'High-Yield Lion' } },
+      { id: 'm10', r: 'E', icon: '🦅', hp: 130, atk: 38, name: { ja: 'S&Pイーグル', th: 'อินทรี S&P', en: 'S&P Eagle' } },
+      { id: 'm11', r: 'E', icon: '🌍', hp: 160, atk: 32, name: { ja: 'オルカンゴーレム', th: 'โกเลมกองทุนโลก', en: 'All-Country Golem' } },
+      { id: 'm12', r: 'E', icon: '🧙', hp: 125, atk: 42, name: { ja: '非課税メイジ', th: 'จอมเวทปลอดภาษี', en: 'Tax-Free Mage' } },
+      // Legendary (5000G)
+      { id: 'm13', r: 'L', icon: '🔥', hp: 220, atk: 58, name: { ja: '配当フェニックス', th: 'ฟีนิกซ์เงินปันผล', en: 'Dividend Phoenix' } },
+      { id: 'm14', r: 'L', icon: '🐉', hp: 260, atk: 54, name: { ja: '複利ドラゴン', th: 'มังกรดอกเบี้ยทบต้น', en: 'Compound Dragon' } },
+      { id: 'm15', r: 'L', icon: '🦄', hp: 210, atk: 64, name: { ja: 'ユニコーンETF', th: 'ยูนิคอร์น ETF', en: 'Unicorn ETF' } },
+      { id: 'm16', r: 'L', icon: '👑', hp: 280, atk: 60, name: { ja: '経済的自由キング', th: 'ราชาแห่งอิสรภาพ', en: 'FIRE King' } }
+    ];
 
-      if (key === 'single') {
-        return {
-          heroName: 'ルーキー冒険者',
-          exp: 120,
-          nisaMode: 'single',
-          nisaAnnual: { growth: 60, tsumitate: 40 },
-          assets: [
-            { id: uid(), name: '全世界株式（オルカン）', category: 'インデックス投信', balance: 800000, target: 3000000, yieldPct: 0, nisaType: 'つみたて枠' },
-            { id: uid(), name: '高配当日本株ETF', category: '高配当株・ETF', balance: 400000, target: 2000000, yieldPct: 3.8, nisaType: '成長枠' },
-            { id: uid(), name: '生活防衛資金（銀行）', category: '現金・預金', balance: 600000, target: 1000000, yieldPct: 0.1, nisaType: '特定・現金' }
-          ],
-          goals: [
-            { id: uid(), title: '生活防衛資金 100万円', target: 1000000, link: 'cash' },
-            { id: uid(), title: 'まずは資産300万円', target: 3000000, link: 'total' }
-          ],
-          transactions: [
-            { id: uid(), date: `${ym}-25`, type: 'income', category: '給与', amount: 240000, memo: '今月の給料' },
-            { id: uid(), date: `${ym}-01`, type: 'fixed', category: '家賃・住宅', amount: 65000, memo: '家賃' },
-            { id: uid(), date: `${ym}-05`, type: 'fixed', category: '通信費', amount: 4500, memo: 'スマホ・ネット' },
-            { id: uid(), date: `${ym}-10`, type: 'variable', category: '食費', amount: 35000, memo: 'スーパー・外食' },
-            { id: uid(), date: `${ym}-15`, type: 'invest', category: '新NISAつみたて枠', amount: 50000, memo: 'オルカン積立' },
-            { id: uid(), date: `${ym}-18`, type: 'invest', category: '新NISA成長枠', amount: 30000, memo: '高配当ETF買付' }
-          ],
-          history: [
-            { month: prevMonth(3), total: 1450000 },
-            { month: prevMonth(2), total: 1580000 },
-            { month: prevMonth(1), total: 1690000 },
-            { month: ym, total: 1800000 }
-          ],
-          unlockedTrophies: ['first_tx', 'asset_100']
-        };
+    const EGGS = [
+      { id: 'normal', cost: 100, icon: '🥚', rates: { C: 0.75, R: 0.25, E: 0, L: 0 }, name: { ja: 'ノーマルエッグ', th: 'ไข่ธรรมดา', en: 'Normal Egg' } },
+      { id: 'rare', cost: 500, icon: '🔵', rates: { C: 0.20, R: 0.65, E: 0.15, L: 0 }, name: { ja: 'レアエッグ', th: 'ไข่แรร์', en: 'Rare Egg' } },
+      { id: 'epic', cost: 1500, icon: '🟣', rates: { C: 0, R: 0.25, E: 0.65, L: 0.10 }, name: { ja: 'エピックエッグ', th: 'ไข่เอพิค', en: 'Epic Egg' } },
+      { id: 'legend', cost: 5000, icon: '🌟', rates: { C: 0, R: 0, E: 0.35, L: 0.65 }, name: { ja: '伝説のFIREエッグ', th: 'ไข่ FIRE ในตำนาน', en: 'Legendary FIRE Egg' } }
+    ];
+
+    const RELICS = [
+      { id: 'r_ring', icon: '💍', effect: { atkPct: 0.20 }, name: { ja: '複利の指輪', th: 'แหวนดอกเบี้ยทบต้น', en: 'Compound Ring' }, desc: { ja: '味方ATK +20%', th: 'ATK ทีม +20%', en: 'Party ATK +20%' } },
+      { id: 'r_amulet', icon: '🧿', effect: { defPct: 0.15 }, name: { ja: '非課税のお守り', th: 'เครื่องรางปลอดภาษี', en: 'Tax-Free Amulet' }, desc: { ja: '被ダメージ -15%', th: 'ลดดาเมจที่ได้รับ -15%', en: 'Damage Taken -15%' } },
+      { id: 'r_book', icon: '📘', effect: { mpTurn: 1 }, name: { ja: '増配の書', th: 'คัมภีร์ปันผลโต', en: 'Dividend Tome' }, desc: { ja: '毎ターン勇者MP +1', th: 'ฟื้น MP ผู้กล้า +1 ทุกเทิร์น', en: '+1 Hero MP every turn' } },
+      { id: 'r_boots', icon: '👢', effect: { healWin: 0.25 }, name: { ja: '節約ブーツ', th: 'รองเท้าประหยัด', en: 'Frugal Boots' }, desc: { ja: '勝利時にHP 25%回復', th: 'ฟื้น HP 25% เมื่อชนะ', en: 'Heal 25% HP after battle' } },
+      { id: 'r_coin', icon: '🪙', effect: { goldPct: 0.40 }, name: { ja: '金のガチョウ像', th: 'รูปปั้นห่านทองคำ', en: 'Golden Goose' }, desc: { ja: '獲得ゴールド +40%', th: 'โกลด์ที่ได้รับ +40%', en: 'Gold drops +40%' } }
+    ];
+
+    const ENEMIES = [
+      { icon: '👹', name: { ja: 'インフレゴブリン', th: 'ก็อบลินเงินเฟ้อ', en: 'Inflation Goblin' } },
+      { icon: '🟣', name: { ja: '衝動買いスライム', th: 'สไลม์ช้อปเพลิน', en: 'Impulse Slime' } },
+      { icon: '🦇', name: { ja: 'サブスク吸血鬼', th: 'แวมไพร์รายเดือน', en: 'Sub Vampire' } },
+      { icon: '🐻', name: { ja: '弱気相場ベア', th: 'หมีตลาดขาลง', en: 'Bear Market' } },
+      { icon: '🐉', name: { ja: '暴落ドラゴン', th: 'มังกรตลาดพัง', en: 'Crash Dragon' }, boss: true }
+    ];
+
+    const ETF_PRESETS = [
+      { name: '2564 GX高配当日本株', cat: '高配当株・ETF', yld: 4.5, months: '3,6,9,12', nisa: '成長枠' },
+      { name: '518A NF高配当CF50', cat: '高配当株・ETF', yld: 3.6, months: '3,6,9,12', nisa: '成長枠' },
+      { name: '1489 NF日経高配当50', cat: '高配当株・ETF', yld: 3.9, months: '2,5,8,11', nisa: '成長枠' },
+      { name: 'VYM (米国高配当ETF)', cat: '高配当株・ETF', yld: 2.9, months: '3,6,9,12', nisa: '成長枠' },
+      { name: 'eMAXIS Slim オルカン', cat: 'インデックス投信', yld: 0.0, months: '', nisa: 'つみたて枠' },
+      { name: 'eMAXIS Slim S&P500', cat: 'インデックス投信', yld: 0.0, months: '', nisa: 'つみたて枠' },
+      { name: 'トヨタ自動車 (7203)', cat: '個別株・その他', yld: 3.2, months: '6,12', nisa: '成長枠' },
+      { name: '現金・生活防衛資金', cat: '現金・預金', yld: 0.1, months: '', nisa: '特定・現金' }
+    ];
+
+    const TROPHIES = [
+      { id: 'first_tx', icon: '📝', name: { ja: '冒険の第一歩', th: 'ก้าวแรกของการผจญภัย', en: 'First Step' }, desc: { ja: '家計簿を1件記録', th: 'บันทึกรายการแรก', en: 'Record 1 transaction' } },
+      { id: 'asset_100', icon: '🥉', name: { ja: '資産100万円', th: 'สินทรัพย์ 1 ล้านเยน', en: '¥1M Milestone' }, desc: { ja: '総資産100万円到達', th: 'สินทรัพย์รวมถึง 1 ล้าน', en: 'Reach ¥1M total assets' } },
+      { id: 'asset_500', icon: '🥈', name: { ja: '資産500万円', th: 'สินทรัพย์ 5 ล้านเยน', en: '¥5M Milestone' }, desc: { ja: '総資産500万円到達', th: 'สินทรัพย์รวมถึง 5 ล้าน', en: 'Reach ¥5M total assets' } },
+      { id: 'asset_1000', icon: '🥇', name: { ja: '大台1,000万円', th: 'สินทรัพย์ 10 ล้านเยน', en: '¥10M Club' }, desc: { ja: '総資産1,000万円突破', th: 'สินทรัพย์รวมทะลุ 10 ล้าน', en: 'Reach ¥10M total assets' } },
+      { id: 'asset_3000', icon: '👑', name: { ja: 'アッパーマス層', th: 'ระดับ Upper Mass', en: 'Upper Mass' }, desc: { ja: '総資産3,000万円突破', th: 'สินทรัพย์รวมทะลุ 30 ล้าน', en: 'Reach ¥30M total assets' } },
+      { id: 'div_10k', icon: '🌱', name: { ja: '配当 月1万円', th: 'ปันผล 1 หมื่น/เดือน', en: '¥10k/mo Dividend' }, desc: { ja: '予想月間配当1万円以上', th: 'ปันผลเฉลี่ย 1 หมื่น/เดือน', en: 'Est. monthly div ≥ ¥10k' } },
+      { id: 'div_50k', icon: '🌳', name: { ja: '配当 月5万円', th: 'ปันผล 5 หมื่น/เดือน', en: '¥50k/mo Dividend' }, desc: { ja: '予想月間配当5万円以上', th: 'ปันผลเฉลี่ย 5 หมื่น/เดือน', en: 'Est. monthly div ≥ ¥50k' } },
+      { id: 'hatch_1', icon: '🥚', name: { ja: 'タマゴ孵化師', th: 'นักฟักไข่มอนสเตอร์', en: 'Monster Hatcher' }, desc: { ja: 'タマゴを1回孵化させる', th: 'ฟักไข่มอนสเตอร์ 1 ครั้ง', en: 'Hatch 1 monster egg' } },
+      { id: 'boss_5f', icon: '🐉', name: { ja: '5Fボス撃破', th: 'ผู้พิชิตบอสชั้น 5F', en: '5F Boss Slayer' }, desc: { ja: 'ダンジョン5Fをクリア', th: 'ผ่านดันเจี้ยนชั้น 5F', en: 'Clear Dungeon Floor 5' } },
+      { id: 'fire_100', icon: '🌟', name: { ja: '完全FIRE達成', th: 'อิสรภาพทางการเงิน', en: 'Full FIRE' }, desc: { ja: '生活費カバー率100%', th: 'ปันผลคลุมค่าใช้จ่าย 100%', en: '100% expense cover' } }
+    ];
+
+    const TX_CATS = {
+      income: ['給与 / Salary', 'ボーナス / Bonus', '配当金 / Dividend', '副業 / Side Job'],
+      fixed: ['家賃 / Rent', '光熱費 / Utilities', '通信費 / Telecom', '保険 / Insurance'],
+      variable: ['食費 / Food', '日用品 / Daily', '趣味 / Hobby', '子ども / Kids', 'その他 / Other'],
+      invest: ['新NISA成長枠', '新NISAつみたて枠', '特定口座 / Stocks', '貯金 / Savings']
+    };
+
+    // =========================================================================
+    // 3. WEB AUDIO API (8-BIT SYNTHESIZED RETRO SE)
+    // =========================================================================
+    const SFX = {
+      ctx: null,
+      init() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+      play(type) {
+        if (!state?.sound) return;
+        try {
+          this.init();
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          const now = this.ctx.currentTime;
+          const tone = (freq, dur, wave = 'square', delay = 0, vol = 0.06) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(freq, now + delay);
+            gain.gain.setValueAtTime(vol, now + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now + delay); osc.stop(now + delay + dur);
+          };
+          if (type === 'click') tone(660, 0.06, 'square', 0, 0.04);
+          if (type === 'coin') { tone(987, 0.08, 'square', 0); tone(1318, 0.18, 'square', 0.08); }
+          if (type === 'attack') { tone(240, 0.08, 'sawtooth', 0); tone(120, 0.1, 'sawtooth', 0.06); }
+          if (type === 'spell') { tone(523, 0.08, 'triangle', 0); tone(784, 0.1, 'triangle', 0.07); tone(1046, 0.2, 'triangle', 0.14); }
+          if (type === 'heal') { tone(440, 0.1, 'sine', 0); tone(554, 0.1, 'sine', 0.09); tone(659, 0.2, 'sine', 0.18); }
+          if (type === 'hit') { tone(140, 0.12, 'sawtooth', 0, 0.08); }
+          if (type === 'victory' || type === 'hatch') {
+            [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.14, 'square', i * 0.09));
+          }
+        } catch (e) {}
       }
+    };
+
+    // =========================================================================
+    // 4. STATE MANAGEMENT & PRESETS
+    // =========================================================================
+    const STORAGE_KEY = 'asset_quest_v3';
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+    function getMonthStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
+
+    function makePreset(key, keepLang = 'ja') {
+      const ym = getMonthStr();
+      const base = {
+        lang: keepLang, privacy: false, sound: true, tutorialDone: true,
+        heroName: key === 'demo10m' ? 'FIRE勇者' : '冒険者',
+        monthlyBudgetTarget: 220000,
+        nisaMode: key === 'single' ? 'single' : 'couple',
+        nisaAnnual: { growth: 0, tsumitate: 0 },
+        assets: [], goals: [], transactions: [], templates: [], history: [{ month: ym, total: 0 }],
+        unlockedTrophies: [],
+        adventure: { gold: 300, maxFloor: 0, monsters: [], party: [] }
+      };
 
       if (key === 'empty') {
-        return {
-          heroName: '冒険者',
-          exp: 0,
-          nisaMode: 'single',
-          nisaAnnual: { growth: 0, tsumitate: 0 },
-          assets: [],
-          goals: [
-            { id: uid(), title: '生活防衛資金 100万円', target: 1000000, link: 'cash' },
-            { id: uid(), title: '資産1,000万円突破', target: 10000000, link: 'total' }
-          ],
-          transactions: [],
-          history: [{ month: ym, total: 0 }],
-          unlockedTrophies: []
-        };
+        base.goals = [{ id: uid(), title: '資産1,000万円突破', target: 10000000, link: 'total' }];
+        return base;
       }
 
-      // デフォルト：共働き夫婦（資産形成中）
-      return {
-        heroName: '資産形成ナイト',
-        exp: 340,
-        nisaMode: 'couple',
-        nisaAnnual: { growth: 360, tsumitate: 60 },
-        assets: [
-          { id: uid(), name: '高配当日本株ETF (A)', category: '高配当株・ETF', balance: 2400000, target: 12000000, yieldPct: 4.2, nisaType: '成長枠' },
-          { id: uid(), name: '高配当キャッシュフローETF (B)', category: '高配当株・ETF', balance: 1500000, target: 12000000, yieldPct: 3.6, nisaType: '成長枠' },
-          { id: uid(), name: '全世界株式（オルカン）', category: 'インデックス投信', balance: 1100000, target: 8500000, yieldPct: 0, nisaType: 'つみたて枠' },
-          { id: uid(), name: '頭金・維持費インデックス', category: 'インデックス投信', balance: 550000, target: 2000000, yieldPct: 1.5, nisaType: '特定・現金' },
-          { id: uid(), name: '生活防衛資金（もしも貯金）', category: '現金・預金', balance: 500000, target: 1000000, yieldPct: 0.1, nisaType: '特定・現金' }
-        ],
-        goals: [
-          { id: uid(), title: '生活防衛資金 100万円', target: 1000000, link: 'cash' },
-          { id: uid(), title: '資産1,000万円突破（第1関門）', target: 10000000, link: 'total' },
-          { id: uid(), title: '夫婦NISA 生涯枠 3,600万円', target: 36000000, link: 'nisa' }
-        ],
-        transactions: [
-          { id: uid(), date: `${ym}-25`, type: 'income', category: '給与', amount: 395000, memo: '夫婦手取り合計' },
-          { id: uid(), date: `${ym}-12`, type: 'income', category: '配当金', amount: 18500, memo: '高配当ETF 分配金' },
-          { id: uid(), date: `${ym}-01`, type: 'fixed', category: '家賃・住宅', amount: 61000, memo: '家賃' },
-          { id: uid(), date: `${ym}-05`, type: 'fixed', category: '光熱費', amount: 13000, memo: '電気・ガス・水道' },
-          { id: uid(), date: `${ym}-06`, type: 'fixed', category: '通信費', amount: 13000, memo: 'スマホ2台＋光回線' },
-          { id: uid(), date: `${ym}-10`, type: 'variable', category: '食費', amount: 60000, memo: '食費・日用品' },
-          { id: uid(), date: `${ym}-15`, type: 'variable', category: '趣味・娯楽', amount: 35000, memo: '夫婦のお小遣い・外食' },
-          { id: uid(), date: `${ym}-20`, type: 'invest', category: '新NISA成長枠', amount: 150000, memo: '高配当ETF 定期買付' },
-          { id: uid(), date: `${ym}-22`, type: 'invest', category: '新NISAつみたて枠', amount: 30000, memo: 'オルカン積立' }
-        ],
-        history: [
-          { month: prevMonth(4), total: 4650000 },
-          { month: prevMonth(3), total: 5020000 },
-          { month: prevMonth(2), total: 5380000 },
-          { month: prevMonth(1), total: 5710000 },
-          { month: ym, total: 6050000 }
-        ],
-        unlockedTrophies: ['first_tx', 'asset_100', 'asset_500', 'div_10k']
+      if (key === 'single') {
+        base.monthlyBudgetTarget = 160000;
+        base.nisaAnnual = { growth: 60, tsumitate: 40 };
+        base.assets = [
+          { id: uid(), name: 'eMAXIS Slim オルカン', category: 'インデックス投信', balance: 800000, target: 3000000, yieldPct: 0, divMonths: '', nisaType: 'つみたて枠' },
+          { id: uid(), name: '2564 GX高配当日本株', category: '高配当株・ETF', balance: 600000, target: 2000000, yieldPct: 4.5, divMonths: '3,6,9,12', nisaType: '成長枠' },
+          { id: uid(), name: '現金・生活防衛資金', category: '現金・預金', balance: 600000, target: 1000000, yieldPct: 0.1, divMonths: '', nisaType: '特定・現金' }
+        ];
+        base.goals = [{ id: uid(), title: '資産300万円突破', target: 3000000, link: 'total' }];
+        base.transactions = [
+          { id: uid(), date: `${ym}-25`, type: 'income', category: '給与 / Salary', amount: 250000, memo: '給料' },
+          { id: uid(), date: `${ym}-01`, type: 'fixed', category: '家賃 / Rent', amount: 65000, memo: '' },
+          { id: uid(), date: `${ym}-15`, type: 'invest', category: '新NISAつみたて枠', amount: 50000, memo: 'オルカン' }
+        ];
+        base.templates = [
+          { id: uid(), type: 'fixed', category: '家賃 / Rent', amount: 65000, memo: '毎月家賃' },
+          { id: uid(), type: 'invest', category: '新NISAつみたて枠', amount: 50000, memo: 'オルカン積立' }
+        ];
+        base.history = [{ month: ym, total: 2000000 }];
+        base.adventure.gold = 600;
+        return base;
+      }
+
+      // couple or demo10m
+      const mult = key === 'demo10m' ? 1.8 : 1.0;
+      base.nisaAnnual = { growth: key === 'demo10m' ? 480 : 360, tsumitate: 60 };
+      base.assets = [
+        { id: uid(), name: '2564 GX高配当日本株', category: '高配当株・ETF', balance: Math.round(2500000 * mult), target: 12000000, yieldPct: 4.5, divMonths: '3,6,9,12', nisaType: '成長枠' },
+        { id: uid(), name: '518A NF高配当CF50', category: '高配当株・ETF', balance: Math.round(1600000 * mult), target: 12000000, yieldPct: 3.6, divMonths: '3,6,9,12', nisaType: '成長枠' },
+        { id: uid(), name: 'eMAXIS Slim オルカン', category: 'インデックス投信', balance: Math.round(1200000 * mult), target: 8500000, yieldPct: 0, divMonths: '', nisaType: 'つみたて枠' },
+        { id: uid(), name: '現金・生活防衛資金', category: '現金・預金', balance: Math.round(600000 * mult), target: 1000000, yieldPct: 0.1, divMonths: '', nisaType: '特定・現金' }
+      ];
+      base.goals = [
+        { id: uid(), title: '資産1,000万円突破', target: 10000000, link: 'total' },
+        { id: uid(), title: '夫婦NISA 3,600万円', target: 36000000, link: 'nisa' }
+      ];
+      base.transactions = [
+        { id: uid(), date: `${ym}-25`, type: 'income', category: '給与 / Salary', amount: 400000, memo: '世帯手取り' },
+        { id: uid(), date: `${ym}-01`, type: 'fixed', category: '家賃 / Rent', amount: 61000, memo: '' },
+        { id: uid(), date: `${ym}-10`, type: 'variable', category: '食費 / Food', amount: 55000, memo: '' },
+        { id: uid(), date: `${ym}-20`, type: 'invest', category: '新NISA成長枠', amount: 150000, memo: '高配当ETF' }
+      ];
+      base.templates = [
+        { id: uid(), type: 'fixed', category: '家賃 / Rent', amount: 61000, memo: '家賃' },
+        { id: uid(), type: 'invest', category: '新NISA成長枠', amount: 150000, memo: '2564/518A定期買付' }
+      ];
+      const tot = base.assets.reduce((s, a) => s + a.balance, 0);
+      base.history = [{ month: ym, total: tot }];
+      base.adventure = {
+        gold: key === 'demo10m' ? 3500 : 800,
+        maxFloor: key === 'demo10m' ? 5 : 0,
+        monsters: key === 'demo10m' ? [{ id: 'm9', lb: 1 }, { id: 'm7', lb: 2 }] : [{ id: 'm1', lb: 0 }],
+        party: key === 'demo10m' ? ['m9', 'm7'] : ['m1']
       };
+      return base;
     }
 
-    function uid() {
-      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    }
-
-    // =========================================================================
-    // 3. 状態読み込み＆保存
-    // =========================================================================
     let state = loadState();
     let currentTab = 'dashboard';
-    let charts = { allocation: null, history: null, expense: null };
-    let pendingConfirmCallback = null;
+    let advSubTab = 'dungeon';
+    let budgetMonth = getMonthStr();
+    let txFilter = 'all';
+    let charts = {};
+    let pendingConfirm = null;
+    let run = null; // Active roguelike dungeon run
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.adventure) parsed.adventure = { gold: 300, maxFloor: 0, monsters: [], party: [] };
+          if (!parsed.templates) parsed.templates = [];
+          return parsed;
+        }
       } catch (e) {}
-      return makePreset('couple');
+      const fresh = makePreset('couple', 'ja');
+      fresh.tutorialDone = false;
+      return fresh;
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     }
 
-    function saveState() {
+    // Optional background fetch for ./market_data.json
+    async function tryFetchMarketData() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const res = await fetch('./market_data.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          data.forEach(item => {
+            const p = ETF_PRESETS.find(x => x.name.includes(item.code));
+            if (p && item.yieldPct !== undefined) p.yld = Number(item.yieldPct);
+          });
+        }
       } catch (e) {}
     }
 
     // =========================================================================
-    // 4. 共通計算ヘルパー
+    // 5. CORE STATS & HERO LEVEL/AVATAR
     // =========================================================================
     function getStats() {
       const totalAssets = state.assets.reduce((s, a) => s + (Number(a.balance) || 0), 0);
@@ -748,112 +724,99 @@
       const annualDiv = state.assets.reduce((s, a) => s + ((Number(a.balance) || 0) * ((Number(a.yieldPct) || 0) / 100)), 0);
       const monthlyDiv = annualDiv / 12;
 
-      const ym = document.getElementById('budgetMonth')?.value || getCurrentMonthStr();
-      const monthTx = state.transactions.filter(t => t.date.startsWith(ym));
-      const mIncome = monthTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-      const mExpense = monthTx.filter(t => t.type === 'fixed' || t.type === 'variable').reduce((s, t) => s + t.amount, 0);
-      const mInvest = monthTx.filter(t => t.type === 'invest').reduce((s, t) => s + t.amount, 0);
+      const lv = Math.floor(totalAssets / 100000) + 1;
+      const lvProg = ((totalAssets % 100000) / 100000) * 100;
+      const nextLvRem = 100000 - (totalAssets % 100000);
+
+      let stage = 0;
+      if (totalAssets >= 30000000) stage = 5;
+      else if (totalAssets >= 10000000) stage = 4;
+      else if (totalAssets >= 5000000) stage = 3;
+      else if (totalAssets >= 3000000) stage = 2;
+      else if (totalAssets >= 1000000) stage = 1;
+
+      const monthTx = state.transactions.filter(tx => tx.date.startsWith(budgetMonth));
+      const mIncome = monthTx.filter(tx => tx.type === 'income').reduce((s, tx) => s + tx.amount, 0);
+      const mExpense = monthTx.filter(tx => tx.type === 'fixed' || tx.type === 'variable').reduce((s, tx) => s + tx.amount, 0);
+      const mInvest = monthTx.filter(tx => tx.type === 'invest').reduce((s, tx) => s + tx.amount, 0);
       const mFree = mIncome - mExpense - mInvest;
       const mCashflow = mIncome - mExpense;
       const savingsRate = mIncome > 0 ? Math.max(0, ((mIncome - mExpense) / mIncome) * 100) : 0;
-
-      const baseExpense = mExpense > 0 ? mExpense : 200000;
+      const baseExpense = mExpense > 0 ? mExpense : (state.monthlyBudgetTarget || 200000);
       const coverRate = baseExpense > 0 ? (monthlyDiv / baseExpense) * 100 : 0;
 
-      return {
-        totalAssets, cashAssets, nisaAssets, annualDiv, monthlyDiv,
-        ym, monthTx, mIncome, mExpense, mInvest, mFree, mCashflow, savingsRate, baseExpense, coverRate
-      };
+      return { totalAssets, cashAssets, nisaAssets, annualDiv, monthlyDiv, lv, lvProg, nextLvRem, stage, monthTx, mIncome, mExpense, mInvest, mFree, mCashflow, savingsRate, baseExpense, coverRate };
     }
 
-    function getHeroJob(totalAssets, coverRate) {
-      if (coverRate >= 100) return { name: '自由の勇者', key: 'hero' };
-      if (coverRate >= 50 || totalAssets >= 30000000) return { name: 'サイドFIRE賢者', key: 'sage' };
-      if (coverRate >= 15 || totalAssets >= 10000000) return { name: '配当魔導士', key: 'mage' };
-      if (totalAssets >= 5000000) return { name: '資産の騎士', key: 'knight' };
-      if (totalAssets >= 1000000) return { name: '貯蓄の剣士', key: 'swordsman' };
-      return { name: '見習い冒険者', key: 'novice' };
-    }
-
-    function getHeroSVG(jobKey) {
-      const colors = {
-        novice: { armor: '#475569', cape: '#64748b', accent: '#94a3b8' },
-        swordsman: { armor: '#2563eb', cape: '#1e40af', accent: '#38bdf8' },
-        knight: { armor: '#0284c7', cape: '#0369a1', accent: '#fbbf24' },
-        mage: { armor: '#6d28d9', cape: '#4c1d95', accent: '#34d399' },
-        sage: { armor: '#0f766e', cape: '#115e59', accent: '#fbbf24' },
-        hero: { armor: '#f59e0b', cape: '#dc2626', accent: '#fef08a' }
-      }[jobKey] || { armor: '#475569', cape: '#64748b', accent: '#94a3b8' };
-
-      return `
-        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-xl">
-          <ellipse cx="60" cy="108" rx="30" ry="6" fill="rgba(0,0,0,0.45)"/>
-          ${jobKey === 'hero' || jobKey === 'sage' ? `<circle cx="60" cy="58" r="46" fill="rgba(245,158,11,0.12)" stroke="${colors.accent}" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
-          <path d="M32 98 L44 56 H76 L88 98 Z" fill="${colors.cape}" stroke="${colors.accent}" stroke-width="2"/>
-          <rect x="44" y="58" width="32" height="34" rx="6" fill="${colors.armor}" stroke="${colors.accent}" stroke-width="2"/>
-          <circle cx="60" cy="39" r="17" fill="#fde68a" stroke="#d97706" stroke-width="2"/>
-          ${jobKey === 'hero'
-            ? `<polygon points="45,26 49,12 56,22 60,10 64,22 71,12 75,26" fill="#fbbf24" stroke="#fef08a" stroke-width="1.5"/>`
-            : `<path d="M42 35 Q60 16 78 35 Z" fill="${colors.armor}" stroke="${colors.accent}" stroke-width="1.5"/>`
-          }
-          <circle cx="54" cy="40" r="2.5" fill="#0f172a"/>
-          <circle cx="66" cy="40" r="2.5" fill="#0f172a"/>
-          <path d="M54 47 Q60 52 66 47" stroke="#0f172a" stroke-width="2" fill="none"/>
-          <line x1="94" y1="22" x2="94" y2="86" stroke="${colors.accent}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="85" y1="70" x2="103" y2="70" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
-        </svg>`;
-    }
-
-    function fmtYen(n) {
+    function fmtMoney(n) {
+      if (state.privacy) return '¥***,***';
       return '¥' + Math.round(n || 0).toLocaleString();
     }
 
-    // =========================================================================
-    // 5. EXP付与・トロフィー自動判定・トースト＆紙吹雪
-    // =========================================================================
-    function gainExp(amount, msg) {
-      const oldLv = Math.floor(state.exp / 100) + 1;
-      state.exp += amount;
-      const newLv = Math.floor(state.exp / 100) + 1;
-      saveState();
-      if (newLv > oldLv) {
-        showToast(`🎉 LEVEL UP! Lv.${newLv} になった！`, '🌟');
-        launchConfetti(85);
-      } else if (msg) {
-        showToast(`+${amount} EXP! ${msg}`, '✨');
-      }
-      evaluateTrophies(true);
+    function getHeroSVG(stage) {
+      const palette = [
+        { armor: '#475569', cape: '#64748b', accent: '#94a3b8' },
+        { armor: '#2563eb', cape: '#1e40af', accent: '#38bdf8' },
+        { armor: '#0284c7', cape: '#0369a1', accent: '#fbbf24' },
+        { armor: '#6d28d9', cape: '#4c1d95', accent: '#34d399' },
+        { armor: '#0f766e', cape: '#115e59', accent: '#fbbf24' },
+        { armor: '#f59e0b', cape: '#dc2626', accent: '#fef08a' }
+      ][stage] || { armor: '#475569', cape: '#64748b', accent: '#94a3b8' };
+
+      return `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-xl">
+        <ellipse cx="60" cy="108" rx="30" ry="6" fill="rgba(0,0,0,0.45)"/>
+        ${stage >= 4 ? `<circle cx="60" cy="58" r="46" fill="rgba(245,158,11,0.12)" stroke="${palette.accent}" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
+        <path d="M32 98 L44 56 H76 L88 98 Z" fill="${palette.cape}" stroke="${palette.accent}" stroke-width="2"/>
+        <rect x="44" y="58" width="32" height="34" rx="6" fill="${palette.armor}" stroke="${palette.accent}" stroke-width="2"/>
+        <circle cx="60" cy="39" r="17" fill="#fde68a" stroke="#d97706" stroke-width="2"/>
+        ${stage === 5
+          ? `<polygon points="45,26 49,12 56,22 60,10 64,22 71,12 75,26" fill="#fbbf24" stroke="#fef08a" stroke-width="1.5"/>`
+          : `<path d="M42 35 Q60 16 78 35 Z" fill="${palette.armor}" stroke="${palette.accent}" stroke-width="1.5"/>`}
+        <circle cx="54" cy="40" r="2.5" fill="#0f172a"/><circle cx="66" cy="40" r="2.5" fill="#0f172a"/>
+        <path d="M54 47 Q60 52 66 47" stroke="#0f172a" stroke-width="2" fill="none"/>
+        <line x1="94" y1="22" x2="94" y2="86" stroke="${palette.accent}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="85" y1="70" x2="103" y2="70" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+      </svg>`;
     }
 
-    function evaluateTrophies(notify = false) {
-      const st = getStats();
-      const maxGrowth = state.nisaMode === 'couple' ? 480 : 240;
-      const conds = {
-        first_tx: state.transactions.length >= 1,
-        asset_100: st.totalAssets >= 1000000,
-        asset_500: st.totalAssets >= 5000000,
-        asset_1000: st.totalAssets >= 10000000,
-        asset_3000: st.totalAssets >= 30000000,
-        div_10k: st.monthlyDiv >= 10000,
-        div_50k: st.monthlyDiv >= 50000,
-        nisa_annual: (state.nisaAnnual?.growth || 0) >= maxGrowth,
-        save_50: st.savingsRate >= 50 && st.mIncome > 0,
-        fire_100: st.coverRate >= 100
-      };
+    // =========================================================================
+    // 6. GLOBAL CONTROLS (LANG, PRIVACY, SOUND, DEMO, TOAST, MODAL)
+    // =========================================================================
+    function setLang(l) {
+      state.lang = l;
+      saveState();
+      SFX.play('click');
+      updateHeaderAndNav();
+      if (!document.getElementById('tutorialModal').classList.contains('hidden')) renderTutorialText();
+      renderCurrentTab();
+    }
 
-      let newlyUnlocked = false;
-      Object.entries(conds).forEach(([id, ok]) => {
-        if (ok && !state.unlockedTrophies.includes(id)) {
-          state.unlockedTrophies.push(id);
-          newlyUnlocked = true;
-          if (notify) {
-            const t = TROPHIES.find(x => x.id === id);
-            if (t) showToast(`実績解除: ${t.title}`, '🏆');
-            launchConfetti(60);
-          }
-        }
-      });
-      if (newlyUnlocked) saveState();
+    function togglePrivacy() {
+      state.privacy = !state.privacy;
+      saveState();
+      SFX.play('click');
+      updateHeaderAndNav();
+      renderCurrentTab();
+    }
+
+    function toggleSound() {
+      state.sound = !state.sound;
+      saveState();
+      if (state.sound) SFX.play('click');
+      updateHeaderAndNav();
+    }
+
+    function loadDemo10M(fromTut) {
+      const lang = state.lang;
+      state = makePreset('demo10m', lang);
+      saveState();
+      SFX.play('victory');
+      launchConfetti(80);
+      if (fromTut) document.getElementById('tutorialModal').classList.add('hidden');
+      showToast(t('demo10m') + '!', '⚡');
+      evaluateTrophies(false);
+      updateHeaderAndNav();
+      renderCurrentTab();
     }
 
     function showToast(msg, icon = '✨') {
@@ -865,602 +828,1076 @@
       el._t = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
-    function openConfirm(title, body, cb) {
-      document.getElementById('confirmTitle').textContent = title;
+    function openConfirm(body, cb) {
+      document.getElementById('confirmTitle').textContent = t('common.confirmTitle');
       document.getElementById('confirmBody').textContent = body;
-      pendingConfirmCallback = cb;
+      document.getElementById('btnConfirmCancel').textContent = t('common.cancel');
+      document.getElementById('btnConfirmOk').textContent = t('common.ok');
+      pendingConfirm = cb;
       const m = document.getElementById('confirmModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+      m.classList.remove('hidden'); m.classList.add('flex');
     }
-
     function closeConfirm(ok) {
       const m = document.getElementById('confirmModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-      if (ok && pendingConfirmCallback) pendingConfirmCallback();
-      pendingConfirmCallback = null;
+      m.classList.add('hidden'); m.classList.remove('flex');
+      if (ok && pendingConfirm) pendingConfirm();
+      pendingConfirm = null;
     }
 
-    // =========================================================================
-    // 6. タブ切り替え＆全体レンダリング
-    // =========================================================================
+    function renderTutorialText() {
+      document.getElementById('tutTitle').textContent = t('tut.title');
+      document.getElementById('tutDesc').textContent = t('tut.desc');
+      document.getElementById('tutLblName').textContent = t('tut.name');
+      document.getElementById('tutLblExp').textContent = t('tut.exp');
+      document.getElementById('tutLblAsset').textContent = t('tut.asset');
+      document.getElementById('tutBtnStart').textContent = t('tut.start');
+      document.getElementById('tutBtnDemo').textContent = t('tut.demo');
+      document.getElementById('tutName').value = state.heroName || '冒険者';
+    }
+
+    function finishTutorial(e) {
+      e.preventDefault();
+      state.heroName = document.getElementById('tutName').value.trim() || '冒険者';
+      state.monthlyBudgetTarget = Number(document.getElementById('tutExpense').value) || 200000;
+      const initA = Number(document.getElementById('tutAsset').value) || 0;
+      state.assets = initA > 0 ? [{ id: uid(), name: '初期資産 / Initial', category: '現金・預金', balance: initA, target: Math.max(initA*2, 1000000), yieldPct: 0.1, divMonths: '', nisaType: '特定・現金' }] : [];
+      state.history = [{ month: getMonthStr(), total: initA }];
+      state.tutorialDone = true;
+      saveState();
+      document.getElementById('tutorialModal').classList.add('hidden');
+      SFX.play('victory');
+      launchConfetti(60);
+      renderCurrentTab();
+    }
+
+    function updateHeaderAndNav() {
+      document.getElementById('hdrSubtitle').textContent = t('subtitle');
+      document.getElementById('btnDemo10M').textContent = t('demo10m');
+      document.getElementById('btnPrivacy').textContent = state.privacy ? '🙈' : '👁️';
+      document.getElementById('btnSound').textContent = state.sound ? '🔊' : '🔇';
+      ['ja', 'th', 'en'].forEach(l => {
+        const b = document.getElementById(`langBtn-${l}`);
+        b.className = `px-1.5 py-1 rounded transition ${state.lang === l ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'}`;
+      });
+      const icons = { dashboard: '🏰', budget: '📝', assets: '💎', adventure: '⚔️', quests: '🏆' };
+      document.querySelectorAll('#desktopNav .nav-btn').forEach(btn => {
+        const k = btn.dataset.tab;
+        btn.textContent = `${icons[k]} ${t('nav.' + k)}`;
+        btn.classList.toggle('tab-active', k === currentTab);
+      });
+      document.querySelectorAll('#mobileNav .nav-btn').forEach(btn => {
+        const k = btn.dataset.tab;
+        btn.innerHTML = `<span class="text-base">${icons[k]}</span><span class="truncate max-w-full">${t('nav.' + k)}</span>`;
+        btn.classList.toggle('tab-active', k === currentTab);
+      });
+    }
+
     function switchTab(tab) {
       currentTab = tab;
+      SFX.play('click');
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById(`tab-${tab}`).classList.remove('hidden');
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tab;
-        btn.classList.toggle('tab-active', active);
-      });
-
-      renderAll();
+      updateHeaderAndNav();
+      renderCurrentTab();
     }
 
-    function renderAll() {
-      const lv = Math.floor(state.exp / 100) + 1;
-      const expMod = state.exp % 100;
-      document.getElementById('headerLv').textContent = `Lv.${lv}`;
-      document.getElementById('headerExpBar').style.width = `${expMod}%`;
-
+    function renderCurrentTab() {
       if (currentTab === 'dashboard') renderDashboard();
       if (currentTab === 'budget') renderBudget();
       if (currentTab === 'assets') renderAssets();
+      if (currentTab === 'adventure') renderAdventure();
       if (currentTab === 'quests') renderQuests();
     }
 
     // =========================================================================
-    // 7. TAB 1: ダッシュボード描画
+    // 7. TAB 1: DASHBOARD (STATUS)
     // =========================================================================
     function renderDashboard() {
       const st = getStats();
-      const lv = Math.floor(state.exp / 100) + 1;
-      const expMod = state.exp % 100;
-      const job = getHeroJob(st.totalAssets, st.coverRate);
-
-      document.getElementById('heroLvText').textContent = `Lv.${lv}`;
-      document.getElementById('heroNameInput').value = state.heroName;
-      document.getElementById('heroJobBadge').textContent = job.name;
-      document.getElementById('heroSvgBox').innerHTML = getHeroSVG(job.key);
-      document.getElementById('heroExpText').textContent = `${expMod} / 100 EXP (累計 ${state.exp})`;
-      document.getElementById('heroExpBar').style.width = `${expMod}%`;
-
-      // 生活費モンスターHP
+      const jobName = t('jobs')[st.stage];
+      const equipName = t('equips')[st.stage];
       const remainHp = Math.max(0, st.baseExpense - st.monthlyDiv);
       const hpPct = Math.max(0, Math.min(100, (remainHp / st.baseExpense) * 100));
-      document.getElementById('bossTitle').textContent = st.coverRate >= 100 ? '生活費ドラゴン【撃破済】' : '今月の生活費モンスター';
-      document.getElementById('bossHpText').textContent = `残り HP ${fmtYen(remainHp)} / ${fmtYen(st.baseExpense)}`;
-      document.getElementById('bossHpBar').style.width = `${hpPct}%`;
-      document.getElementById('bossSubText').innerHTML = st.coverRate >= 100
-        ? `🎉 配当だけで生活費を完全カバー！自由の勇者です！`
-        : `予想月間配当（${fmtYen(st.monthlyDiv)}）で生活費の <span class="text-emerald-300 font-bold">${st.coverRate.toFixed(1)}%</span> を自動で削っています！`;
 
-      // KPI
-      document.getElementById('kpiTotalAsset').textContent = fmtYen(st.totalAssets);
-      document.getElementById('kpiAssetSub').textContent = `登録資産: ${state.assets.length}件`;
-      document.getElementById('kpiMonthCashflow').textContent = (st.mCashflow >= 0 ? '+' : '') + fmtYen(st.mCashflow);
-      document.getElementById('kpiMonthCashflow').className = `font-rpg text-xl sm:text-2xl font-bold mt-1 ${st.mCashflow >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-      document.getElementById('kpiSavingsRate').textContent = `貯蓄・投資率: ${st.savingsRate.toFixed(1)}%`;
-      document.getElementById('kpiAnnualDiv').textContent = fmtYen(st.annualDiv);
-      document.getElementById('kpiMonthlyDiv').textContent = `月平均: ${fmtYen(st.monthlyDiv)}`;
-      document.getElementById('kpiCoverRate').textContent = `${st.coverRate.toFixed(1)}%`;
-
-      // 目標クエスト
-      const goalsEl = document.getElementById('goalsList');
-      if (state.goals.length === 0) {
-        goalsEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">目標クエストがまだありません。「＋ 目標を追加」から作成しましょう！</p>`;
-      } else {
-        goalsEl.innerHTML = state.goals.map(g => {
-          const cur = g.link === 'cash' ? st.cashAssets : g.link === 'nisa' ? st.nisaAssets : st.totalAssets;
-          const pct = Math.min(100, (cur / g.target) * 100);
-          const clear = pct >= 100;
-          return `
-            <div class="rpg-sub p-3.5">
-              <div class="flex items-center justify-between gap-2 mb-1.5">
+      document.getElementById('tab-dashboard').innerHTML = `
+        <div class="rpg-card-gold p-4 sm:p-5">
+          <div class="flex flex-col md:flex-row items-center gap-5">
+            <div class="flex flex-col items-center shrink-0">
+              <div class="w-28 h-28 sm:w-32 sm:h-32 animate-float">${getHeroSVG(st.stage)}</div>
+              <span class="font-rpg text-xs px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-200 mt-1">${jobName}</span>
+              <span class="text-[10px] text-slate-400 mt-1">🗡️ ${equipName}</span>
+            </div>
+            <div class="flex-1 w-full space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <span>${clear ? '🏆' : '🎯'}</span>
-                  <span class="text-xs sm:text-sm font-bold ${clear ? 'text-amber-300' : 'text-white'}">${escapeHtml(g.title)}</span>
+                  <span class="font-rpg text-xl sm:text-2xl font-bold text-amber-300">Lv.${st.lv}</span>
+                  <input type="text" value="${esc(state.heroName)}" onchange="state.heroName=this.value.trim()||'Hero';saveState();showToast(t('common.saved'))"
+                    class="bg-transparent border-b border-dashed border-slate-500 focus:border-amber-400 focus:outline-none text-lg sm:text-xl font-bold text-white w-40 sm:w-52 px-1" />
                 </div>
-                <div class="flex items-center gap-2">
-                  <span class="font-rpg text-xs ${clear ? 'text-emerald-300' : 'text-amber-300'}">${pct.toFixed(1)}%</span>
-                  <button onclick="deleteGoal('${g.id}')" class="text-slate-500 hover:text-rose-400 text-xs" title="削除">✕</button>
+                <button onclick="snapshotAssets()" class="rpg-btn px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">${t('dash.snapshot')}</button>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-rpg text-amber-300">${t('dash.nextLv')}</span>
+                  <span class="font-rpg text-slate-300">${fmtMoney(st.nextLvRem)}</span>
+                </div>
+                <div class="w-full h-3 bg-slate-900 rounded-full border border-amber-500/40 overflow-hidden p-0.5">
+                  <div class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 transition-all duration-500" style="width:${st.lvProg}%"></div>
                 </div>
               </div>
-              <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden">
-                <div class="h-full rounded-full transition-all duration-500 ${clear ? 'bg-gradient-to-r from-amber-400 to-emerald-400' : 'bg-gradient-to-r from-sky-500 to-amber-400'}" style="width: ${pct}%"></div>
+              <div class="rpg-sub p-3">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-rpg text-[10px]">BOSS</span>
+                    <span class="font-bold text-rose-300">${st.coverRate >= 100 ? t('dash.bossDefeated') : t('dash.bossTitle')}</span>
+                  </div>
+                  <span class="font-rpg text-rose-200">${t('dash.bossHp')} ${fmtMoney(remainHp)}</span>
+                </div>
+                <div class="w-full h-3.5 bg-slate-950 rounded-full border border-rose-500/50 overflow-hidden p-0.5">
+                  <div class="h-full rounded-full bg-gradient-to-r from-rose-600 via-red-500 to-orange-400 transition-all duration-500" style="width:${hpPct}%"></div>
+                </div>
+                <p class="text-[11px] text-slate-300 mt-1.5">
+                  ${st.coverRate >= 100 ? t('dash.bossClear') : t('dash.bossSub', { div: fmtMoney(st.monthlyDiv), pct: st.coverRate.toFixed(1) })}
+                </p>
               </div>
-              <div class="flex justify-between text-[11px] text-slate-400 mt-1">
-                <span>現在: ${fmtYen(cur)}</span>
-                <span>目標: ${fmtYen(g.target)}</span>
-              </div>
-            </div>`;
-        }).join('');
-      }
+            </div>
+          </div>
+        </div>
 
-      renderDashboardCharts(st);
-    }
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rpg-card p-3.5">
+            <div class="text-xs text-slate-400 flex justify-between"><span>${t('dash.kpiAsset')}</span><span>💎</span></div>
+            <div class="font-rpg text-lg sm:text-2xl font-bold text-amber-300 mt-1">${fmtMoney(st.totalAssets)}</div>
+            <div class="text-[11px] text-slate-400 mt-1">${t('dash.kpiAssetSub', { n: state.assets.length })}</div>
+          </div>
+          <div class="rpg-card p-3.5">
+            <div class="text-xs text-slate-400 flex justify-between"><span>${t('dash.kpiMonth')}</span><span>💰</span></div>
+            <div class="font-rpg text-lg sm:text-2xl font-bold mt-1 ${st.mCashflow>=0?'text-emerald-400':'text-rose-400'}">${st.mCashflow>=0?'+':''}${fmtMoney(st.mCashflow)}</div>
+            <div class="text-[11px] text-sky-300 mt-1">${t('dash.kpiSaveRate', { pct: st.savingsRate.toFixed(1) })}</div>
+          </div>
+          <div class="rpg-card p-3.5">
+            <div class="text-xs text-slate-400 flex justify-between"><span>${t('dash.kpiDiv')}</span><span>🌱</span></div>
+            <div class="font-rpg text-lg sm:text-2xl font-bold text-emerald-300 mt-1">${fmtMoney(st.annualDiv)}</div>
+            <div class="text-[11px] text-slate-400 mt-1">${t('dash.kpiDivMonth', { div: fmtMoney(st.monthlyDiv) })}</div>
+          </div>
+          <div class="rpg-card p-3.5">
+            <div class="text-xs text-slate-400 flex justify-between"><span>${t('dash.kpiCover')}</span><span>🛡️</span></div>
+            <div class="font-rpg text-lg sm:text-2xl font-bold text-sky-300 mt-1">${st.coverRate.toFixed(1)}%</div>
+            <div class="text-[11px] text-slate-400 mt-1">${t('dash.kpiCoverSub', { exp: fmtMoney(st.baseExpense) })}</div>
+          </div>
+        </div>
 
-    function renderDashboardCharts(st) {
-      // 1. 資産配分ドーナツ
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rpg-card p-4">
+            <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('dash.chartAlloc')}</h3>
+            <div class="relative h-56 w-full"><canvas id="cAlloc"></canvas></div>
+          </div>
+          <div class="rpg-card p-4">
+            <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('dash.chartHist')}</h3>
+            <div class="relative h-56 w-full"><canvas id="cHist"></canvas></div>
+          </div>
+        </div>
+
+        <div class="rpg-card p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="font-rpg text-base text-amber-300">${t('dash.goalsTitle')}</h3>
+            <button onclick="document.getElementById('goalForm').classList.toggle('hidden')" class="rpg-btn px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">${t('dash.addGoal')}</button>
+          </div>
+          <form id="goalForm" onsubmit="addGoal(event)" class="hidden rpg-sub p-3 mb-3 grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="gTitle" required placeholder="${t('dash.goalNamePh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
+            <input id="gTarget" type="number" required min="10000" step="10000" placeholder="${t('dash.goalTargetPh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
+            <select id="gLink" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white">
+              <option value="total">${t('dash.goalLinks.total')}</option>
+              <option value="cash">${t('dash.goalLinks.cash')}</option>
+              <option value="nisa">${t('dash.goalLinks.nisa')}</option>
+            </select>
+            <button type="submit" class="rpg-btn rounded-lg bg-emerald-600 text-white text-xs font-bold py-2">${t('dash.goalSubmit')}</button>
+          </form>
+          <div class="space-y-2.5">
+            ${state.goals.length ? state.goals.map(g => {
+              const cur = g.link==='cash'?st.cashAssets:g.link==='nisa'?st.nisaAssets:st.totalAssets;
+              const pct = Math.min(100, (cur/g.target)*100);
+              return `<div class="rpg-sub p-3">
+                <div class="flex justify-between items-center text-xs mb-1">
+                  <span class="font-bold ${pct>=100?'text-amber-300':'text-white'}">${pct>=100?'🏆':'🎯'} ${esc(g.title)}</span>
+                  <div class="flex items-center gap-2"><span class="font-rpg text-amber-300">${pct.toFixed(1)}%</span>
+                  <button onclick="state.goals=state.goals.filter(x=>x.id!=='${g.id}');saveState();renderDashboard()" class="text-slate-500 hover:text-rose-400">✕</button></div>
+                </div>
+                <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-sky-500 to-amber-400" style="width:${pct}%"></div></div>
+                <div class="flex justify-between text-[11px] text-slate-400 mt-1"><span>${t('dash.goalNow')}: ${fmtMoney(cur)}</span><span>${t('dash.goalTarget')}: ${fmtMoney(g.target)}</span></div>
+              </div>`;
+            }).join('') : `<p class="text-xs text-slate-400 text-center py-3">${t('dash.noGoals')}</p>`}
+          </div>
+        </div>`;
+
+      // Charts
       const catMap = {};
-      state.assets.forEach(a => {
-        catMap[a.category] = (catMap[a.category] || 0) + (Number(a.balance) || 0);
-      });
-      const labels = Object.keys(catMap);
-      const data = Object.values(catMap).map(v => Math.round(v / 10000));
-
-      if (charts.allocation) charts.allocation.destroy();
-      charts.allocation = new Chart(document.getElementById('allocationChart'), {
+      state.assets.forEach(a => catMap[a.category] = (catMap[a.category] || 0) + (Number(a.balance) || 0));
+      if (charts.alloc) charts.alloc.destroy();
+      charts.alloc = new Chart(document.getElementById('cAlloc'), {
         type: 'doughnut',
-        data: {
-          labels: labels.length ? labels : ['未登録'],
-          datasets: [{
-            data: data.length ? data : [1],
-            backgroundColor: ['#f59e0b', '#38bdf8', '#10b981', '#a78bfa', '#fb7185'],
-            borderColor: '#0b1120',
-            borderWidth: 2
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'right', labels: { color: '#cbd5e1', font: { size: 11 } } }
-          }
-        }
+        data: { labels: Object.keys(catMap).length ? Object.keys(catMap) : ['-'], datasets: [{ data: Object.values(catMap).length ? Object.values(catMap).map(v => Math.round(v/10000)) : [1], backgroundColor: ['#f59e0b','#38bdf8','#10b981','#a78bfa','#fb7185'], borderColor: '#0b1120', borderWidth: 2 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', font: { size: 11 } } } } }
       });
 
-      // 2. 総資産推移ライン
-      const hist = [...state.history].sort((a, b) => a.month.localeCompare(b.month));
-      if (charts.history) charts.history.destroy();
-      charts.history = new Chart(document.getElementById('historyChart'), {
+      const hist = [...state.history].sort((a,b) => a.month.localeCompare(b.month));
+      if (charts.hist) charts.hist.destroy();
+      charts.hist = new Chart(document.getElementById('cHist'), {
         type: 'line',
-        data: {
-          labels: hist.map(h => h.month),
-          datasets: [{
-            label: '総資産 (万円)',
-            data: hist.map(h => Math.round(h.total / 10000)),
-            borderColor: '#fbbf24',
-            backgroundColor: 'rgba(245, 158, 11, 0.16)',
-            fill: true,
-            tension: 0.25,
-            pointRadius: 3
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.08)' } },
-            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.12)' }, beginAtZero: true }
-          }
-        }
+        data: { labels: hist.map(h => h.month), datasets: [{ label: t('dash.kpiAsset'), data: hist.map(h => Math.round(h.total/10000)), borderColor: '#fbbf24', backgroundColor: 'rgba(245,158,11,0.16)', fill: true, tension: 0.25 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
       });
     }
 
-    function updateHeroName(val) {
-      state.heroName = val.trim() || '冒険者';
-      saveState();
-      showToast('勇者の名前を変更しました！', '⚔️');
-    }
-
-    function snapshotAssetHistory() {
-      const st = getStats();
-      const ym = getCurrentMonthStr();
+    function snapshotAssets() {
+      const st = getStats(); const ym = getMonthStr();
       const idx = state.history.findIndex(h => h.month === ym);
-      if (idx >= 0) state.history[idx].total = st.totalAssets;
-      else state.history.push({ month: ym, total: st.totalAssets });
-      saveState();
-      gainExp(20, `${ym}の総資産を記録しました！`);
-      renderDashboard();
+      if (idx >= 0) state.history[idx].total = st.totalAssets; else state.history.push({ month: ym, total: st.totalAssets });
+      saveState(); SFX.play('coin'); showToast(t('common.saved'), '📸'); renderDashboard();
     }
-
-    function toggleGoalForm() {
-      document.getElementById('goalForm').classList.toggle('hidden');
-    }
-
     function addGoal(e) {
       e.preventDefault();
-      const title = document.getElementById('goalTitle').value.trim();
-      const target = Number(document.getElementById('goalTarget').value);
-      const link = document.getElementById('goalLink').value;
-      if (!title || target <= 0) return;
-      state.goals.push({ id: uid(), title, target, link });
-      saveState();
-      e.target.reset();
-      toggleGoalForm();
-      gainExp(15, '新しい目標クエストを設定！');
-      renderDashboard();
-    }
-
-    function deleteGoal(id) {
-      state.goals = state.goals.filter(g => g.id !== id);
-      saveState();
-      renderDashboard();
+      state.goals.push({ id: uid(), title: document.getElementById('gTitle').value.trim(), target: Number(document.getElementById('gTarget').value), link: document.getElementById('gLink').value });
+      saveState(); SFX.play('coin'); renderDashboard();
     }
 
     // =========================================================================
-    // 8. TAB 2: 家計簿描画＆操作
+    // 8. TAB 2: BUDGET (KAKEIBO)
     // =========================================================================
-    function updateCategoryOptions() {
-      const type = document.getElementById('txType').value;
-      const sel = document.getElementById('txCategory');
-      sel.innerHTML = CATEGORIES[type].map(c => `<option value="${c}">${c}</option>`).join('');
-    }
-
-    function shiftMonth(delta) {
-      const input = document.getElementById('budgetMonth');
-      const [y, m] = (input.value || getCurrentMonthStr()).split('-').map(Number);
-      const dt = new Date(y, m - 1 + delta, 1);
-      input.value = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
-      renderBudget();
-    }
-
-    function addTransaction(e) {
-      e.preventDefault();
-      const date = document.getElementById('txDate').value;
-      const type = document.getElementById('txType').value;
-      const category = document.getElementById('txCategory').value;
-      const amount = Number(document.getElementById('txAmount').value);
-      const memo = document.getElementById('txMemo').value.trim();
-      if (!date || amount <= 0) return;
-
-      state.transactions.unshift({ id: uid(), date, type, category, amount, memo });
-      saveState();
-      document.getElementById('txAmount').value = '';
-      document.getElementById('txMemo').value = '';
-      gainExp(15, `${category}を記録した！`);
-      renderBudget();
-    }
-
-    function deleteTransaction(id) {
-      state.transactions = state.transactions.filter(t => t.id !== id);
-      saveState();
-      renderBudget();
-    }
-
     function renderBudget() {
       const st = getStats();
-      document.getElementById('sumIncome').textContent = fmtYen(st.mIncome);
-      document.getElementById('sumExpense').textContent = fmtYen(st.mExpense);
-      document.getElementById('sumInvest').textContent = fmtYen(st.mInvest);
-      document.getElementById('sumFree').textContent = (st.mFree >= 0 ? '+' : '') + fmtYen(st.mFree);
-      document.getElementById('sumRate').textContent = `${st.savingsRate.toFixed(1)}%`;
+      const list = st.monthTx.filter(tx => txFilter === 'all' || tx.type === txFilter).sort((a,b) => b.date.localeCompare(a.date));
+      const tColors = { income: 'text-emerald-400', fixed: 'text-orange-400', variable: 'text-rose-400', invest: 'text-sky-400' };
 
-      const filter = document.getElementById('txFilter').value;
-      const list = st.monthTx
-        .filter(t => filter === 'all' || t.type === filter)
-        .sort((a, b) => b.date.localeCompare(a.date));
+      document.getElementById('tab-budget').innerHTML = `
+        <div class="rpg-card p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="font-rpg text-lg text-amber-300">${t('budget.title')}</h2>
+            <div class="flex items-center gap-2">
+              <button onclick="shiftMonth(-1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold">◀</button>
+              <input type="month" value="${budgetMonth}" onchange="budgetMonth=this.value;renderBudget()" class="rounded-lg bg-slate-900 border border-amber-500/50 px-3 py-1.5 text-xs sm:text-sm font-bold text-amber-200" />
+              <button onclick="shiftMonth(1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold">▶</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+            <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t('budget.income')}</div><div class="font-rpg text-base text-emerald-400 font-bold">${fmtMoney(st.mIncome)}</div></div>
+            <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t('budget.expense')}</div><div class="font-rpg text-base text-rose-400 font-bold">${fmtMoney(st.mExpense)}</div></div>
+            <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t('budget.invest')}</div><div class="font-rpg text-base text-sky-400 font-bold">${fmtMoney(st.mInvest)}</div></div>
+            <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t('budget.free')}</div><div class="font-rpg text-base text-amber-300 font-bold">${fmtMoney(st.mFree)}</div></div>
+            <div class="rpg-sub p-2.5 col-span-2 sm:col-span-1"><div class="text-[11px] text-slate-400">${t('budget.rate')}</div><div class="font-rpg text-base text-emerald-300 font-bold">${st.savingsRate.toFixed(1)}%</div></div>
+          </div>
+        </div>
 
-      const txEl = document.getElementById('txList');
-      if (list.length === 0) {
-        txEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">この月の記録はまだありません。</p>`;
-      } else {
-        txEl.innerHTML = list.map(t => {
-          const meta = TYPE_LABELS[t.type];
-          return `
-            <div class="rpg-sub px-3 py-2.5 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="text-[10px] px-1.5 py-0.5 rounded border ${meta.bg} ${meta.color} font-bold">${meta.label}</span>
-                  <span class="text-xs font-bold text-white truncate">${escapeHtml(t.category)}</span>
-                  <span class="text-[11px] text-slate-400">${t.date.slice(5)}</span>
+        <div class="rpg-card p-4 sm:p-5">
+          <h3 class="font-rpg text-xs sm:text-sm text-amber-300 mb-3">${t('budget.quickTitle')}</h3>
+          <form onsubmit="addTx(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+            <input id="txDate" type="date" required value="${new Date().toISOString().slice(0,10)}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
+            <select id="txType" onchange="updateTxCats()" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white">
+              <option value="invest">${t('budget.types.invest')}</option>
+              <option value="variable">${t('budget.types.variable')}</option>
+              <option value="fixed">${t('budget.types.fixed')}</option>
+              <option value="income">${t('budget.types.income')}</option>
+            </select>
+            <select id="txCat" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white"></select>
+            <input id="txAmt" type="number" required min="1" placeholder="${t('budget.amountPh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white" />
+            <input id="txMemo" type="text" placeholder="${t('budget.memoPh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
+            <button type="submit" class="rpg-btn rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs py-2">${t('budget.submit')}</button>
+          </form>
+        </div>
+
+        <div class="rpg-card p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="font-rpg text-sm text-amber-300">${t('budget.tplTitle')}</h3>
+            <div class="flex gap-2">
+              <button onclick="applyTemplates()" class="rpg-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">${t('budget.tplApply')}</button>
+              <button onclick="document.getElementById('tplForm').classList.toggle('hidden')" class="rpg-btn px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-bold">${t('budget.tplAdd')}</button>
+            </div>
+          </div>
+          <form id="tplForm" onsubmit="addTemplate(event)" class="hidden rpg-sub p-3 mb-3 grid grid-cols-1 sm:grid-cols-5 gap-2">
+            <select id="tplType" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white">
+              <option value="fixed">${t('budget.types.fixed')}</option>
+              <option value="invest">${t('budget.types.invest')}</option>
+            </select>
+            <input id="tplCat" required placeholder="カテゴリ / Category" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white" />
+            <input id="tplAmt" type="number" required min="1" placeholder="${t('budget.amountPh')}" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white" />
+            <input id="tplMemo" placeholder="${t('budget.memoPh')}" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white" />
+            <button type="submit" class="rpg-btn rounded bg-amber-500 text-slate-950 font-bold text-xs py-1.5">${t('budget.submit')}</button>
+          </form>
+          <div class="flex flex-wrap gap-2">
+            ${state.templates.map(tp => `<div class="rpg-sub px-2.5 py-1.5 text-xs flex items-center gap-2">
+              <span class="${tColors[tp.type]} font-bold">${esc(tp.category)}</span>
+              <span class="font-rpg text-amber-200">${fmtMoney(tp.amount)}</span>
+              <button onclick="state.templates=state.templates.filter(x=>x.id!=='${tp.id}');saveState();renderBudget()" class="text-slate-500 hover:text-rose-400">✕</button>
+            </div>`).join('')}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5 rpg-card p-4">
+            <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('budget.chartExp')}</h3>
+            <div class="relative h-56 w-full"><canvas id="cExp"></canvas></div>
+          </div>
+          <div class="lg:col-span-7 rpg-card p-4">
+            <div class="flex justify-between items-center mb-3">
+              <h3 class="font-rpg text-sm text-amber-300">${t('budget.txList')}</h3>
+              <select onchange="txFilter=this.value;renderBudget()" class="rounded bg-slate-900 border border-slate-600 px-2 py-1 text-xs text-white">
+                <option value="all" ${txFilter==='all'?'selected':''}>${t('budget.filterAll')}</option>
+                <option value="income" ${txFilter==='income'?'selected':''}>${t('budget.income')}</option>
+                <option value="fixed" ${txFilter==='fixed'?'selected':''}>${t('budget.types.fixed')}</option>
+                <option value="variable" ${txFilter==='variable'?'selected':''}>${t('budget.types.variable')}</option>
+                <option value="invest" ${txFilter==='invest'?'selected':''}>${t('budget.invest')}</option>
+              </select>
+            </div>
+            <div class="custom-scroll space-y-2 max-h-64 overflow-y-auto pr-1">
+              ${list.length ? list.map(tx => `<div class="rpg-sub px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2"><span class="text-xs font-bold text-white truncate">${esc(tx.category)}</span><span class="text-[10px] text-slate-400">${tx.date.slice(5)}</span></div>
+                  ${tx.memo ? `<div class="text-[11px] text-slate-400 truncate">${esc(tx.memo)}</div>` : ''}
                 </div>
-                ${t.memo ? `<div class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHtml(t.memo)}</div>` : ''}
-              </div>
-              <div class="flex items-center gap-2.5 shrink-0">
-                <span class="font-rpg text-sm font-bold ${meta.color}">${t.type === 'income' ? '+' : ''}${fmtYen(t.amount)}</span>
-                <button onclick="deleteTransaction('${t.id}')" class="text-slate-500 hover:text-rose-400 text-xs" title="削除">✕</button>
-              </div>
-            </div>`;
-        }).join('');
-      }
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="font-rpg text-sm font-bold ${tColors[tx.type]}">${tx.type==='income'?'+':''}${fmtMoney(tx.amount)}</span>
+                  <button onclick="state.transactions=state.transactions.filter(x=>x.id!=='${tx.id}');saveState();renderBudget()" class="text-slate-500 hover:text-rose-400 text-xs">✕</button>
+                </div>
+              </div>`).join('') : `<p class="text-xs text-slate-400 text-center py-6">${t('budget.noTx')}</p>`}
+            </div>
+          </div>
+        </div>`;
 
-      // 支出内訳ドーナツチャート
+      updateTxCats();
       const expMap = {};
-      st.monthTx.filter(t => t.type === 'fixed' || t.type === 'variable').forEach(t => {
-        expMap[t.category] = (expMap[t.category] || 0) + t.amount;
-      });
-      const eLabels = Object.keys(expMap);
-      const eData = Object.values(expMap);
-
-      if (charts.expense) charts.expense.destroy();
-      charts.expense = new Chart(document.getElementById('expenseChart'), {
+      st.monthTx.filter(tx => tx.type==='fixed'||tx.type==='variable').forEach(tx => expMap[tx.category] = (expMap[tx.category]||0) + tx.amount);
+      if (charts.exp) charts.exp.destroy();
+      charts.exp = new Chart(document.getElementById('cExp'), {
         type: 'doughnut',
-        data: {
-          labels: eLabels.length ? eLabels : ['支出なし'],
-          datasets: [{
-            data: eData.length ? eData : [1],
-            backgroundColor: ['#f43f5e', '#fb923c', '#f59e0b', '#a78bfa', '#38bdf8', '#ec4899'],
-            borderColor: '#0b1120',
-            borderWidth: 2
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', font: { size: 11 } } } }
-        }
+        data: { labels: Object.keys(expMap).length?Object.keys(expMap):['-'], datasets: [{ data: Object.values(expMap).length?Object.values(expMap):[1], backgroundColor: ['#f43f5e','#fb923c','#f59e0b','#a78bfa','#38bdf8'], borderColor: '#0b1120', borderWidth: 2 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', font: { size: 11 } } } } }
       });
     }
 
-    // =========================================================================
-    // 9. TAB 3: 資産・NISA描画＆操作
-    // =========================================================================
-    function setNisaMode(mode) {
-      state.nisaMode = mode;
-      saveState();
-      evaluateTrophies(true);
-      renderAssets();
+    function updateTxCats() {
+      const sel = document.getElementById('txCat');
+      const tp = document.getElementById('txType')?.value || 'invest';
+      if (sel) sel.innerHTML = TX_CATS[tp].map(c => `<option value="${c}">${c}</option>`).join('');
     }
-
-    function updateNisaAnnual() {
-      state.nisaAnnual = {
-        growth: Math.max(0, Number(document.getElementById('inNisaGrowth').value) || 0),
-        tsumitate: Math.max(0, Number(document.getElementById('inNisaTsumi').value) || 0)
-      };
-      saveState();
-      evaluateTrophies(true);
-      renderAssets();
+    function shiftMonth(d) {
+      const [y, m] = budgetMonth.split('-').map(Number);
+      const dt = new Date(y, m - 1 + d, 1);
+      budgetMonth = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`;
+      renderBudget();
     }
-
-    function addAsset(e) {
+    function addTx(e) {
       e.preventDefault();
-      const name = document.getElementById('asName').value.trim();
-      const category = document.getElementById('asCat').value;
-      const balance = Number(document.getElementById('asBalance').value) || 0;
-      const target = Number(document.getElementById('asTarget').value) || Math.max(balance, 1000000);
-      const yieldPct = Number(document.getElementById('asYield').value) || 0;
-      const nisaType = document.getElementById('asNisa').value;
-      if (!name) return;
-
-      state.assets.push({ id: uid(), name, category, balance, target, yieldPct, nisaType });
-      saveState();
-      e.target.reset();
-      gainExp(25, `資産「${name}」を追加！`);
-      renderAssets();
+      const type = document.getElementById('txType').value;
+      const amount = Number(document.getElementById('txAmt').value);
+      state.transactions.unshift({ id: uid(), date: document.getElementById('txDate').value, type, category: document.getElementById('txCat').value, amount, memo: document.getElementById('txMemo').value.trim() });
+      if (type === 'invest') {
+        const g = Math.max(10, Math.floor(amount / 1000) * 10);
+        state.adventure.gold += g;
+        SFX.play('coin');
+        showToast(t('budget.goldEarned', { g }), '🪙');
+      } else { SFX.play('click'); showToast(t('common.saved')); }
+      saveState(); evaluateTrophies(true); renderBudget();
+    }
+    function addTemplate(e) {
+      e.preventDefault();
+      state.templates.push({ id: uid(), type: document.getElementById('tplType').value, category: document.getElementById('tplCat').value.trim(), amount: Number(document.getElementById('tplAmt').value), memo: document.getElementById('tplMemo').value.trim() });
+      saveState(); SFX.play('click'); renderBudget();
+    }
+    function applyTemplates() {
+      if (!state.templates.length) return;
+      let earnedG = 0;
+      state.templates.forEach(tp => {
+        state.transactions.unshift({ id: uid(), date: `${budgetMonth}-01`, type: tp.type, category: tp.category, amount: tp.amount, memo: tp.memo });
+        if (tp.type === 'invest') earnedG += Math.floor(tp.amount / 1000) * 10;
+      });
+      if (earnedG > 0) { state.adventure.gold += earnedG; SFX.play('coin'); showToast(t('budget.goldEarned', { g: earnedG }), '🪙'); }
+      else { SFX.play('click'); showToast(t('common.saved')); }
+      saveState(); evaluateTrophies(true); renderBudget();
     }
 
-    function updateAssetBalance(id, newVal) {
-      const a = state.assets.find(x => x.id === id);
-      if (!a) return;
-      a.balance = Math.max(0, Number(newVal) || 0);
-      saveState();
-      gainExp(10, `残高を更新！`);
-      renderAssets();
-    }
-
-    function deleteAsset(id) {
-      state.assets = state.assets.filter(a => a.id !== id);
-      saveState();
-      renderAssets();
-    }
-
+    // =========================================================================
+    // 9. TAB 3: ASSETS & NISA + DIVIDEND CALENDAR
+    // =========================================================================
     function renderAssets() {
       const st = getStats();
-      const isCouple = state.nisaMode === 'couple';
-      const maxG = isCouple ? 480 : 240;
-      const maxT = isCouple ? 240 : 120;
-      const maxL = isCouple ? 3600 : 1800;
+      const isC = state.nisaMode === 'couple';
+      const maxG = isC ? 480 : 240, maxT = isC ? 240 : 120, maxL = isC ? 3600 : 1800;
+      const uG = state.nisaAnnual?.growth || 0, uT = state.nisaAnnual?.tsumitate || 0, uL = Math.round(st.nisaAssets / 10000);
 
-      document.getElementById('nisaSingleBtn').className = `px-3 py-1.5 rounded-md text-xs font-bold transition ${!isCouple ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'}`;
-      document.getElementById('nisaCoupleBtn').className = `px-3 py-1.5 rounded-md text-xs font-bold transition ${isCouple ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'}`;
+      document.getElementById('tab-assets').innerHTML = `
+        <div class="rpg-card-gold p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div><h2 class="font-rpg text-lg text-amber-300">${t('assets.nisaTitle')}</h2><p class="text-xs text-slate-400">${t('assets.nisaSub')}</p></div>
+            <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-700">
+              <button onclick="state.nisaMode='single';saveState();renderAssets()" class="px-3 py-1 rounded text-xs font-bold ${!isC?'bg-amber-500 text-slate-950':'text-slate-400'}">${t('assets.single')}</button>
+              <button onclick="state.nisaMode='couple';saveState();renderAssets()" class="px-3 py-1 rounded text-xs font-bold ${isC?'bg-amber-500 text-slate-950':'text-slate-400'}">${t('assets.couple')}</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="rpg-sub p-3 space-y-2">
+              <div class="flex justify-between text-xs"><span class="font-bold text-amber-300">${t('assets.growth')}</span><span class="font-rpg">${Math.min(100,(uG/maxG)*100).toFixed(0)}%</span></div>
+              <div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-amber-400" style="width:${Math.min(100,(uG/maxG)*100)}%"></div></div>
+              <div class="flex justify-between items-center text-xs"><span class="text-slate-400">${t('assets.usedMan')}</span>
+                <div><input type="number" value="${uG}" onchange="state.nisaAnnual.growth=Number(this.value)||0;saveState();renderAssets()" class="w-16 rounded bg-slate-900 border border-slate-600 px-1.5 py-0.5 text-right font-bold text-white" /> / ${maxG}</div>
+              </div>
+            </div>
+            <div class="rpg-sub p-3 space-y-2">
+              <div class="flex justify-between text-xs"><span class="font-bold text-sky-300">${t('assets.tsumi')}</span><span class="font-rpg">${Math.min(100,(uT/maxT)*100).toFixed(0)}%</span></div>
+              <div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-sky-400" style="width:${Math.min(100,(uT/maxT)*100)}%"></div></div>
+              <div class="flex justify-between items-center text-xs"><span class="text-slate-400">${t('assets.usedMan')}</span>
+                <div><input type="number" value="${uT}" onchange="state.nisaAnnual.tsumitate=Number(this.value)||0;saveState();renderAssets()" class="w-16 rounded bg-slate-900 border border-slate-600 px-1.5 py-0.5 text-right font-bold text-white" /> / ${maxT}</div>
+              </div>
+            </div>
+            <div class="rpg-sub p-3 space-y-2">
+              <div class="flex justify-between text-xs"><span class="font-bold text-emerald-300">${t('assets.life')}</span><span class="font-rpg">${Math.min(100,(uL/maxL)*100).toFixed(1)}%</span></div>
+              <div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:${Math.min(100,(uL/maxL)*100)}%"></div></div>
+              <div class="flex justify-between text-xs pt-1"><span class="font-bold">${state.privacy?'***':uL.toLocaleString()}</span><span class="text-slate-400">/ ${maxL.toLocaleString()} ${t('common.man')}</span></div>
+            </div>
+          </div>
+        </div>
 
-      const usedG = state.nisaAnnual?.growth || 0;
-      const usedT = state.nisaAnnual?.tsumitate || 0;
-      const usedL = Math.round(st.nisaAssets / 10000);
+        <div class="rpg-card p-4 sm:p-5 space-y-3">
+          <div class="text-xs font-bold text-sky-300">${t('assets.presetTitle')}</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${ETF_PRESETS.map((p, i) => `<button type="button" onclick="fillPreset(${i})" class="rpg-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] text-amber-200">${p.name} (${p.yld}%)</button>`).join('')}
+          </div>
+          <h3 class="font-rpg text-sm text-amber-300 pt-2">${t('assets.addTitle')}</h3>
+          <form onsubmit="addAsset(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+            <input id="asName" required placeholder="${t('assets.namePh')}" class="lg:col-span-2 rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
+            <select id="asCat" class="rounded-lg bg-slate-900 border border-slate-600 px-2 py-2 text-xs text-white">
+              <option value="高配当株・ETF">高配当株・ETF</option><option value="インデックス投信">インデックス投信</option><option value="現金・預金">現金・預金</option><option value="個別株・その他">個別株・その他</option>
+            </select>
+            <input id="asBal" type="number" required min="0" step="1000" placeholder="${t('assets.balPh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white" />
+            <input id="asYld" type="number" min="0" max="20" step="0.1" value="0" placeholder="${t('assets.yldPh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
+            <input id="asMonths" placeholder="${t('assets.divMonthPh')}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
+            <select id="asNisa" class="lg:col-span-2 rounded-lg bg-slate-900 border border-slate-600 px-2 py-2 text-xs text-white">
+              <option value="成長枠">NISA成長枠</option><option value="つみたて枠">NISAつみたて枠</option><option value="特定・現金">特定・現金</option>
+            </select>
+            <button type="submit" class="lg:col-span-4 rpg-btn rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2">${t('assets.addBtn')}</button>
+          </form>
+        </div>
 
-      document.getElementById('inNisaGrowth').value = usedG;
-      document.getElementById('nisaGrowthMax').textContent = `/ ${maxG}万`;
-      const pctG = Math.min(100, (usedG / maxG) * 100);
-      document.getElementById('nisaGrowthPct').textContent = `${pctG.toFixed(0)}%`;
-      document.getElementById('nisaGrowthBar').style.width = `${pctG}%`;
+        <div class="rpg-card p-4">
+          <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('assets.calTitle')}</h3>
+          <div class="relative h-48 w-full"><canvas id="cDivCal"></canvas></div>
+        </div>
 
-      document.getElementById('inNisaTsumi').value = usedT;
-      document.getElementById('nisaTsumiMax').textContent = `/ ${maxT}万`;
-      const pctT = Math.min(100, (usedT / maxT) * 100);
-      document.getElementById('nisaTsumiPct').textContent = `${pctT.toFixed(0)}%`;
-      document.getElementById('nisaTsumiBar').style.width = `${pctT}%`;
-
-      const pctL = Math.min(100, (usedL / maxL) * 100);
-      document.getElementById('nisaLifeUsed').textContent = `${usedL.toLocaleString()}万円`;
-      document.getElementById('nisaLifeMax').textContent = `/ ${maxL.toLocaleString()}万円`;
-      document.getElementById('nisaLifePct').textContent = `${pctL.toFixed(1)}%`;
-      document.getElementById('nisaLifeBar').style.width = `${pctL}%`;
-
-      // 資産一覧
-      const el = document.getElementById('assetList');
-      if (state.assets.length === 0) {
-        el.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">資産がまだ登録されていません。</p>`;
-        return;
-      }
-      el.innerHTML = state.assets.map(a => {
-        const pct = a.target > 0 ? Math.min(100, (a.balance / a.target) * 100) : 0;
-        const estDiv = a.balance * ((a.yieldPct || 0) / 100);
-        return `
-          <div class="rpg-sub p-3.5 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
+        <div class="rpg-card p-4 sm:p-5">
+          <div class="flex justify-between items-center mb-3"><h3 class="font-rpg text-base text-amber-300">${t('assets.listTitle')}</h3><span class="text-[11px] text-slate-400">${t('assets.listHint')}</span></div>
+          <div class="space-y-2.5">
+            ${state.assets.length ? state.assets.map(a => {
+              const est = (Number(a.balance)||0) * ((Number(a.yieldPct)||0)/100);
+              return `<div class="rpg-sub p-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2"><span class="text-sm font-bold text-white">${esc(a.name)}</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">${a.nisaType}</span></div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${t('assets.yld')} ${a.yieldPct}% ／ ${t('assets.estDiv')}: <span class="text-emerald-300 font-bold">${fmtMoney(est)}</span></div>
+                </div>
                 <div class="flex items-center gap-2">
-                  <span class="text-sm font-bold text-white">${escapeHtml(a.name)}</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">${a.category}</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300">${a.nisaType}</span>
+                  <input type="number" value="${a.balance}" step="10000" onchange="updateAssetBal('${a.id}',this.value)" class="w-28 rounded bg-slate-900 border border-amber-500/50 px-2 py-1 text-right font-rpg text-sm font-bold text-amber-300" />
+                  <button onclick="state.assets=state.assets.filter(x=>x.id!=='${a.id}');saveState();renderAssets()" class="text-slate-500 hover:text-rose-400 text-xs">✕</button>
                 </div>
-                <div class="text-[11px] text-slate-400 mt-0.5">
-                  利回り ${a.yieldPct}% ／ 予想年間配当: <span class="text-emerald-300 font-bold">${fmtYen(estDiv)}</span>
-                </div>
-              </div>
-              <div class="flex items-center gap-2">
-                <div class="flex items-center gap-1">
-                  <span class="text-xs text-slate-400">¥</span>
-                  <input type="number" value="${a.balance}" step="10000" onchange="updateAssetBalance('${a.id}', this.value)"
-                    class="w-28 rounded bg-slate-900 border border-amber-500/50 px-2 py-1 text-right font-rpg text-sm font-bold text-amber-300 focus:outline-none" />
-                </div>
-                <button onclick="deleteAsset('${a.id}')" class="text-slate-500 hover:text-rose-400 text-xs px-1" title="削除">✕</button>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <div class="flex-1 h-2 bg-slate-950 rounded-full overflow-hidden">
-                <div class="h-full bg-gradient-to-r from-sky-500 to-emerald-400" style="width: ${pct}%"></div>
-              </div>
-              <span class="text-[11px] font-rpg text-slate-300 w-24 text-right">${pct.toFixed(0)}% / ${(a.target/10000).toLocaleString()}万</span>
-            </div>
-          </div>`;
-      }).join('');
+              </div>`;
+            }).join('') : `<p class="text-xs text-slate-400 text-center py-4">${t('assets.noAssets')}</p>`}
+          </div>
+        </div>`;
+
+      // Monthly Dividend Calendar Chart
+      const monthlyArr = new Array(12).fill(0);
+      state.assets.forEach(a => {
+        const ann = (Number(a.balance)||0) * ((Number(a.yieldPct)||0)/100);
+        if (ann <= 0) return;
+        const ms = (a.divMonths || '6,12').split(',').map(x => parseInt(x.trim())).filter(m => m >= 1 && m <= 12);
+        const listM = ms.length ? ms : [6, 12];
+        listM.forEach(m => monthlyArr[m - 1] += Math.round(ann / listM.length));
+      });
+      if (charts.divCal) charts.divCal.destroy();
+      charts.divCal = new Chart(document.getElementById('cDivCal'), {
+        type: 'bar',
+        data: { labels: t('common.months'), datasets: [{ data: state.privacy ? monthlyArr.map(()=>0) : monthlyArr, backgroundColor: '#10b981', borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
+      });
+    }
+
+    function fillPreset(i) {
+      const p = ETF_PRESETS[i];
+      document.getElementById('asName').value = p.name;
+      document.getElementById('asCat').value = p.cat;
+      document.getElementById('asYld').value = p.yld;
+      document.getElementById('asMonths').value = p.months;
+      document.getElementById('asNisa').value = p.nisa;
+      SFX.play('click');
+    }
+    function addAsset(e) {
+      e.preventDefault();
+      state.assets.push({
+        id: uid(), name: document.getElementById('asName').value.trim(), category: document.getElementById('asCat').value,
+        balance: Number(document.getElementById('asBal').value) || 0, target: 1000000,
+        yieldPct: Number(document.getElementById('asYld').value) || 0, divMonths: document.getElementById('asMonths').value.trim(),
+        nisaType: document.getElementById('asNisa').value
+      });
+      saveState(); SFX.play('coin'); evaluateTrophies(true); renderAssets();
+    }
+    function updateAssetBal(id, val) {
+      const a = state.assets.find(x => x.id === id);
+      if (a) { a.balance = Math.max(0, Number(val) || 0); saveState(); SFX.play('click'); evaluateTrophies(true); renderAssets(); }
     }
 
     // =========================================================================
-    // 10. TAB 4: クエスト＆実績＆データ管理
+    // 10. TAB 4: ADVENTURE MODE (HERO + MONSTERS ROGUELIKE)
     // =========================================================================
+    function getHeroCombatStats() {
+      const st = getStats();
+      const heroHp = 80 + st.lv * 6;
+      const heroAtk = 15 + Math.floor(st.lv * 1.8);
+      const heroMaxMp = 10 + Math.floor(st.lv / 5) * 2;
+      const passives = HERO_PASSIVES.filter(p => st.totalAssets >= p.req).map(p => p.id);
+      return { st, heroHp, heroAtk, heroMaxMp, passives };
+    }
+
+    function getMonsterStats(mId) {
+      const base = MONSTERS.find(m => m.id === mId);
+      const owned = state.adventure.monsters.find(m => m.id === mId);
+      const lb = owned ? owned.lb : 0;
+      const mult = 1 + lb * 0.15;
+      return { ...base, lb, hp: Math.round(base.hp * mult), atk: Math.round(base.atk * mult) };
+    }
+
+    function renderAdventure() {
+      const hc = getHeroCombatStats();
+      document.getElementById('tab-adventure').innerHTML = `
+        <div class="rpg-card-gold p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+            <div><div class="text-[10px] text-slate-400">${t('adv.gold')}</div><div class="font-rpg text-lg sm:text-xl text-amber-300 font-bold">🪙 ${state.adventure.gold.toLocaleString()} G</div></div>
+            <div><div class="text-[10px] text-slate-400">${t('adv.maxFloor')}</div><div class="font-rpg text-lg sm:text-xl text-sky-300 font-bold">🏰 ${state.adventure.maxFloor}F</div></div>
+            <div><div class="text-[10px] text-slate-400">${t('adv.heroAura')}</div><div class="font-rpg text-xs sm:text-sm text-emerald-300 font-bold">Lv.${hc.st.lv} (ATK ${hc.heroAtk} / MP ${hc.heroMaxMp})</div></div>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="advSubTab='dungeon';SFX.play('click');renderAdventure()" class="rpg-btn px-3 py-1.5 rounded-lg border text-xs font-bold ${advSubTab==='dungeon'?'tab-active':'border-slate-600 bg-slate-800 text-slate-300'}">${t('adv.subDungeon')}</button>
+            <button onclick="advSubTab='eggs';SFX.play('click');renderAdventure()" class="rpg-btn px-3 py-1.5 rounded-lg border text-xs font-bold ${advSubTab==='eggs'?'tab-active':'border-slate-600 bg-slate-800 text-slate-300'}">${t('adv.subEggs')}</button>
+            <button onclick="advSubTab='skills';SFX.play('click');renderAdventure()" class="rpg-btn px-3 py-1.5 rounded-lg border text-xs font-bold ${advSubTab==='skills'?'tab-active':'border-slate-600 bg-slate-800 text-slate-300'}">${t('adv.subSkills')}</button>
+          </div>
+        </div>
+        <div id="advContent"></div>`;
+
+      if (advSubTab === 'dungeon') renderDungeonView();
+      if (advSubTab === 'eggs') renderEggShopView();
+      if (advSubTab === 'skills') renderHeroSkillsView();
+    }
+
+    function startDungeonRun() {
+      const hc = getHeroCombatStats();
+      const partyMons = state.adventure.party.map(id => getMonsterStats(id));
+      const maxHp = hc.heroHp + partyMons.reduce((s, m) => s + m.hp, 0);
+      const baseAtk = hc.heroAtk + partyMons.reduce((s, m) => s + m.atk, 0);
+      run = {
+        floor: 1, phase: 'route', partyHp: maxHp, partyMaxHp: maxHp,
+        heroAtk: hc.heroAtk, partyAtk: baseAtk, heroMp: hc.heroMaxMp, heroMaxMp: hc.heroMaxMp,
+        shield: 0, shieldTurns: 0, atkBuffTurns: 0, reviveUsed: false, turn: 1,
+        passives: hc.passives, relics: [], enemy: null, routes: [], relicChoices: [], logs: [], showSpells: false
+      };
+      generateRoutes();
+      SFX.play('click');
+      renderDungeonView();
+    }
+
+    function generateRoutes() {
+      if (run.floor % 5 === 0) {
+        run.routes = [{ type: 'boss' }];
+      } else {
+        const pool = ['battle', 'elite', 'rest', 'event'];
+        run.routes = [{ type: 'battle' }, { type: pool[1 + Math.floor(Math.random() * 3)] }];
+      }
+      run.phase = 'route';
+    }
+
+    function pickRoute(idx) {
+      const r = run.routes[idx];
+      SFX.play('click');
+      if (r.type === 'rest') {
+        const heal = Math.round(run.partyMaxHp * 0.45);
+        run.partyHp = Math.min(run.partyMaxHp, run.partyHp + heal);
+        run.heroMp = run.heroMaxMp;
+        run.logs = [`🏕️ HP +${heal} & MP MAX!`];
+        SFX.play('heal');
+        advanceFloor();
+        return;
+      }
+      if (r.type === 'event') {
+        const bonusG = 80 + run.floor * 25;
+        state.adventure.gold += bonusG;
+        saveState();
+        SFX.play('coin');
+        showToast(`✨ +${bonusG}G!`, '🪙');
+        advanceFloor();
+        return;
+      }
+      // Start Battle
+      const isBoss = r.type === 'boss';
+      const isElite = r.type === 'elite';
+      const tpl = isBoss ? ENEMIES[4] : ENEMIES[Math.floor(Math.random() * 4)];
+      const scale = 1 + (run.floor - 1) * 0.25;
+      const mult = isBoss ? 2.4 : isElite ? 1.5 : 1.0;
+      run.enemy = {
+        ...tpl, isBoss, isElite,
+        maxHp: Math.round(75 * scale * mult),
+        hp: Math.round(75 * scale * mult),
+        atk: Math.round(14 * scale * (isBoss ? 1.5 : isElite ? 1.25 : 1.0))
+      };
+      run.turn = 1; run.shieldTurns = 0; run.atkBuffTurns = 0; run.showSpells = false;
+      run.shield = run.passives.includes('emg_shield') ? Math.round(run.partyMaxHp * 0.20) : 0;
+      run.logs = [`⚔️ ${run.floor}F: ${run.enemy.icon} ${run.enemy.name[state.lang]}!`];
+      run.phase = 'battle';
+      renderDungeonView();
+    }
+
+    function getRelicMult(key) {
+      return run.relics.reduce((s, r) => s + (r.effect[key] || 0), 0);
+    }
+
+    function battleAction(action, spellId = null) {
+      if (!run || run.phase !== 'battle') return;
+      const st = getStats();
+      const atkMult = 1 + getRelicMult('atkPct') + (run.atkBuffTurns > 0 ? 0.40 : 0) + (run.passives.includes('comp_wind') ? (run.turn - 1) * 0.05 : 0);
+      const critChance = 0.1 + (run.passives.includes('upper_aura') ? 0.20 : 0);
+      const isCrit = Math.random() < critChance;
+      let guarding = false;
+
+      if (action === 'attack') {
+        let dmg = Math.round(run.partyAtk * atkMult * (isCrit ? 1.5 : 1.0));
+        run.enemy.hp = Math.max(0, run.enemy.hp - dmg);
+        run.heroMp = Math.min(run.heroMaxMp, run.heroMp + 2);
+        run.logs.push(`⚔️ ${dmg}${isCrit ? ' CRIT!' : ''} dmg! (+2 MP)`);
+        SFX.play('attack');
+      } else if (action === 'guard') {
+        guarding = true;
+        run.heroMp = Math.min(run.heroMaxMp, run.heroMp + 4);
+        run.logs.push(`🛡️ Guard & Charge! (+4 MP)`);
+        SFX.play('heal');
+      } else if (action === 'spell') {
+        const sp = HERO_SPELLS.find(x => x.id === spellId);
+        if (!sp || run.heroMp < sp.mp) return;
+        run.heroMp -= sp.mp;
+        run.showSpells = false;
+        SFX.play('spell');
+        if (sp.id === 'frugal_slash') {
+          const dmg = Math.round(run.heroAtk * 1.6 * atkMult);
+          run.enemy.hp = Math.max(0, run.enemy.hp - dmg);
+          run.logs.push(`🗡️ ${sp.name[state.lang]}: ${dmg} dmg!`);
+        } else if (sp.id === 'div_heal') {
+          const heal = Math.round(run.partyMaxHp * 0.35 + st.monthlyDiv / 800);
+          run.partyHp = Math.min(run.partyMaxHp, run.partyHp + heal);
+          run.logs.push(`💚 ${sp.name[state.lang]}: HP +${heal}!`);
+        } else if (sp.id === 'dca_barrier') {
+          const sh = Math.round(run.partyMaxHp * 0.30);
+          run.shield += sh; run.shieldTurns = 2;
+          run.logs.push(`🛡️ ${sp.name[state.lang]}: Shield +${sh}!`);
+        } else if (sp.id === 'dip_meteor') {
+          const low = (run.partyHp / run.partyMaxHp) < 0.6;
+          const dmg = Math.round(run.partyAtk * 2.8 * (low ? 1.5 : 1.0) * atkMult);
+          run.enemy.hp = Math.max(0, run.enemy.hp - dmg);
+          run.logs.push(`☄️ ${sp.name[state.lang]}: ${dmg} dmg${low ? ' (LOW HP BONUS!)' : ''}!`);
+        } else if (sp.id === 'compound_burst') {
+          run.atkBuffTurns = 3;
+          const dmg = Math.round(run.partyAtk * 2.5 * atkMult);
+          run.enemy.hp = Math.max(0, run.enemy.hp - dmg);
+          run.logs.push(`⚡ ${sp.name[state.lang]}: ATK+40% & ${dmg} dmg!`);
+        } else if (sp.id === 'fire_ultima') {
+          const dmg = Math.round(run.partyAtk * 4.5 * atkMult);
+          const heal = Math.round(run.partyMaxHp * 0.50);
+          run.enemy.hp = Math.max(0, run.enemy.hp - dmg);
+          run.partyHp = Math.min(run.partyMaxHp, run.partyHp + heal);
+          run.logs.push(`🌟 ${sp.name[state.lang]}: ${dmg} dmg & HP +${heal}!`);
+        }
+      }
+
+      // Check Victory
+      if (run.enemy.hp <= 0) {
+        const gMult = 1 + getRelicMult('goldPct') + (run.passives.includes('upper_aura') ? 0.25 : 0);
+        const dropG = Math.round((40 + run.floor * 18) * (run.enemy.isBoss ? 3 : run.enemy.isElite ? 1.6 : 1) * gMult);
+        state.adventure.gold += dropG;
+        if (run.floor > state.adventure.maxFloor) state.adventure.maxFloor = run.floor;
+        const winHeal = Math.round(run.partyMaxHp * getRelicMult('healWin'));
+        if (winHeal > 0) run.partyHp = Math.min(run.partyMaxHp, run.partyHp + winHeal);
+        saveState(); evaluateTrophies(true);
+        SFX.play('victory');
+        if (run.enemy.isBoss) launchConfetti(70);
+        showToast(`🏆 +${dropG}G!`, '🪙');
+        // Pick 3 random relics
+        run.relicChoices = [...RELICS].sort(() => Math.random() - 0.5).slice(0, 3);
+        run.phase = 'relic';
+        renderAdventure();
+        return;
+      }
+
+      // Enemy Turn
+      let eDmg = run.enemy.atk;
+      if (guarding) eDmg *= 0.5;
+      if (run.shieldTurns > 0) { eDmg *= 0.75; run.shieldTurns--; }
+      if (run.passives.includes('div_ward')) eDmg *= 0.85;
+      eDmg *= Math.max(0.4, 1 - getRelicMult('defPct'));
+      eDmg = Math.max(1, Math.round(eDmg));
+
+      if (run.shield > 0) {
+        const abs = Math.min(run.shield, eDmg);
+        run.shield -= abs;
+        eDmg -= abs;
+      }
+      run.partyHp = Math.max(0, run.partyHp - eDmg);
+      run.logs.push(`💥 Enemy: -${eDmg} HP`);
+      SFX.play('hit');
+
+      // End of turn passives / regen
+      const mpRegen = (run.passives.includes('fire_wings') ? 1 : 0) + getRelicMult('mpTurn');
+      if (mpRegen > 0) run.heroMp = Math.min(run.heroMaxMp, run.heroMp + mpRegen);
+      if (run.atkBuffTurns > 0) run.atkBuffTurns--;
+      run.turn++;
+
+      // Check Defeat / Revive
+      if (run.partyHp <= 0) {
+        if (run.passives.includes('fire_wings') && !run.reviveUsed) {
+          run.reviveUsed = true;
+          run.partyHp = Math.round(run.partyMaxHp * 0.5);
+          run.logs.push(`🕊️ FIRE Wings Auto-Revive!`);
+          SFX.play('heal');
+        } else {
+          run.phase = 'gameover';
+        }
+      }
+      renderDungeonView();
+    }
+
+    function pickRelic(idx) {
+      run.relics.push(run.relicChoices[idx]);
+      SFX.play('coin');
+      advanceFloor();
+    }
+    function advanceFloor() {
+      run.floor++;
+      generateRoutes();
+      renderDungeonView();
+    }
+
+    function renderDungeonView() {
+      const box = document.getElementById('advContent');
+      const hc = getHeroCombatStats();
+      if (!run) {
+        const partyMons = state.adventure.party.map(id => getMonsterStats(id));
+        box.innerHTML = `
+          <div class="rpg-card p-5 text-center space-y-4">
+            <div class="flex justify-center items-center gap-3">
+              <div class="w-20 h-20 animate-float">${getHeroSVG(hc.st.stage)}</div>
+              ${partyMons.map(m => `<div class="rpg-sub p-2 text-center"><div class="text-2xl">${m.icon}</div><div class="text-[10px] text-amber-200">${m.name[state.lang]}</div></div>`).join('')}
+            </div>
+            <p class="text-xs text-slate-300">${t('adv.needParty')}</p>
+            <button onclick="startDungeonRun()" class="rpg-btn px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-sm shadow-lg">${t('adv.startRun')}</button>
+          </div>`;
+        return;
+      }
+
+      const hpPct = (run.partyHp / run.partyMaxHp) * 100;
+      const mpPct = (run.heroMp / run.heroMaxMp) * 100;
+      let bodyHtml = '';
+
+      if (run.phase === 'route') {
+        bodyHtml = `<div class="text-center space-y-3 py-3">
+          <div class="font-rpg text-sm text-amber-300">${t('adv.chooseRoute')} (${run.floor}F)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg mx-auto">
+            ${run.routes.map((r, i) => `<button onclick="pickRoute(${i})" class="rpg-btn rpg-sub hover:border-amber-400 p-4 text-sm font-bold text-white">${t('adv.routes.' + r.type)}</button>`).join('')}
+          </div>
+        </div>`;
+      } else if (run.phase === 'battle') {
+        const ePct = (run.enemy.hp / run.enemy.maxHp) * 100;
+        bodyHtml = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center py-2">
+            <div class="rpg-sub p-4 text-center space-y-2">
+              <div class="text-5xl animate-float">${run.enemy.icon}</div>
+              <div class="font-rpg text-base text-rose-300">${run.enemy.name[state.lang]}</div>
+              <div class="h-3 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-rose-500 transition-all" style="width:${ePct}%"></div></div>
+              <div class="text-xs font-rpg text-rose-200">HP ${run.enemy.hp} / ${run.enemy.maxHp} (ATK ${run.enemy.atk})</div>
+            </div>
+            <div class="space-y-2.5">
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="battleAction('attack')" class="rpg-btn py-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">${t('adv.actAttack')}</button>
+                <button onclick="run.showSpells=!run.showSpells;renderDungeonView()" class="rpg-btn py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">${t('adv.actSpell')}</button>
+                <button onclick="battleAction('guard')" class="rpg-btn py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">${t('adv.actGuard')}</button>
+              </div>
+              ${run.showSpells ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                ${HERO_SPELLS.map(sp => {
+                  const unlocked = hc.st.totalAssets >= sp.req;
+                  const canCast = unlocked && run.heroMp >= sp.mp;
+                  return `<button onclick="battleAction('spell','${sp.id}')" ${canCast?'':'disabled'} class="rpg-btn text-left p-2 rounded-lg border text-xs ${unlocked?'border-indigo-400/60 bg-indigo-950/50 text-white':'border-slate-700 bg-slate-900/60 text-slate-500'}">
+                    <div class="flex justify-between font-bold"><span>${sp.icon} ${sp.name[state.lang]}</span><span class="text-sky-300">${unlocked ? `MP ${sp.mp}` : `🔒 ${fmtMoney(sp.req)}`}</span></div>
+                    <div class="text-[10px] text-slate-400 truncate">${sp.desc[state.lang]}</div>
+                  </button>`;
+                }).join('')}
+              </div>` : ''}
+              <div class="rpg-sub p-2.5 h-24 overflow-y-auto custom-scroll text-xs space-y-1 text-slate-200">
+                ${run.logs.slice(-6).map(l => `<div>${l}</div>`).join('')}
+              </div>
+            </div>
+          </div>`;
+      } else if (run.phase === 'relic') {
+        bodyHtml = `<div class="text-center space-y-3 py-3">
+          <div class="font-rpg text-base text-amber-300">${t('adv.chooseRelic')}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            ${run.relicChoices.map((r, i) => `<button onclick="pickRelic(${i})" class="rpg-btn rpg-sub hover:border-amber-400 p-3 text-center space-y-1">
+              <div class="text-2xl">${r.icon}</div><div class="text-xs font-bold text-amber-200">${r.name[state.lang]}</div><div class="text-[11px] text-slate-400">${r.desc[state.lang]}</div>
+            </button>`).join('')}
+          </div>
+        </div>`;
+      } else if (run.phase === 'gameover') {
+        bodyHtml = `<div class="text-center space-y-3 py-5">
+          <div class="text-sm font-bold text-rose-300">${t('adv.gameover')}</div>
+          <button onclick="run=null;renderDungeonView()" class="rpg-btn px-5 py-2.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs">${t('adv.retreat')}</button>
+        </div>`;
+      }
+
+      box.innerHTML = `
+        <div class="rpg-card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-2.5">
+            <div class="font-rpg text-sm text-amber-300">🏰 ${t('adv.floor')} ${run.floor}F ／ ${t('adv.turn')} ${run.turn}</div>
+            <div class="flex items-center gap-2 text-xs">
+              ${run.relics.map(r => `<span title="${r.name[state.lang]}">${r.icon}</span>`).join('')}
+              <button onclick="run=null;renderDungeonView()" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-300">${t('adv.retreat')}</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span class="text-emerald-300 font-bold">${t('adv.partyHp')} ${run.shield>0?`(🛡️+${run.shield})`:''}</span><span class="font-rpg">${run.partyHp} / ${run.partyMaxHp}</span></div>
+              <div class="h-3 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 transition-all" style="width:${hpPct}%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span class="text-sky-300 font-bold">${t('adv.heroMp')}</span><span class="font-rpg">${run.heroMp} / ${run.heroMaxMp}</span></div>
+              <div class="h-3 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-sky-500 transition-all" style="width:${mpPct}%"></div></div>
+            </div>
+          </div>
+          ${bodyHtml}
+        </div>`;
+    }
+
+    function hatchEgg(eggId) {
+      const egg = EGGS.find(e => e.id === eggId);
+      if (state.adventure.gold < egg.cost) { showToast(t('adv.notEnoughG'), '⚠️'); return; }
+      state.adventure.gold -= egg.cost;
+      const r = Math.random();
+      let rarity = 'C';
+      if (r < egg.rates.L) rarity = 'L';
+      else if (r < egg.rates.L + egg.rates.E) rarity = 'E';
+      else if (r < egg.rates.L + egg.rates.E + egg.rates.R) rarity = 'R';
+      const pool = MONSTERS.filter(m => m.r === rarity);
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+
+      const existing = state.adventure.monsters.find(m => m.id === picked.id);
+      if (existing) {
+        existing.lb++;
+        showToast(`${picked.icon} ${picked.name[state.lang]} ${t('adv.lb')} +${existing.lb}!`, '✨');
+      } else {
+        state.adventure.monsters.push({ id: picked.id, lb: 0 });
+        if (state.adventure.party.length < 3) state.adventure.party.push(picked.id);
+        showToast(`${picked.icon} ${picked.name[state.lang]} [${rarity}]!`, '🥚');
+      }
+      SFX.play('hatch');
+      if (rarity === 'E' || rarity === 'L') launchConfetti(60);
+      saveState(); evaluateTrophies(true); renderAdventure();
+    }
+
+    function togglePartyMon(mId) {
+      const idx = state.adventure.party.indexOf(mId);
+      if (idx >= 0) state.adventure.party.splice(idx, 1);
+      else if (state.adventure.party.length < 3) state.adventure.party.push(mId);
+      saveState(); SFX.play('click'); renderEggShopView();
+    }
+
+    function renderEggShopView() {
+      const box = document.getElementById('advContent');
+      box.innerHTML = `
+        <div class="space-y-4">
+          <div class="rpg-card p-4">
+            <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('adv.eggShop')}</h3>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              ${EGGS.map(e => `<div class="rpg-sub p-3 text-center space-y-2">
+                <div class="text-3xl">${e.icon}</div>
+                <div class="text-xs font-bold text-white">${e.name[state.lang]}</div>
+                <button onclick="hatchEgg('${e.id}')" class="rpg-btn w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">${t('adv.hatchBtn')} (${e.cost}G)</button>
+              </div>`).join('')}
+            </div>
+          </div>
+          <div class="rpg-card p-4">
+            <h3 class="font-rpg text-sm text-amber-300 mb-3">${t('adv.myBox')} (${state.adventure.monsters.length} / 16)</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+              ${state.adventure.monsters.map(om => {
+                const m = getMonsterStats(om.id);
+                const inP = state.adventure.party.includes(om.id);
+                return `<button onclick="togglePartyMon('${om.id}')" class="rpg-btn text-left p-2.5 rounded-xl border ${inP?'border-amber-400 bg-amber-950/30':'border-slate-700 bg-slate-900/60'}">
+                  <div class="flex justify-between items-center"><span class="text-2xl">${m.icon}</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">${m.r} ${m.lb>0?`+${m.lb}`:''}</span></div>
+                  <div class="text-xs font-bold text-white mt-1 truncate">${m.name[state.lang]}</div>
+                  <div class="text-[10px] text-slate-400">HP ${m.hp} / ATK ${m.atk}</div>
+                  <div class="text-[10px] font-bold mt-1 ${inP?'text-emerald-300':'text-slate-400'}">${inP ? '✅ ' + t('adv.inParty') : '+ ' + t('adv.addParty')}</div>
+                </button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderHeroSkillsView() {
+      const st = getStats();
+      const box = document.getElementById('advContent');
+      const renderList = (items, isSpell) => items.map(it => {
+        const ok = st.totalAssets >= it.req;
+        const pct = it.req > 0 ? Math.min(100, (st.totalAssets / it.req) * 100) : 100;
+        return `<div class="rpg-sub p-3 space-y-1.5 ${ok?'border-amber-400/60':'opacity-75'}">
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-bold ${ok?'text-amber-300':'text-slate-300'}">${it.icon} ${it.name[state.lang]}</span>
+            <span class="font-rpg text-[11px] ${ok?'text-emerald-300':'text-slate-400'}">${ok ? (isSpell ? `${t('adv.mpCost')} ${it.mp}` : t('adv.unlocked')) : `🔒 ${fmtMoney(it.req)}`}</span>
+          </div>
+          <p class="text-[11px] text-slate-400">${it.desc[state.lang]}</p>
+          ${!ok ? `<div class="h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-amber-500" style="width:${pct}%"></div></div>` : ''}
+        </div>`;
+      }).join('');
+
+      box.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rpg-card p-4 space-y-2.5"><h3 class="font-rpg text-sm text-amber-300">${t('adv.spellsTitle')}</h3>${renderList(HERO_SPELLS, true)}</div>
+          <div class="rpg-card p-4 space-y-2.5"><h3 class="font-rpg text-sm text-amber-300">${t('adv.passivesTitle')}</h3>${renderList(HERO_PASSIVES, false)}</div>
+        </div>`;
+    }
+
+    // =========================================================================
+    // 11. TAB 5: QUESTS, TROPHIES, STATUS CARD PNG & DATA
+    // =========================================================================
+    function evaluateTrophies(notify) {
+      const st = getStats();
+      const c = {
+        first_tx: state.transactions.length >= 1,
+        asset_100: st.totalAssets >= 1000000, asset_500: st.totalAssets >= 5000000,
+        asset_1000: st.totalAssets >= 10000000, asset_3000: st.totalAssets >= 30000000,
+        div_10k: st.monthlyDiv >= 10000, div_50k: st.monthlyDiv >= 50000,
+        hatch_1: state.adventure.monsters.length >= 1, boss_5f: state.adventure.maxFloor >= 5,
+        fire_100: st.coverRate >= 100
+      };
+      let chg = false;
+      Object.entries(c).forEach(([id, ok]) => {
+        if (ok && !state.unlockedTrophies.includes(id)) {
+          state.unlockedTrophies.push(id); chg = true;
+          if (notify) { const tr = TROPHIES.find(x => x.id === id); showToast(`🏆 ${tr.name[state.lang]}`, '🏆'); launchConfetti(50); }
+        }
+      });
+      if (chg) saveState();
+    }
+
     function renderQuests() {
       const st = getStats();
       const missions = [
-        { title: '今月の家計簿を3件以上記録する', done: st.monthTx.length >= 3, progress: `${st.monthTx.length} / 3件` },
-        { title: '今月の貯蓄・投資率 20%以上を達成', done: st.savingsRate >= 20 && st.mIncome > 0, progress: `${st.savingsRate.toFixed(1)}%` },
-        { title: '配当金収入を記録する', done: st.monthTx.some(t => t.category === '配当金'), progress: st.monthTx.some(t => t.category === '配当金') ? '達成！' : '未記録' },
-        { title: '今月の収支を黒字キープ', done: st.mCashflow > 0, progress: fmtYen(st.mCashflow) }
+        { done: st.monthTx.length >= 3, label: `📝 ${st.monthTx.length} / 3` },
+        { done: st.savingsRate >= 20 && st.mIncome > 0, label: `🔥 ${t('budget.rate')} ${st.savingsRate.toFixed(1)}% / 20%` },
+        { done: st.mCashflow > 0, label: `💰 ${fmtMoney(st.mCashflow)}` }
       ];
+      document.getElementById('tab-quests').innerHTML = `
+        <div class="rpg-card p-4 sm:p-5">
+          <h2 class="font-rpg text-base text-amber-300 mb-3">${t('quests.missions')}</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            ${missions.map(m => `<div class="rpg-sub p-3 flex justify-between items-center text-xs ${m.done?'border-emerald-500/60':''}">
+              <span class="font-bold text-slate-200">${m.done?'✅':'⬜'} ${m.label}</span>
+              <span class="font-rpg ${m.done?'text-emerald-300':'text-slate-500'}">${m.done?t('common.clear'):t('common.active')}</span>
+            </div>`).join('')}
+          </div>
+        </div>
 
-      document.getElementById('monthlyMissions').innerHTML = missions.map(m => `
-        <div class="rpg-sub p-3.5 flex items-center justify-between gap-2 ${m.done ? 'border-emerald-500/60 bg-emerald-950/20' : ''}">
-          <div class="flex items-center gap-2.5">
-            <span class="text-lg">${m.done ? '✅' : '⬜'}</span>
-            <div>
-              <div class="text-xs sm:text-sm font-bold ${m.done ? 'text-emerald-300' : 'text-slate-200'}">${m.title}</div>
-              <div class="text-[11px] text-slate-400">現在: ${m.progress}</div>
+        <div class="rpg-card p-4 sm:p-5">
+          <div class="flex justify-between items-center mb-3"><h2 class="font-rpg text-base text-amber-300">${t('quests.trophies')}</h2><span class="font-rpg text-xs text-amber-200">${state.unlockedTrophies.length} / ${TROPHIES.length}</span></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            ${TROPHIES.map(tr => {
+              const ok = state.unlockedTrophies.includes(tr.id);
+              return `<div class="p-3 rounded-xl border flex items-center gap-3 ${ok?'trophy-unlocked':'border-slate-700 bg-slate-900/50 opacity-50'}">
+                <span class="text-2xl ${ok?'':'grayscale'}">${tr.icon}</span>
+                <div><div class="text-xs font-bold ${ok?'text-amber-200':'text-slate-400'}">${tr.name[state.lang]}</div><div class="text-[10px] text-slate-400">${tr.desc[state.lang]}</div></div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="rpg-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="font-rpg text-base text-amber-300">${t('quests.cardTitle')}</h2>
+          <button onclick="downloadStatusCard()" class="rpg-btn px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs">${t('quests.cardBtn')}</button>
+        </div>
+
+        <div class="rpg-card p-4 sm:p-5 space-y-3">
+          <h2 class="font-rpg text-base text-amber-300">${t('quests.dataTitle')}</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="rpg-sub p-3.5 space-y-2">
+              <button onclick="openConfirm(t('quests.pCouple'),()=>{state=makePreset('couple',state.lang);saveState();switchTab('dashboard')})" class="rpg-btn w-full text-left px-3 py-2 rounded-lg bg-slate-800 text-xs font-bold text-amber-200">${t('quests.pCouple')}</button>
+              <button onclick="openConfirm(t('quests.pSingle'),()=>{state=makePreset('single',state.lang);saveState();switchTab('dashboard')})" class="rpg-btn w-full text-left px-3 py-2 rounded-lg bg-slate-800 text-xs font-bold text-sky-200">${t('quests.pSingle')}</button>
+              <button onclick="openConfirm(t('quests.pEmpty'),()=>{state=makePreset('empty',state.lang);saveState();switchTab('dashboard')})" class="rpg-btn w-full text-left px-3 py-2 rounded-lg bg-rose-950/70 text-xs font-bold text-rose-200">${t('quests.pEmpty')}</button>
+            </div>
+            <div class="rpg-sub p-3.5 space-y-2">
+              <button onclick="exportJSON()" class="rpg-btn w-full py-2.5 rounded-lg bg-sky-600 text-xs font-bold text-white">${t('quests.exportBtn')}</button>
+              <label class="rpg-btn block w-full text-center py-2.5 rounded-lg bg-slate-700 text-xs font-bold text-white cursor-pointer">${t('quests.importBtn')}<input type="file" accept=".json" onchange="importJSON(event)" class="hidden" /></label>
             </div>
           </div>
-          <span class="font-rpg text-xs ${m.done ? 'text-emerald-300' : 'text-slate-500'}">${m.done ? 'CLEAR' : '挑戦中'}</span>
-        </div>`).join('');
-
-      document.getElementById('trophySummaryBadge').textContent = `${state.unlockedTrophies.length} / ${TROPHIES.length}`;
-      document.getElementById('trophyGrid').innerHTML = TROPHIES.map(t => {
-        const ok = state.unlockedTrophies.includes(t.id);
-        return `
-          <div class="p-3 rounded-xl border flex items-center gap-3 transition ${ok ? 'trophy-unlocked' : 'border-slate-700/80 bg-slate-900/50 opacity-50'}">
-            <div class="text-2xl ${ok ? '' : 'grayscale'}">${t.icon}</div>
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-bold ${ok ? 'text-amber-200' : 'text-slate-400'} truncate">${t.title}</div>
-              <div class="text-[11px] text-slate-400 truncate">${t.desc}</div>
-            </div>
-          </div>`;
-      }).join('');
+        </div>`;
     }
 
-    function confirmLoadPreset(key) {
-      const names = { couple: 'サンプル：共働き夫婦', single: 'サンプル：20代独身スタート', empty: 'ゼロから始める（データ初期化）' };
-      openConfirm('データ切り替えの確認', `現在のデータを上書きして「${names[key]}」を読み込みますか？`, () => {
-        state = makePreset(key);
-        saveState();
-        evaluateTrophies(false);
-        showToast(`「${names[key]}」を読み込みました！`, '📖');
-        switchTab('dashboard');
-      });
+    function downloadStatusCard() {
+      const st = getStats();
+      const cv = document.createElement('canvas'); cv.width = 720; cv.height = 400;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#0b1120'; ctx.fillRect(0, 0, 720, 400);
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 6; ctx.strokeRect(12, 12, 696, 376);
+      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 30px sans-serif'; ctx.fillText('⚔️ ASSET QUEST STATUS', 36, 60);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 26px sans-serif'; ctx.fillText(`Lv.${st.lv} ${state.heroName}  [${t('jobs')[st.stage]}]`, 36, 115);
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '20px sans-serif';
+      ctx.fillText(`${t('dash.kpiAsset')}: ${fmtMoney(st.totalAssets)}`, 36, 175);
+      ctx.fillText(`${t('dash.kpiDiv')}: ${fmtMoney(st.annualDiv)}`, 36, 215);
+      ctx.fillText(`${t('dash.kpiCover')}: ${st.coverRate.toFixed(1)}%`, 36, 255);
+      ctx.fillText(`${t('adv.maxFloor')}: ${state.adventure.maxFloor}F  |  🏆 ${state.unlockedTrophies.length}/${TROPHIES.length}`, 36, 305);
+      ctx.fillStyle = '#64748b'; ctx.font = '14px sans-serif'; ctx.fillText('#ASSETQUEST', 36, 360);
+      const a = document.createElement('a'); a.download = 'asset_quest_card.png'; a.href = cv.toDataURL('image/png'); a.click();
+      SFX.play('coin'); showToast(t('common.saved'), '📸');
     }
 
     function exportJSON() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `asset_quest_backup_${getCurrentMonthStr()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('バックアップを保存しました！', '💾');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `asset_quest_${getMonthStr()}.json`; a.click();
+      showToast(t('common.saved'), '💾');
     }
-
     function importJSON(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (!Array.isArray(parsed.assets) || !Array.isArray(parsed.transactions)) throw new Error('Invalid');
-          state = parsed;
-          saveState();
-          showToast('バックアップから復元しました！', '✨');
-          switchTab('dashboard');
-        } catch (err) {
-          showToast('JSONファイルの形式が正しくありません', '⚠️');
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { try { state = JSON.parse(r.result); saveState(); updateHeaderAndNav(); switchTab('dashboard'); showToast(t('common.saved')); } catch { showToast('Invalid JSON', '⚠️'); } };
+      r.readAsText(f); e.target.value = '';
     }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
-    }
+    function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 
     // =========================================================================
-    // 11. 紙吹雪（Confetti）
+    // 12. CONFETTI & INIT
     // =========================================================================
-    const confettiCanvas = document.getElementById('confettiCanvas');
-    const cCtx = confettiCanvas.getContext('2d');
-    let confettiParticles = [];
-    let confettiRunning = false;
-
-    function resizeConfetti() {
-      confettiCanvas.width = window.innerWidth;
-      confettiCanvas.height = window.innerHeight;
+    const cCanvas = document.getElementById('confettiCanvas'), cCtx = cCanvas.getContext('2d');
+    let parts = [], cRun = false;
+    function resizeC() { cCanvas.width = innerWidth; cCanvas.height = innerHeight; }
+    addEventListener('resize', resizeC); resizeC();
+    function launchConfetti(n = 60) {
+      const cols = ['#f59e0b','#fbbf24','#10b981','#38bdf8','#f43f5e','#a78bfa'];
+      for (let i=0;i<n;i++) parts.push({ x: Math.random()*cCanvas.width, y: -10-Math.random()*80, w: 6, h: 9, vx: (Math.random()-0.5)*4, vy: 3+Math.random()*4, a: 1, c: cols[i%cols.length] });
+      if (!cRun) { cRun = true; requestAnimationFrame(loopC); }
     }
-    window.addEventListener('resize', resizeConfetti);
-    resizeConfetti();
-
-    function launchConfetti(count = 65) {
-      const colors = ['#f59e0b', '#fbbf24', '#10b981', '#38bdf8', '#f43f5e', '#a78bfa'];
-      for (let i = 0; i < count; i++) {
-        confettiParticles.push({
-          x: Math.random() * confettiCanvas.width,
-          y: -10 - Math.random() * 100,
-          w: 6 + Math.random() * 5,
-          h: 6 + Math.random() * 9,
-          vx: (Math.random() - 0.5) * 4,
-          vy: 2.5 + Math.random() * 4.5,
-          rot: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.2,
-          color: colors[Math.floor(Math.random() * colors.length)],
-          alpha: 1
-        });
-      }
-      if (!confettiRunning) {
-        confettiRunning = true;
-        requestAnimationFrame(updateConfetti);
-      }
+    function loopC() {
+      cCtx.clearRect(0,0,cCanvas.width,cCanvas.height);
+      parts = parts.filter(p => p.y < cCanvas.height + 20 && p.a > 0.05);
+      for (const p of parts) { p.x += p.vx; p.y += p.vy; if (p.y > cCanvas.height*0.75) p.a -= 0.03; cCtx.globalAlpha = Math.max(0,p.a); cCtx.fillStyle = p.c; cCtx.fillRect(p.x,p.y,p.w,p.h); }
+      cCtx.globalAlpha = 1;
+      if (parts.length) requestAnimationFrame(loopC); else cRun = false;
     }
 
-    function updateConfetti() {
-      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-      confettiParticles = confettiParticles.filter(p => p.y < confettiCanvas.height + 20 && p.alpha > 0.05);
-      for (const p of confettiParticles) {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.rot += p.vRot;
-        if (p.y > confettiCanvas.height * 0.75) p.alpha -= 0.025;
-        cCtx.save();
-        cCtx.globalAlpha = Math.max(0, p.alpha);
-        cCtx.translate(p.x, p.y);
-        cCtx.rotate(p.rot);
-        cCtx.fillStyle = p.color;
-        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        cCtx.restore();
-      }
-      if (confettiParticles.length > 0) requestAnimationFrame(updateConfetti);
-      else confettiRunning = false;
-    }
-
-    // =========================================================================
-    // 12. 初期化
-    // =========================================================================
     window.onload = function () {
-      const ym = getCurrentMonthStr();
-      document.getElementById('budgetMonth').value = ym;
-      document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
-      updateCategoryOptions();
+      tryFetchMarketData();
+      updateHeaderAndNav();
       evaluateTrophies(false);
+      if (!state.tutorialDone) {
+        renderTutorialText();
+        const m = document.getElementById('tutorialModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      }
       switchTab('dashboard');
     };
   </script>
