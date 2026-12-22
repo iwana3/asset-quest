@@ -1,24 +1,11 @@
-const CACHE_NAME = "asset-quest-v7-cache-1";
+const CACHE_NAME = "asset-quest-v8-cache";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./css/style.css",
   "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-192.svg",
-  "./icons/icon-512.svg",
-  "./js/app.js",
-  "./js/audio.js",
-  "./js/data.js",
-  "./js/dungeon.js",
-  "./js/firebase.js",
-  "./js/guild.js",
-  "./js/i18n.js",
-  "./js/simulator.js",
-  "./js/sprites.js",
-  "./js/state.js",
-  "./js/ui.js"
+  "./icons/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -41,7 +28,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // Never cache Firebase / Google Auth / Firestore API calls
+  // Never intercept Firebase / Google Auth / Firestore API calls
   if (
     url.hostname.includes("firebase") ||
     url.hostname.includes("googleapis.com") ||
@@ -51,11 +38,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-First for all same-origin app files & market_data.json
-  // Always serves the freshest push immediately when online; falls back to cache offline.
+  // Strict Network-First (bypassing browser HTTP cache) for all same-origin app assets
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();

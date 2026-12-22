@@ -1184,9 +1184,18 @@ window.addEventListener(
 );
 
 window.addEventListener("load", async () => {
-  // Register PWA Service Worker
+  // Register PWA Service Worker with automatic refresh when a new SW takes control
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch((e) => console.info("SW register skipped:", e));
+    let swReloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (swReloading) return;
+      swReloading = true;
+      window.location.reload();
+    });
+    navigator.serviceWorker
+      .register("./sw.js?v=8", { updateViaCache: "none" })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch((e) => console.info("SW register skipped:", e));
   }
 
   updateHeaderAndNav();
