@@ -154,6 +154,19 @@ class AudioEngine {
           this.playNote(f, 0.14, "square", 0.45 + i * 0.08, 0.045)
         );
       }
+      if (type === "defeat") {
+        [392, 370, 349, 311, 261, 196].forEach((f, i) =>
+          this.playNote(f, 0.2, "sawtooth", i * 0.13, 0.048)
+        );
+      }
+      if (type === "dodge") {
+        this.playNote(880, 0.045, "triangle", 0, 0.03);
+        this.playNote(1175, 0.06, "triangle", 0.04, 0.025);
+      }
+      if (type === "statUp") {
+        this.playNote(587, 0.05, "square", 0, 0.032);
+        this.playNote(880, 0.08, "square", 0.045, 0.035);
+      }
     } catch (e) {}
   }
 

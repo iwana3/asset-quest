@@ -20,12 +20,14 @@ import {
   hasRealDivSchedule,
   calcAssetAnnualDividend,
   calcOfflineChestReward,
+  isAssetTaxable,
+  getStatPointSummary,
   fmtMoney,
   esc
 } from "./state.js";
 import { cloud, updateCloudBadge } from "./firebase.js";
 import { drawPortraitCanvas, drawPixelMonster } from "./sprites.js";
-import { px, getPartyPower, resetPixelRun } from "./dungeon.js";
+import { px, getPartyPower, resetPixelRun, renderBattleLogLive } from "./dungeon.js";
 import { renderFutureSimulator } from "./simulator.js";
 import { renderGuildTavern, stopTavernLoop } from "./guild.js";
 
@@ -124,6 +126,7 @@ export function renderDashboard() {
               <span class="text-lg sm:text-xl font-bold text-white">${esc(state.heroName)}</span>
             </div>
             <div class="flex flex-wrap gap-1.5">
+              <button onclick="AQ.toggleTaxMode()" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${state.taxMode ? "bg-emerald-900/70 border-emerald-400 text-emerald-200" : "bg-slate-800 border-slate-600 text-slate-300"}">${state.taxMode ? t("tax.net") : t("tax.gross")}</button>
               <button onclick="AQ.openFuturePreview()" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold">${t("dash.timeMachineJump")}</button>
               <button onclick="AQ.snapshotAssets(true)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">${t("dash.snapshot")}</button>
               <button onclick="AQ.downloadStatusCard()" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">${t("dash.cardBtn")}</button>
@@ -516,8 +519,11 @@ export function renderAssets() {
         <button onclick="AQ.setAssetsSub('portfolio')" class="rpg-btn px-3 py-1.5 rounded-lg border text-xs font-bold ${store.assetsSubTab === "portfolio" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("assets.subPortfolio")}</button>
         <button onclick="AQ.setAssetsSub('future')" class="rpg-btn px-3 py-1.5 rounded-lg border text-xs font-bold ${store.assetsSubTab === "future" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("assets.subFuture")}</button>
       </div>
-      <div class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300">
-        ${t("assets.marketBadge")}: <span class="${md.isFallback ? "text-amber-300" : "text-emerald-300"} font-bold">${md.updatedAt || t("assets.marketFallback")}</span>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="AQ.toggleTaxMode()" class="rpg-btn px-2.5 py-1 rounded-lg border text-[11px] font-bold ${state.taxMode ? "bg-emerald-900/70 border-emerald-400 text-emerald-200" : "bg-slate-800 border-slate-600 text-slate-300"}">${state.taxMode ? t("tax.net") : t("tax.gross")}</button>
+        <div class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300">
+          ${t("assets.marketBadge")}: <span class="${md.isFallback ? "text-amber-300" : "text-emerald-300"} font-bold">${md.updatedAt || t("assets.marketFallback")}</span>
+        </div>
       </div>
     </div>
 
@@ -586,12 +592,14 @@ export function renderAssets() {
                 .map((a) => {
                   const est = calcAssetAnnualDividend(a);
                   const realMode = hasRealDivSchedule(a);
+                  const taxable = isAssetTaxable(a);
                   const liveInfo = a.ticker ? md.items[a.ticker] : null;
                   return `<div class="rpg-sub p-3 flex flex-wrap items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-sm font-bold text-white truncate">${esc(a.name)}</span>
                     <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">${esc(a.nisaType)}</span>
+                    ${state.taxMode ? `<span class="text-[10px] px-1.5 py-0.5 rounded border ${taxable ? "bg-rose-500/15 text-rose-300 border-rose-500/40" : "bg-sky-500/15 text-sky-300 border-sky-500/40"}">${taxable ? t("tax.taxedBadge") : t("tax.nisaFreeBadge")}</span>` : ""}
                     ${realMode ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">📊 ${t("assets.divModeReal")} (${state.privacy ? "***" : Number(a.shares).toLocaleString()}${t("assets.sharesUnit")})</span>` : ""}
                     ${liveInfo ? `<span class="text-[10px] text-sky-300">@¥${Math.round(liveInfo.priceJpy).toLocaleString()}</span>` : ""}
                   </div>
@@ -636,10 +644,36 @@ export function renderCardChoiceOverlay() {
     </div>`;
 }
 
+export function renderDeathOverlay() {
+  const ov = document.getElementById("deathOverlay");
+  if (!ov || !px.dead || !px.deathInfo) return;
+  const d = px.deathInfo;
+  const autoR = store.state.adventure.autoRetry;
+  ov.classList.remove("hidden");
+  ov.innerHTML = `
+    <div class="rpg-card border-2 border-rose-500/90 bg-slate-950/95 p-4 sm:p-5 max-w-md w-full space-y-3 text-center shadow-2xl">
+      <div class="font-rpg text-lg sm:text-xl text-rose-400 font-bold tracking-wider">${t("adv.deathTitle")}</div>
+      <p class="text-xs text-rose-200">${t("adv.deathSub", { enemy: esc(d.killer) })}</p>
+      <div class="grid grid-cols-4 gap-1.5 text-center">
+        <div class="rpg-sub p-2"><div class="text-[9px] text-slate-400">${t("adv.deathFloor")}</div><div class="font-rpg text-sm text-sky-300 font-bold">${d.floor}F</div></div>
+        <div class="rpg-sub p-2"><div class="text-[9px] text-slate-400">${t("adv.deathKills")}</div><div class="font-rpg text-sm text-white font-bold">${d.kills}</div></div>
+        <div class="rpg-sub p-2"><div class="text-[9px] text-slate-400">${t("adv.deathGold")}</div><div class="font-rpg text-sm text-amber-300 font-bold">+${d.gold}G</div></div>
+        <div class="rpg-sub p-2"><div class="text-[9px] text-slate-400">${t("adv.deathRelics")}</div><div class="font-rpg text-sm text-violet-300 font-bold">${d.relics}</div></div>
+      </div>
+      ${autoR ? `<div id="deathAutoRetryTxt" class="font-rpg text-xs text-amber-300">${t("adv.autoRetryCountdown", { s: Math.max(1, Math.ceil(px.autoRetryTimer || 5)) })}</div>` : ""}
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="AQ.retryAfterDeath()" class="rpg-btn py-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs">${t("adv.deathRetryBtn")}</button>
+        <button onclick="AQ.openStatusFromDeath()" class="rpg-btn py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">${t("adv.deathStatusBtn")}</button>
+      </div>
+      <button onclick="AQ.toggleAutoRetry()" class="rpg-btn px-3 py-1 rounded border text-[11px] font-bold ${autoR ? "bg-emerald-900/60 border-emerald-400 text-emerald-200" : "bg-slate-800 border-slate-600 text-slate-400"}">${autoR ? t("adv.autoRetryOn") : t("adv.autoRetryOff")}</button>
+    </div>`;
+}
+
 export function renderAdventure() {
   const pw = getPartyPower();
   const state = store.state;
   const chest = calcOfflineChestReward();
+  const spInfo = getStatPointSummary();
 
   document.getElementById("tab-adventure").innerHTML = `
     <div class="rpg-card-gold p-3.5 flex flex-wrap items-center justify-between gap-2">
@@ -651,6 +685,7 @@ export function renderAdventure() {
       <div class="flex flex-wrap items-center gap-1.5">
         <button onclick="AQ.openOfflineChest(true)" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${chest.ready ? "bg-amber-500 text-slate-950 border-amber-200 animate-pulse-gold" : "bg-slate-800 border-slate-600 text-amber-200"}">${t("adv.offlineChestBtn")}${chest.gold > 0 ? ` (+${chest.gold}G)` : ""}</button>
         <button onclick="AQ.setAdvSub('dungeon')" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${store.advSubTab === "dungeon" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("adv.subDungeon")}</button>
+        <button onclick="AQ.setAdvSub('status')" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${store.advSubTab === "status" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"} ${spInfo.remainSp > 0 ? "border-amber-400" : ""}">${t("adv.subStatus")}${spInfo.remainSp > 0 ? ` <span class="px-1 rounded bg-amber-500 text-slate-950 text-[10px]">+${spInfo.remainSp}</span>` : ""}</button>
         <button onclick="AQ.setAdvSub('eggs')" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${store.advSubTab === "eggs" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("adv.subEggs")}</button>
         <button onclick="AQ.setAdvSub('dex')" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${store.advSubTab === "dex" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("adv.subDex")}</button>
         <button onclick="AQ.setAdvSub('skills')" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${store.advSubTab === "skills" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("adv.subSkills")}</button>
@@ -660,12 +695,14 @@ export function renderAdventure() {
 
   if (store.advSubTab === "dungeon") {
     if (!px.enemy) resetPixelRun();
+    const autoR = state.adventure.autoRetry;
     document.getElementById("advBody").innerHTML = `
       <div class="rpg-card p-3.5 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
             <button onclick="AQ.toggleSpeed(this)" class="rpg-btn px-2.5 py-1 rounded bg-slate-800 border border-amber-500/50 text-xs font-bold text-amber-300">${px.speed}x</button>
             <button onclick="AQ.toggleAutoSpell()" class="rpg-btn px-2.5 py-1 rounded border text-xs font-bold ${px.autoSpell ? "bg-indigo-600 border-indigo-400 text-white" : "bg-slate-800 border-slate-600 text-slate-400"}">${t("adv.autoSpell")}: ${px.autoSpell ? "ON" : "OFF"}</button>
+            <button onclick="AQ.toggleAutoRetry()" class="rpg-btn px-2.5 py-1 rounded border text-xs font-bold ${autoR ? "bg-emerald-900/60 border-emerald-400 text-emerald-200" : "bg-slate-800 border-slate-600 text-slate-400"}">${autoR ? t("adv.autoRetryOn") : t("adv.autoRetryOff")}</button>
             <button onclick="AQ.toggleBgm()" class="rpg-btn px-2.5 py-1 rounded border text-xs font-bold ${state.bgm ? "bg-amber-500/25 border-amber-400 text-amber-200" : "bg-slate-800 border-slate-600 text-slate-400"}">${state.bgm ? t("audio.bgmOn") : t("audio.bgmOff")}</button>
             <button onclick="AQ.toggleSound()" class="rpg-btn px-2.5 py-1 rounded border text-xs font-bold ${state.sound ? "bg-emerald-900/50 border-emerald-400/60 text-emerald-200" : "bg-slate-800 border-slate-600 text-slate-400"}">${state.sound ? t("audio.sfxOn") : t("audio.sfxOff")}</button>
           </div>
@@ -674,6 +711,7 @@ export function renderAdventure() {
         <div class="relative">
           <canvas id="dungeonCanvas" class="pixel-art border border-amber-500/40"></canvas>
           <div id="cardOverlay" class="hidden absolute inset-0 bg-black/75 rounded-xl flex items-center justify-center p-3"></div>
+          <div id="deathOverlay" class="hidden absolute inset-0 bg-black/75 rounded-xl flex items-center justify-center p-3"></div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div><div class="flex justify-between text-[11px] mb-1"><span class="text-emerald-300 font-bold">HP</span><span id="pxHpTxt" class="font-rpg">${px.hp}/${px.maxHp}</span></div><div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div id="pxHpBar" class="h-full bg-emerald-500" style="width:100%"></div></div></div>
@@ -688,8 +726,136 @@ export function renderAdventure() {
             </button>`;
           }).join("")}
         </div>
+        <!-- Retro RPG Battle Log Window -->
+        <div class="rpg-sub p-2.5 border-amber-500/30">
+          <div class="text-[10px] font-rpg text-amber-300 mb-1">${t("adv.logTitle")}</div>
+          <div id="pxBattleLog" class="space-y-0.5 min-h-[44px]"></div>
+        </div>
       </div>`;
+    renderBattleLogLive();
     if (px.cardModal) renderCardChoiceOverlay();
+    if (px.dead && px.deathOverlayShown) renderDeathOverlay();
+  } else if (store.advSubTab === "status") {
+    const statRows = [
+      { key: "vit", icon: "❤️", color: "text-emerald-300", bar: "bg-emerald-400", name: t("adv.statsVit"), desc: t("adv.statsVitDesc") },
+      { key: "str", icon: "⚔️", color: "text-rose-300", bar: "bg-rose-400", name: t("adv.statsStr"), desc: t("adv.statsStrDesc") },
+      { key: "agi", icon: "⚡", color: "text-sky-300", bar: "bg-sky-400", name: t("adv.statsAgi"), desc: t("adv.statsAgiDesc") },
+      { key: "int", icon: "🔮", color: "text-violet-300", bar: "bg-violet-400", name: t("adv.statsInt"), desc: t("adv.statsIntDesc") },
+      { key: "luk", icon: "🍀", color: "text-amber-300", bar: "bg-amber-400", name: t("adv.statsLuk"), desc: t("adv.statsLukDesc") }
+    ];
+
+    // Group active floor-clear relics by card id
+    const relicCountsMap = {};
+    px.cards.forEach((cid) => (relicCountsMap[cid] = (relicCountsMap[cid] || 0) + 1));
+    const activeRelics = Object.entries(relicCountsMap)
+      .map(([cid, cnt]) => ({ card: ROGUE_CARDS.find((c) => c.id === cid), cnt }))
+      .filter((x) => x.card);
+
+    document.getElementById("advBody").innerHTML = `
+      <div class="space-y-4">
+        <!-- Hero Status Header + SP Summary -->
+        <div class="rpg-card-gold p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row items-center gap-4">
+            <div class="flex flex-col items-center shrink-0">
+              <canvas id="advStatusHeroCanvas" width="88" height="88" class="pixel-art w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-2 border-amber-400 shadow-lg"></canvas>
+              <span class="font-rpg text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400 text-amber-200 mt-1.5">${t("jobs")[pw.st.stage]}</span>
+            </div>
+            <div class="flex-1 w-full space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-rpg text-base sm:text-lg text-amber-300">${t("adv.statusTitle")}</h3>
+                  <p class="text-[11px] text-slate-300 mt-0.5">${t("adv.statusSub")}</p>
+                </div>
+                <button onclick="AQ.resetStatAlloc()" class="rpg-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">${t("adv.spReset")}</button>
+              </div>
+              <div class="rpg-sub p-3 flex flex-wrap items-center justify-between gap-2 border-amber-400/50">
+                <div>
+                  <div class="text-[11px] text-slate-400">${t("adv.spRemain")}</div>
+                  <div class="font-rpg text-2xl font-bold ${spInfo.remainSp > 0 ? "text-amber-300" : "text-slate-400"}">${spInfo.remainSp} SP</div>
+                </div>
+                <div class="text-[11px] text-sky-300 text-right">
+                  ${t("adv.spBreakdown", { lvSp: spInfo.lvSp, flSp: spInfo.floorSp, totSp: spInfo.totalSp })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Left: Stat Point Allocation -->
+          <div class="lg:col-span-7 rpg-card p-4 space-y-2.5">
+            <h4 class="font-rpg text-sm text-amber-300">${t("adv.statsAllocTitle")}</h4>
+            ${statRows
+              .map((sr) => {
+                const val = spInfo.alloc[sr.key] || 0;
+                const pct = Math.min(100, (val / Math.max(20, spInfo.totalSp)) * 100);
+                return `<div class="rpg-sub p-3 space-y-1.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold ${sr.color}">${sr.icon} ${sr.name} <span class="font-rpg text-white ml-1.5 text-sm">${val}</span></div>
+                      <div class="text-[10px] text-slate-400">${sr.desc}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button onclick="AQ.allocStat('${sr.key}', 1)" ${spInfo.remainSp < 1 ? "disabled" : ""} class="rpg-btn px-2 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-rpg text-xs font-bold">+1</button>
+                      <button onclick="AQ.allocStat('${sr.key}', 5)" ${spInfo.remainSp < 1 ? "disabled" : ""} class="rpg-btn px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-rpg text-xs font-bold">+5</button>
+                      <button onclick="AQ.allocStat('${sr.key}', 10)" ${spInfo.remainSp < 1 ? "disabled" : ""} class="rpg-btn px-2 py-1 rounded bg-violet-600 hover:bg-violet-500 text-white font-rpg text-xs font-bold">+10</button>
+                    </div>
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full ${sr.bar}" style="width:${pct}%"></div></div>
+                </div>`;
+              })
+              .join("")}
+          </div>
+
+          <!-- Right: Total Effective Combat Stats -->
+          <div class="lg:col-span-5 rpg-card p-4 space-y-3">
+            <h4 class="font-rpg text-sm text-amber-300">${t("adv.finalStatsTitle")}</h4>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statMaxHp")}</div><div class="font-rpg text-base text-emerald-300 font-bold">❤️ ${pw.maxHp.toLocaleString()}</div></div>
+              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statAtk")}</div><div class="font-rpg text-base text-rose-300 font-bold">⚔️ ${pw.atk.toLocaleString()}</div></div>
+              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statSpd")}</div><div class="font-rpg text-base text-sky-300 font-bold">⚡ ${(pw.spdMult * 100).toFixed(0)}%</div></div>
+              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statCrit")}</div><div class="font-rpg text-base text-amber-300 font-bold">🔥 ${(pw.critChance * 100).toFixed(1)}%</div></div>
+              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statDodge")}</div><div class="font-rpg text-base text-cyan-300 font-bold">💨 ${(pw.dodgeChance * 100).toFixed(1)}%</div></div>
+              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statDef")}</div><div class="font-rpg text-base text-indigo-300 font-bold">🛡️ -${pw.dmgReductionPct.toFixed(1)}%</div></div>
+              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statSpell")}</div><div class="font-rpg text-base text-violet-300 font-bold">🔮 ${(pw.spellMult * 100).toFixed(0)}%</div></div>
+              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statGold")}</div><div class="font-rpg text-base text-yellow-300 font-bold">🪙 ${(pw.goldMult * 100).toFixed(0)}%</div></div>
+            </div>
+            <div class="rpg-sub p-3 border-sky-500/40 space-y-1">
+              <div class="text-xs font-bold text-sky-300">${t("adv.floorBonusTitle")}</div>
+              <div class="text-[11px] text-slate-300">${t("adv.floorBonusDesc", { f: state.adventure.maxFloor, sp: spInfo.floorSp })}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floor-Clear Relics Acquired in Current Run -->
+        <div class="rpg-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-rpg text-sm text-amber-300">${t("adv.relicListTitle")} (${px.floor}F / ${px.cards.length})</h4>
+          </div>
+          ${
+            activeRelics.length
+              ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  ${activeRelics
+                    .map(
+                      ({ card, cnt }) => `<div class="rpg-sub p-2.5 flex items-center justify-between gap-2 border-amber-500/40">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-xl shrink-0">${card.icon}</span>
+                      <div class="min-w-0">
+                        <div class="text-xs font-bold text-amber-200 truncate">${card.name[state.lang]}</div>
+                        <div class="text-[10px] text-slate-400 truncate">${card.desc[state.lang]}</div>
+                      </div>
+                    </div>
+                    <span class="font-rpg text-xs px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-200 shrink-0">x${cnt}</span>
+                  </div>`
+                    )
+                    .join("")}
+                </div>`
+              : `<p class="text-xs text-slate-400 text-center py-3">${t("adv.relicNone")}</p>`
+          }
+        </div>
+      </div>`;
+
+    drawPortraitCanvas("advStatusHeroCanvas", pw.st.stage);
   } else if (store.advSubTab === "eggs") {
     document.getElementById("advBody").innerHTML = `
       <div class="space-y-4">

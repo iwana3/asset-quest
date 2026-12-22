@@ -116,54 +116,75 @@ function drawTavernScene(cv, members, now) {
   const ctx = cv.getContext("2d");
   const W = 480;
   const H = 200;
-  if (cv.width !== W) {
-    cv.width = W;
-    cv.height = H;
+  const DPR = 2;
+  if (cv.width !== W * DPR) {
+    cv.width = W * DPR;
+    cv.height = H * DPR;
   }
   ctx.imageSmoothingEnabled = false;
+  ctx.save();
+  ctx.scale(DPR, DPR);
 
   // Warm wooden tavern wall
   const wallGrad = ctx.createLinearGradient(0, 0, 0, 145);
-  wallGrad.addColorStop(0, "#1c120d");
-  wallGrad.addColorStop(1, "#3b2316");
+  wallGrad.addColorStop(0, "#160d09");
+  wallGrad.addColorStop(0.6, "#2c1910");
+  wallGrad.addColorStop(1, "#452819");
   ctx.fillStyle = wallGrad;
   ctx.fillRect(0, 0, W, 145);
 
-  // Wall timber beams
-  ctx.fillStyle = "#26160e";
+  // Wall timber beams + subtle horizontal planks
+  ctx.fillStyle = "rgba(0,0,0,0.18)";
+  for (let y = 16; y < 145; y += 16) ctx.fillRect(0, y, W, 1);
+  ctx.fillStyle = "#22130c";
   for (let x = 0; x < W; x += 64) ctx.fillRect(x, 0, 8, 145);
-  ctx.fillRect(0, 32, W, 6);
+  ctx.fillRect(0, 30, W, 6);
 
-  // Glowing lanterns
-  const flicker = 0.72 + Math.sin(now * 0.009) * 0.18;
+  // Glowing lanterns with warm HD-2D radial light bloom
+  const flicker = 0.78 + Math.sin(now * 0.008) * 0.14;
   [84, 240, 396].forEach((lx, i) => {
+    const rad = ctx.createRadialGradient(lx, 55, 2, lx, 55, 58);
+    rad.addColorStop(0, `rgba(253,224,71,${0.36 * flicker})`);
+    rad.addColorStop(0.45, `rgba(245,158,11,${0.16 * flicker})`);
+    rad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = rad;
+    ctx.fillRect(lx - 58, 0, 116, 118);
+
     ctx.fillStyle = "#78350f";
-    ctx.fillRect(lx - 1, 38, 2, 12);
+    ctx.fillRect(lx - 1, 36, 2, 14);
     ctx.fillStyle = "#f59e0b";
     ctx.fillRect(lx - 4, 50, 8, 10);
-    ctx.fillStyle = `rgba(253,224,71,${flicker * (i % 2 === 0 ? 0.3 : 0.25)})`;
-    ctx.fillRect(lx - 16, 40, 32, 32);
+    ctx.fillStyle = "#fef9c3";
+    ctx.fillRect(lx - 2, 52, 4, 6);
   });
 
   // Guild crest banner in center
   ctx.fillStyle = "#7f1d1d";
   ctx.fillRect(216, 42, 48, 52);
+  ctx.fillStyle = "#991b1b";
+  ctx.fillRect(220, 46, 40, 44);
   ctx.fillStyle = "#fbbf24";
   ctx.fillRect(216, 42, 48, 3);
+  ctx.fillRect(216, 91, 48, 3);
   ctx.fillRect(236, 54, 8, 22);
   ctx.fillRect(230, 62, 20, 6);
 
-  // Wooden tavern counter & barrels
+  // Wooden tavern counter & mugs
   ctx.fillStyle = "#5c3317";
   ctx.fillRect(24, 110, 432, 35);
-  ctx.fillStyle = "#78350f";
+  ctx.fillStyle = "#854d0e";
   ctx.fillRect(20, 106, 440, 6);
+  ctx.fillStyle = "rgba(255,255,255,0.12)";
+  ctx.fillRect(20, 106, 440, 2);
 
-  // Floorboards
-  ctx.fillStyle = "#2b1910";
+  // Floorboards with warm ambient reflection
+  const floorGrad = ctx.createLinearGradient(0, 145, 0, H);
+  floorGrad.addColorStop(0, "#311c12");
+  floorGrad.addColorStop(1, "#180d08");
+  ctx.fillStyle = floorGrad;
   ctx.fillRect(0, 145, W, 55);
-  ctx.fillStyle = "#1c100a";
-  for (let y = 154; y < H; y += 12) ctx.fillRect(0, y, W, 2);
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  for (let y = 154; y < H; y += 12) ctx.fillRect(0, y, W, 1.5);
 
   // Place hero + friends standing in the tavern
   const visible = members.slice(0, 6);
@@ -175,21 +196,28 @@ function drawTavernScene(cv, members, now) {
     const hx = startX + idx * spacing;
     const hy = 132;
     ctx.fillStyle = "rgba(0,0,0,0.45)";
-    ctx.fillRect(hx + 2, hy + 30, 28, 5);
+    ctx.beginPath();
+    ctx.ellipse(hx + 16, hy + 32, 15, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
     drawPixelHero(ctx, hx, hy, m.stage, 2, now + idx * 550, 0, false);
 
-    // Staggered Floating Name & Lv plate (prevents horizontal overlap)
-    ctx.font = "bold 10px DotGothic16, monospace";
+    // Crisp HiDPI Staggered Floating Name & Lv plate
+    ctx.font = "bold 9.5px 'DotGothic16', 'Noto Sans JP', monospace";
     const shortName = m.name.length > 10 ? m.name.slice(0, 10) + "…" : m.name;
     const label = `Lv.${m.lv} ${shortName}`;
     const tw = ctx.measureText(label).width;
-    const bx = Math.max(4, Math.min(W - tw - 12, hx + 16 - (tw + 8) / 2));
+    const bx = Math.max(4, Math.min(W - tw - 12, hx + 16 - (tw + 10) / 2));
     const by = count >= 3 && idx % 2 === 1 ? hy - 38 : hy - 22;
-    ctx.fillStyle = m.isSelf ? "rgba(245,158,11,0.92)" : "rgba(15,23,42,0.88)";
-    ctx.fillRect(bx, by, tw + 8, 15);
-    ctx.fillStyle = m.isSelf ? "#0b1020" : "#e2e8f0";
-    ctx.fillText(label, bx + 4, by + 11);
+    ctx.fillStyle = m.isSelf ? "rgba(245,158,11,0.95)" : "rgba(15,23,42,0.9)";
+    ctx.fillRect(bx, by, tw + 10, 15);
+    ctx.strokeStyle = m.isSelf ? "#fef08a" : "rgba(148,163,184,0.45)";
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(bx, by, tw + 10, 15);
+    ctx.fillStyle = m.isSelf ? "#0b1020" : "#f8fafc";
+    ctx.fillText(label, bx + 5, by + 11);
   });
+
+  ctx.restore();
 }
 
 export function renderGuildTavern(containerId, t) {

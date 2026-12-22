@@ -51,6 +51,7 @@ export const cloud = {
   unlocked: false,
   hasCloudDoc: false,
   cloudDocData: null,
+  lastSyncedAt: 0,
   syncStatus: "idle", // idle | syncing | synced | locked | error
   debounceTimer: null
 };
@@ -146,6 +147,11 @@ export async function uploadCloudData(showMsg = true) {
     await setDoc(doc(fbDb, "users", cloud.user.uid), encrypted);
     cloud.hasCloudDoc = true;
     cloud.cloudDocData = encrypted;
+    cloud.lastSyncedAt = encrypted.updatedAt;
+    store.localUpdatedAt = encrypted.updatedAt;
+    try {
+      localStorage.setItem("aq_local_updated_at", String(encrypted.updatedAt));
+    } catch {}
     cloud.syncStatus = "synced";
     updateCloudBadge();
     if (showMsg) deps.showToast(deps.t("cloud.syncedMsg"), "☁️");
@@ -203,7 +209,9 @@ async function handleAuthChange(user) {
     if (cloud.hasCloudDoc && cloud.passphrase) {
       try {
         const decrypted = await decryptE2EE(cloud.cloudDocData, cloud.passphrase);
-        replaceState(decrypted, true);
+        const ts = cloud.cloudDocData.updatedAt || Date.now();
+        replaceState(decrypted, true, ts);
+        cloud.lastSyncedAt = ts;
         cloud.unlocked = true;
         cloud.syncStatus = "synced";
         deps.updateHeaderAndNav();
@@ -343,7 +351,9 @@ export async function unlockAndLoadCloud() {
   const err = document.getElementById("cmErr");
   try {
     const decrypted = await decryptE2EE(cloud.cloudDocData, pass);
-    replaceState(decrypted, true);
+    const ts = cloud.cloudDocData.updatedAt || Date.now();
+    replaceState(decrypted, true, ts);
+    cloud.lastSyncedAt = ts;
     storePass(pass, rem);
     cloud.unlocked = true;
     cloud.syncStatus = "synced";
@@ -378,13 +388,43 @@ export async function manualLoadCloud() {
   try {
     const snap = await getDoc(doc(fbDb, "users", cloud.user.uid));
     if (!snap.exists()) return;
-    const decrypted = await decryptE2EE(snap.data(), cloud.passphrase);
-    replaceState(decrypted, true);
-    saveState(true);
+    const data = snap.data();
+    const decrypted = await decryptE2EE(data, cloud.passphrase);
+    const ts = data.updatedAt || Date.now();
+    replaceState(decrypted, true, ts);
+    cloud.lastSyncedAt = ts;
     deps.updateHeaderAndNav();
     deps.renderCurrentTab();
     deps.showToast(deps.t("cloud.loadedMsg"), "☁️");
   } catch {
     deps.showToast(deps.t("cloud.errWrongPass"), "⚠️");
+  }
+}
+
+// Auto-resync on app foreground return (for 2-device couple sharing!)
+let checkingFreshness = false;
+export async function checkCloudFreshness() {
+  if (checkingFreshness || !fbReady || !cloud.user || !cloud.unlocked || !cloud.passphrase) return;
+  if (cloud.syncStatus === "syncing") return;
+  checkingFreshness = true;
+  try {
+    const snap = await getDoc(doc(fbDb, "users", cloud.user.uid));
+    if (!snap.exists()) return;
+    const data = snap.data();
+    cloud.cloudDocData = data;
+    const remoteTs = Number(data?.updatedAt) || 0;
+    const localTs = Math.max(cloud.lastSyncedAt || 0, store.localUpdatedAt || 0);
+    if (remoteTs > localTs + 1500) {
+      const decrypted = await decryptE2EE(data, cloud.passphrase);
+      replaceState(decrypted, true, remoteTs);
+      cloud.lastSyncedAt = remoteTs;
+      deps.updateHeaderAndNav();
+      deps.renderCurrentTab();
+      deps.showToast(deps.t("cloud.autoSyncedOtherDevice"), "☁️");
+    }
+  } catch (e) {
+    console.info("Cloud freshness check skipped:", e.message || e);
+  } finally {
+    checkingFreshness = false;
   }
 }

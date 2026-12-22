@@ -25,6 +25,7 @@ export function makeFreshState(lang = "ja") {
     privacy: false,
     sound: true,
     bgm: false,
+    taxMode: true,
     tutorialDone: false,
     heroName: "冒険者",
     monthlyBudgetTarget: 200000,
@@ -50,6 +51,8 @@ export function makeFreshState(lang = "ja") {
       maxFloor: 0,
       monsters: [],
       party: [],
+      alloc: { vit: 0, str: 0, agi: 0, int: 0, luk: 0 },
+      autoRetry: false,
       lastClaimAt: Date.now()
     }
   };
@@ -65,6 +68,7 @@ export function normalizeState(raw) {
     bgm: typeof raw.bgm === "boolean" ? raw.bgm : false,
     sound: typeof raw.sound === "boolean" ? raw.sound : true,
     privacy: typeof raw.privacy === "boolean" ? raw.privacy : false,
+    taxMode: typeof raw.taxMode === "boolean" ? raw.taxMode : true,
     assets: Array.isArray(raw.assets) ? raw.assets : [],
     goals: Array.isArray(raw.goals) ? raw.goals : base.goals,
     transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
@@ -89,6 +93,14 @@ export function normalizeState(raw) {
       ...(raw.adventure || {}),
       monsters: Array.isArray(raw.adventure?.monsters) ? raw.adventure.monsters : [],
       party: Array.isArray(raw.adventure?.party) ? raw.adventure.party : [],
+      alloc: {
+        vit: Math.max(0, Math.floor(raw.adventure?.alloc?.vit || 0)),
+        str: Math.max(0, Math.floor(raw.adventure?.alloc?.str || 0)),
+        agi: Math.max(0, Math.floor(raw.adventure?.alloc?.agi || 0)),
+        int: Math.max(0, Math.floor(raw.adventure?.alloc?.int || 0)),
+        luk: Math.max(0, Math.floor(raw.adventure?.alloc?.luk || 0))
+      },
+      autoRetry: Boolean(raw.adventure?.autoRetry),
       lastClaimAt:
         typeof raw.adventure?.lastClaimAt === "number"
           ? raw.adventure.lastClaimAt
@@ -124,6 +136,7 @@ export const store = {
   selectedPayer: "shared", // for budget form
   quickTxPayer: "shared", // for quick tx modal
   editingPresets: false,
+  localUpdatedAt: Number(localStorage.getItem("aq_local_updated_at") || 0),
   charts: {},
   marketData: {
     loaded: false,
@@ -139,9 +152,12 @@ export function setSaveHook(fn) {
   onSaveHook = fn;
 }
 
-export function saveState(skipCloud = false) {
+export function saveState(skipCloud = false, customUpdatedAt = null) {
+  const ts = customUpdatedAt || Date.now();
+  store.localUpdatedAt = ts;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store.state));
+    localStorage.setItem("aq_local_updated_at", String(ts));
   } catch (e) {
     console.warn("LocalStorage save failed:", e);
   }
@@ -150,9 +166,9 @@ export function saveState(skipCloud = false) {
   }
 }
 
-export function replaceState(nextRaw, skipCloud = true) {
+export function replaceState(nextRaw, skipCloud = true, cloudUpdatedAt = null) {
   store.state = normalizeState(nextRaw);
-  saveState(skipCloud);
+  saveState(skipCloud, cloudUpdatedAt || Date.now());
 }
 
 // =========================================================================
@@ -230,20 +246,33 @@ export function hasRealDivSchedule(asset) {
   return Object.values(asset.divSchedule).some((v) => Number(v) > 0);
 }
 
+export const JP_DIV_TAX_RATE = 0.20315;
+
+export function isAssetTaxable(asset) {
+  return asset?.nisaType !== "成長枠" && asset?.nisaType !== "つみたて枠";
+}
+
+export function getDividendTaxMultiplier(asset) {
+  if (!store.state.taxMode) return 1.0;
+  return isAssetTaxable(asset) ? 1 - JP_DIV_TAX_RATE : 1.0;
+}
+
 export function calcAssetMonthlyDividends(asset) {
   const arr = new Array(12).fill(0);
+  const taxMult = getDividendTaxMultiplier(asset);
+
   if (hasRealDivSchedule(asset)) {
     const shares = Number(asset.shares) || 0;
     for (let m = 1; m <= 12; m++) {
       const perShare = Number(asset.divSchedule[String(m)] ?? asset.divSchedule[m]) || 0;
       if (perShare > 0) {
-        arr[m - 1] = Math.round(shares * perShare);
+        arr[m - 1] = Math.round(shares * perShare * taxMult);
       }
     }
     return arr;
   }
 
-  const ann = (Number(asset.balance) || 0) * ((Number(asset.yieldPct) || 0) / 100);
+  const ann = (Number(asset.balance) || 0) * ((Number(asset.yieldPct) || 0) / 100) * taxMult;
   if (ann <= 0) return arr;
   const ms = (asset.divMonths || "6,12")
     .split(",")
@@ -257,10 +286,23 @@ export function calcAssetMonthlyDividends(asset) {
 }
 
 export function calcAssetAnnualDividend(asset) {
+  const taxMult = getDividendTaxMultiplier(asset);
   if (hasRealDivSchedule(asset)) {
     return calcAssetMonthlyDividends(asset).reduce((s, v) => s + v, 0);
   }
-  return (Number(asset.balance) || 0) * ((Number(asset.yieldPct) || 0) / 100);
+  return (Number(asset.balance) || 0) * ((Number(asset.yieldPct) || 0) / 100) * taxMult;
+}
+
+export function getStatPointSummary() {
+  const st = getStats();
+  const maxFloor = store.state.adventure.maxFloor || 0;
+  const alloc = store.state.adventure.alloc || { vit: 0, str: 0, agi: 0, int: 0, luk: 0 };
+  const lvSp = st.lv * 3;
+  const floorSp = maxFloor * 2;
+  const totalSp = lvSp + floorSp;
+  const spentSp = (alloc.vit || 0) + (alloc.str || 0) + (alloc.agi || 0) + (alloc.int || 0) + (alloc.luk || 0);
+  const remainSp = Math.max(0, totalSp - spentSp);
+  return { lvSp, floorSp, totalSp, spentSp, remainSp, alloc };
 }
 
 export function getHeroStage(totalAssets) {

@@ -16,12 +16,14 @@ import {
   getStats,
   getMonsterStats,
   getMonsterEvoStage,
+  getStatPointSummary,
   fmtMoney,
   esc
 } from "./state.js";
 import {
   initFirebaseBindings,
   scheduleCloudSync,
+  checkCloudFreshness,
   openCloudModal,
   loginGoogle,
   logoutCloud,
@@ -61,6 +63,7 @@ import {
   renderAdventure,
   renderQuests,
   renderCardChoiceOverlay,
+  renderDeathOverlay,
   renderQuickTxPresetsUI,
   updateTxCats
 } from "./ui.js";
@@ -474,6 +477,62 @@ window.AQ = {
     if (store.state.sound) SFX.play("click");
     updateHeaderAndNav();
     if (store.currentTab === "adventure") renderAdventure();
+  },
+
+  toggleTaxMode() {
+    store.state.taxMode = !store.state.taxMode;
+    saveState();
+    SFX.play("click");
+    showToast(store.state.taxMode ? t("tax.net") : t("tax.gross"), "🧾");
+    renderCurrentTab();
+  },
+
+  allocStat(key, delta) {
+    const valid = ["vit", "str", "agi", "int", "luk"];
+    if (!valid.includes(key)) return;
+    const sp = getStatPointSummary();
+    const add = Math.min(sp.remainSp, Math.max(1, Number(delta) || 1));
+    if (add <= 0) return;
+    if (!store.state.adventure.alloc) {
+      store.state.adventure.alloc = { vit: 0, str: 0, agi: 0, int: 0, luk: 0 };
+    }
+    store.state.adventure.alloc[key] = (store.state.adventure.alloc[key] || 0) + add;
+    if (key === "vit" && !px.dead) {
+      px.hp += add * 18;
+    }
+    saveState();
+    SFX.play("statUp");
+    renderAdventure();
+  },
+
+  resetStatAlloc() {
+    store.state.adventure.alloc = { vit: 0, str: 0, agi: 0, int: 0, luk: 0 };
+    saveState();
+    SFX.play("click");
+    showToast(t("adv.spResetDone"), "🔄");
+    renderAdventure();
+  },
+
+  toggleAutoRetry() {
+    store.state.adventure.autoRetry = !store.state.adventure.autoRetry;
+    if (store.state.adventure.autoRetry && px.dead) {
+      px.autoRetryTimer = 5.0;
+    }
+    saveState();
+    SFX.play("click");
+    renderAdventure();
+  },
+
+  retryAfterDeath() {
+    SFX.play("coin");
+    resetPixelRun();
+    renderAdventure();
+  },
+
+  openStatusFromDeath() {
+    store.advSubTab = "status";
+    SFX.play("click");
+    renderAdventure();
   },
 
   dismissTutorial() {
@@ -1040,6 +1099,7 @@ window.AQ = {
       store.state = makeFreshState(store.state.lang);
       store.state.tutorialDone = true;
       saveState();
+      resetPixelRun();
       updateHeaderAndNav();
       switchTab("dashboard");
     });
@@ -1100,7 +1160,18 @@ initDungeonDeps({
   launchConfetti,
   showToast,
   closeModal,
-  onCardModalReady: renderCardChoiceOverlay
+  onCardModalReady: renderCardChoiceOverlay,
+  onDeathOverlayReady: renderDeathOverlay
+});
+
+// Auto-resync from cloud when returning to the app on mobile (2-device couple sharing)
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    checkCloudFreshness();
+  }
+});
+window.addEventListener("focus", () => {
+  checkCloudFreshness();
 });
 
 // Unlock Web Audio BGM on first user gesture if BGM was saved as ON
