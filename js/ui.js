@@ -21,6 +21,7 @@ import {
   calcAssetAnnualDividend,
   calcOfflineChestReward,
   findMarketItemForAsset,
+  getAssetMetrics,
   isAssetTaxable,
   getStatPointSummary,
   fmtMoney,
@@ -150,7 +151,7 @@ export function renderDashboard() {
     </div>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiAsset")}</span><span>💎</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-amber-300 mt-1">${fmtMoney(st.totalAssets)}</div><div class="text-[11px] text-slate-400 mt-1">${t("dash.kpiAssetSub", { n: state.assets.length })}</div></div>
+      <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiAsset")}</span><span>💎</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-amber-300 mt-1">${fmtMoney(st.totalAssets)}</div><div class="text-[11px] text-slate-400 mt-1">${st.hasAnyCostBasis ? `${t("dash.unrealizedLbl")}: <span class="font-bold ${st.totalUnrealizedPL >= 0 ? "text-emerald-400" : "text-rose-400"}">${st.totalUnrealizedPL >= 0 ? "+" : "-"}${fmtMoney(Math.abs(st.totalUnrealizedPL))} (${st.totalUnrealizedPL >= 0 ? "+" : ""}${st.totalUnrealizedPct.toFixed(1)}%)</span>` : t("dash.kpiAssetSub", { n: state.assets.length })}</div></div>
       <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiMonth")}</span><span>💰</span></div><div class="font-rpg text-lg sm:text-2xl font-bold mt-1 ${st.mCashflow >= 0 ? "text-emerald-400" : "text-rose-400"}">${st.mCashflow >= 0 ? "+" : ""}${fmtMoney(st.mCashflow)}</div><div class="text-[11px] text-sky-300 mt-1">${t("dash.kpiSaveRate", { pct: st.savingsRate.toFixed(1) })}</div></div>
       <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiDiv")}</span><span>🌱</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-emerald-300 mt-1">${fmtMoney(st.annualDiv)}</div><div class="text-[11px] text-slate-400 mt-1">${t("dash.kpiDivMonth", { div: fmtMoney(st.monthlyDiv) })}</div></div>
       <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiCover")}</span><span>🛡️</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-sky-300 mt-1">${st.coverRate.toFixed(1)}%</div><div class="text-[11px] text-slate-400 mt-1">${t("dash.kpiCoverSub", { exp: fmtMoney(st.baseExpense) })}</div></div>
@@ -573,8 +574,10 @@ export function renderAssets() {
         <input id="asYld" type="number" min="0" max="30" step="0.01" value="0" placeholder="${t("assets.yldPh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
         <input id="asMonths" placeholder="${t("assets.divMonthPh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
         <input id="asShares" type="number" min="0" step="1" oninput="AQ.onAddSharesInput()" placeholder="${t("assets.sharesPh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-sky-300" />
-        <select id="asNisa" class="lg:col-span-2 rounded-lg bg-slate-900 border border-slate-600 px-2 py-2 text-xs text-white"><option value="成長枠">NISA成長枠</option><option value="つみたて枠">NISAつみたて枠</option><option value="特定・現金">特定・現金</option></select>
-        <button type="submit" class="lg:col-span-3 rpg-btn rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2">${t("assets.addBtn")}</button>
+        <input id="asAvgCost" type="number" min="0" step="0.1" placeholder="${t("assets.avgCostPh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-amber-200" />
+        <input id="asAcqDate" type="date" value="${new Date().toISOString().slice(0, 10)}" title="${t("assets.acquiredDatePh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-2.5 py-2 text-xs text-slate-300" />
+        <select id="asNisa" class="rounded-lg bg-slate-900 border border-slate-600 px-2 py-2 text-xs text-white"><option value="成長枠">NISA成長枠</option><option value="つみたて枠">NISAつみたて枠</option><option value="特定・現金">特定・現金</option></select>
+        <button type="submit" class="lg:col-span-2 rpg-btn rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2">${t("assets.addBtn")}</button>
       </form>
     </div>
 
@@ -594,27 +597,35 @@ export function renderAssets() {
           state.assets.length
             ? state.assets
                 .map((a) => {
-                  const est = calcAssetAnnualDividend(a);
+                  const metrics = getAssetMetrics(a);
+                  const est = metrics.annualDiv;
                   const realMode = hasRealDivSchedule(a);
                   const taxable = isAssetTaxable(a);
                   const liveInfo = findMarketItemForAsset(a);
                   const autoSynced = state.autoMarketSync && Number(a.shares) > 0 && Boolean(liveInfo);
+                  const plSign = metrics.pl >= 0 ? "+" : "-";
+                  const plColor = metrics.pl >= 0 ? "text-emerald-400" : "text-rose-400";
                   return `<div class="rpg-sub p-3 flex flex-wrap items-center justify-between gap-2">
-                <div class="min-w-0">
+                <div class="min-w-0 space-y-0.5">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-sm font-bold text-white truncate">${esc(a.name)}</span>
                     <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">${esc(a.nisaType)}</span>
                     ${state.taxMode ? `<span class="text-[10px] px-1.5 py-0.5 rounded border ${taxable ? "bg-rose-500/15 text-rose-300 border-rose-500/40" : "bg-sky-500/15 text-sky-300 border-sky-500/40"}">${taxable ? t("tax.taxedBadge") : t("tax.nisaFreeBadge")}</span>` : ""}
                     ${autoSynced ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">🔄 ${t("assets.autoSyncBadge")}</span>` : ""}
                     ${realMode ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">📊 ${t("assets.divModeReal")} (${state.privacy ? "***" : Number(a.shares).toLocaleString()}${t("assets.sharesUnit")})</span>` : ""}
-                    ${liveInfo ? `<span class="text-[10px] text-sky-300">@¥${Math.round(liveInfo.priceJpy).toLocaleString()}</span>` : ""}
+                    ${a.acquiredDate ? `<span class="text-[10px] text-slate-400">📅 ${esc(a.acquiredDate)}</span>` : ""}
                   </div>
-                  <div class="text-[11px] text-slate-400 mt-0.5">${t("assets.estDiv")}: <span class="text-emerald-300 font-bold">${fmtMoney(est)}</span></div>
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
+                    <span>${t("assets.estDiv")}: <span class="text-emerald-300 font-bold">${fmtMoney(est)}</span>${metrics.hasCostBasis && metrics.yoc > 0 ? ` <span class="text-amber-300">(YOC ${metrics.yoc.toFixed(2)}%)</span>` : ""}</span>
+                    ${metrics.hasCostBasis ? `<span>${t("assets.costBasisLbl")}: <span class="text-slate-200">${fmtMoney(metrics.costBasis)}</span> (@¥${Math.round(metrics.avgCost).toLocaleString()}${liveInfo ? `→¥${Math.round(liveInfo.priceJpy).toLocaleString()}` : ""})</span>` : (liveInfo ? `<span class="text-sky-300">@¥${Math.round(liveInfo.priceJpy).toLocaleString()}</span>` : "")}
+                    ${metrics.hasCostBasis ? `<span class="font-bold ${plColor}">${t("assets.unrealizedLbl")}: ${plSign}${fmtMoney(Math.abs(metrics.pl))} (${plSign}${Math.abs(metrics.plPct).toFixed(1)}%)</span>` : ""}
+                  </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                   <input type="${state.privacy ? "password" : "number"}" value="${a.balance}" step="1" onchange="AQ.updateAssetField('${a.id}','balance',this.value)" class="w-28 rounded bg-slate-900 border border-amber-500/50 px-2 py-1 text-right font-rpg text-xs font-bold text-amber-300" title="Balance" />
                   <input type="number" value="${a.yieldPct}" step="0.01" min="0" max="30" onchange="AQ.updateAssetField('${a.id}','yieldPct',this.value)" class="w-16 rounded bg-slate-900 border border-slate-600 px-1.5 py-1 text-right text-xs text-emerald-300" title="Yield %" />%
-                  <input type="text" value="${esc(a.divMonths || "")}" onchange="AQ.updateAssetField('${a.id}','divMonths',this.value)" placeholder="3,6,9,12" class="w-20 rounded bg-slate-900 border border-slate-600 px-1.5 py-1 text-xs text-slate-300" title="Div Months" />
+                  <input type="text" value="${esc(a.divMonths || "")}" onchange="AQ.updateAssetField('${a.id}','divMonths',this.value)" placeholder="2,5,8,11" class="w-20 rounded bg-slate-900 border border-slate-600 px-1.5 py-1 text-xs text-slate-300" title="Payout Months" />
+                  <button onclick="AQ.openLotModal('${a.id}')" class="rpg-btn px-2 py-1 rounded bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-400/50 text-[11px] font-bold text-emerald-200">${t("assets.lotBtn")}</button>
                   <button onclick="AQ.openDivScheduleModal('${a.id}')" class="rpg-btn px-2 py-1 rounded bg-indigo-900/70 hover:bg-indigo-800 border border-indigo-400/50 text-[11px] font-bold text-indigo-200">${t("assets.editDivBtn")}</button>
                   <button onclick="AQ.delAsset('${a.id}')" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
                 </div>

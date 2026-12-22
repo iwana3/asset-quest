@@ -193,9 +193,9 @@ export const ROGUE_CARDS = [
 ];
 
 export const ETF_PRESETS = [
-  { ticker: "2564.T", name: "2564 GXスーパーディビィデンド日本株", cat: "高配当株・ETF", yld: 4.51, priceJpy: 3573, months: "1,4,7,10", divSchedule: { "1": 7, "4": 69, "7": 16, "10": 69 }, nisa: "成長枠" },
-  { ticker: "518A.T", name: "518A NF日本株高配当キャッシュフロー50", cat: "高配当株・ETF", yld: 2.62, priceJpy: 2060, months: "2,5,8,11", divSchedule: { "2": 22, "5": 5, "8": 5, "11": 22 }, nisa: "成長枠" },
-  { ticker: "1489.T", name: "1489 NF日経高配当50", cat: "高配当株・ETF", yld: 2.97, priceJpy: 3504, months: "1,4,7,10", divSchedule: { "1": 8, "4": 38, "7": 9, "10": 49 }, nisa: "成長枠" },
+  { ticker: "2564.T", name: "2564 GXスーパーディビィデンド日本株", cat: "高配当株・ETF", yld: 4.51, priceJpy: 3573, months: "2,5,8,11", divSchedule: { "2": 7, "5": 69, "8": 16, "11": 69 }, nisa: "成長枠" },
+  { ticker: "518A.T", name: "518A NF日本株高配当キャッシュフロー50", cat: "高配当株・ETF", yld: 2.62, priceJpy: 2060, months: "3,6,9,12", divSchedule: { "3": 22, "6": 5, "9": 5, "12": 22 }, nisa: "成長枠" },
+  { ticker: "1489.T", name: "1489 NF日経高配当50", cat: "高配当株・ETF", yld: 2.97, priceJpy: 3504, months: "2,5,8,11", divSchedule: { "2": 8, "5": 38, "8": 9, "11": 49 }, nisa: "成長枠" },
   { ticker: "VYM", name: "VYM (米国高配当ETF)", cat: "高配当株・ETF", yld: 2.32, priceJpy: 25620, months: "3,6,9,12", divSchedule: { "3": 139, "6": 158.4, "9": 143.8, "12": 153.5 }, nisa: "成長枠" },
   { ticker: "HDV", name: "HDV (米国高配当ETF)", cat: "高配当株・ETF", yld: 3.4, priceJpy: 20037, months: "3,6,9,12", divSchedule: { "3": 165, "6": 175, "9": 168, "12": 174 }, nisa: "成長枠" },
   { ticker: "", name: "eMAXIS Slim オルカン", cat: "インデックス投信", yld: 0.0, priceJpy: 0, months: "", divSchedule: null, nisa: "つみたて枠" },

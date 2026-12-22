@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Fetch latest prices, dividend yields, and historical per-share payouts by month
-for major ETFs and stocks used in ASSET QUEST, writing to data/market_data.json.
+Fetch latest prices, dividend yields, and historical per-share payouts mapped
+to ACTUAL PAYOUT MONTHS (配当入金月) for major ETFs and stocks used in ASSET QUEST,
+writing to data/market_data.json.
 """
 
 import json
@@ -14,7 +15,10 @@ import yfinance as yf
 ROOT = Path(__file__).resolve().parent.parent
 OUT_PATH = ROOT / "data" / "market_data.json"
 
-# Target tickers with default metadata & fallback values
+# Target tickers with actual payout-month offsets from Yahoo Finance ex-dividend month:
+# - TSE quarterly ETFs (2564, 518A, 1489): paid ~40 days after record date -> +1 month
+# - US ETFs (VYM, HDV): paid in the same month -> +0 month
+# - JP individual stocks (7203, 8306, 9432): paid ~2-3 months after Mar/Sep record date -> +3 months
 TICKERS = [
     {
         "ticker": "2564.T",
@@ -22,10 +26,11 @@ TICKERS = [
         "cat": "高配当株・ETF",
         "nisa": "成長枠",
         "currency": "JPY",
-        "default_months": "1,4,7,10",
+        "pay_month_offset": 1,
+        "default_months": "2,5,8,11",
         "fallback_price": 3573,
         "fallback_yield": 4.51,
-        "fallback_schedule": {"1": 7, "4": 69, "7": 16, "10": 69},
+        "fallback_schedule": {"2": 7, "5": 69, "8": 16, "11": 69},
     },
     {
         "ticker": "518A.T",
@@ -33,10 +38,11 @@ TICKERS = [
         "cat": "高配当株・ETF",
         "nisa": "成長枠",
         "currency": "JPY",
-        "default_months": "2,5,8,11",
+        "pay_month_offset": 1,
+        "default_months": "3,6,9,12",
         "fallback_price": 2060,
         "fallback_yield": 2.62,
-        "fallback_schedule": {"2": 22, "5": 5, "8": 5, "11": 22},
+        "fallback_schedule": {"3": 22, "6": 5, "9": 5, "12": 22},
     },
     {
         "ticker": "1489.T",
@@ -44,10 +50,11 @@ TICKERS = [
         "cat": "高配当株・ETF",
         "nisa": "成長枠",
         "currency": "JPY",
-        "default_months": "1,4,7,10",
+        "pay_month_offset": 1,
+        "default_months": "2,5,8,11",
         "fallback_price": 3504,
         "fallback_yield": 2.97,
-        "fallback_schedule": {"1": 8, "4": 38, "7": 9, "10": 49},
+        "fallback_schedule": {"2": 8, "5": 38, "8": 9, "11": 49},
     },
     {
         "ticker": "VYM",
@@ -55,6 +62,7 @@ TICKERS = [
         "cat": "高配当株・ETF",
         "nisa": "成長枠",
         "currency": "USD",
+        "pay_month_offset": 0,
         "default_months": "3,6,9,12",
         "fallback_price": 158.55,
         "fallback_yield": 2.32,
@@ -66,6 +74,7 @@ TICKERS = [
         "cat": "高配当株・ETF",
         "nisa": "成長枠",
         "currency": "USD",
+        "pay_month_offset": 0,
         "default_months": "3,6,9,12",
         "fallback_price": 124.0,
         "fallback_yield": 3.4,
@@ -77,6 +86,7 @@ TICKERS = [
         "cat": "個別株・その他",
         "nisa": "成長枠",
         "currency": "JPY",
+        "pay_month_offset": 3,
         "default_months": "6,12",
         "fallback_price": 3550,
         "fallback_yield": 2.82,
@@ -88,6 +98,7 @@ TICKERS = [
         "cat": "個別株・その他",
         "nisa": "成長枠",
         "currency": "JPY",
+        "pay_month_offset": 3,
         "default_months": "6,12",
         "fallback_price": 3032,
         "fallback_yield": 3.27,
@@ -99,6 +110,7 @@ TICKERS = [
         "cat": "個別株・その他",
         "nisa": "成長枠",
         "currency": "JPY",
+        "pay_month_offset": 3,
         "default_months": "6,12",
         "fallback_price": 179.4,
         "fallback_yield": 2.98,
@@ -116,7 +128,7 @@ def load_existing():
     return {"items": {}}
 
 
-def fetch_usd_jpy(default_rate=150.0):
+def fetch_usd_jpy(default_rate=160.0):
     try:
         hist = yf.Ticker("USDJPY=X").history(period="5d")
         if not hist.empty:
@@ -130,9 +142,10 @@ def fetch_usd_jpy(default_rate=150.0):
 
 def fetch_ticker(spec, existing_item, usd_jpy):
     symbol = spec["ticker"]
+    offset = int(spec.get("pay_month_offset", 0))
     price = existing_item.get("price", spec["fallback_price"])
     yield_pct = existing_item.get("yieldPct", spec["fallback_yield"])
-    schedule = existing_item.get("divSchedule", dict(spec["fallback_schedule"]))
+    schedule = existing_item.get("divScheduleRaw", dict(spec["fallback_schedule"]))
     months = existing_item.get("divMonths", spec["default_months"])
     live_ok = False
 
@@ -145,7 +158,6 @@ def fetch_ticker(spec, existing_item, usd_jpy):
                 price = round(p, 2 if spec["currency"] == "USD" else 1)
                 live_ok = True
 
-        # Fetch last ~400 days of dividends to capture trailing 12M payouts & quarterly waves
         divs = tk.dividends
         if divs is not None and not divs.empty:
             cutoff = datetime.now(timezone.utc) - timedelta(days=380)
@@ -156,15 +168,14 @@ def fetch_ticker(spec, existing_item, usd_jpy):
                 if dt.tzinfo is None:
                     dt = dt.replace(tzinfo=timezone.utc)
                 if dt >= cutoff and float(val) > 0:
-                    # Japanese individual stocks pay dividends ~3 months after ex-dividend month (Mar->Jun, Sep->Dec)
-                    month_num = dt.month
-                    if spec["cat"] == "個別株・その他" and symbol.endswith(".T"):
-                        month_num = ((month_num - 1 + 3) % 12) + 1
-                    m_key = str(month_num)
+                    # Convert ex-dividend month to actual payout month
+                    pay_month = ((dt.month - 1 + offset) % 12) + 1
+                    m_key = str(pay_month)
                     recent[m_key] = round(recent.get(m_key, 0.0) + float(val), 2)
                     total_div += float(val)
 
-            if recent and total_div > 0 and price > 0:
+            # Use live payout schedule if reasonable (<= 6 payout months per year)
+            if recent and len(recent) <= 6 and total_div > 0 and price > 0:
                 calc_yield = round((total_div / price) * 100.0, 2)
                 if 0.1 <= calc_yield <= 25.0:
                     yield_pct = calc_yield
@@ -173,7 +184,6 @@ def fetch_ticker(spec, existing_item, usd_jpy):
     except Exception as exc:
         print(f"[WARN] Failed to fetch {symbol}: {exc}")
 
-    # For USD tickers, also provide JPY-converted price & per-share payout for convenience
     price_jpy = round(price * usd_jpy, 1) if spec["currency"] == "USD" else price
     schedule_jpy = (
         {k: round(v * usd_jpy, 1) for k, v in schedule.items()}
@@ -187,6 +197,7 @@ def fetch_ticker(spec, existing_item, usd_jpy):
         "cat": spec["cat"],
         "nisa": spec["nisa"],
         "currency": spec["currency"],
+        "payMonthOffset": offset,
         "price": price,
         "priceJpy": price_jpy,
         "yieldPct": yield_pct,
@@ -200,7 +211,7 @@ def fetch_ticker(spec, existing_item, usd_jpy):
 def main():
     existing = load_existing()
     existing_items = existing.get("items", {})
-    usd_jpy = fetch_usd_jpy(existing.get("usdJpy", 150.0))
+    usd_jpy = fetch_usd_jpy(existing.get("usdJpy", 160.0))
 
     items = {}
     for spec in TICKERS:
@@ -213,6 +224,7 @@ def main():
     output = {
         "updatedAt": now_jst,
         "usdJpy": usd_jpy,
+        "payoutMonthMode": "actual-payment-month",
         "source": "yfinance (GitHub Actions)",
         "items": items,
     }

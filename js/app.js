@@ -13,6 +13,8 @@ import {
   setSaveHook,
   loadMarketData,
   syncHoldingsWithMarketData,
+  findMarketItemForAsset,
+  recomputeAssetFromLots,
   getMergedPresets,
   getStats,
   getMonsterStats,
@@ -416,6 +418,107 @@ function saveDivScheduleModal() {
 }
 
 // =========================================================================
+// PURCHASE LOTS & ACQUISITION COST / DATE MANAGER MODAL
+// =========================================================================
+let editingLotAssetId = null;
+
+function openLotModal(assetId) {
+  const a = store.state.assets.find((x) => x.id === assetId);
+  if (!a) return;
+  editingLotAssetId = assetId;
+  // Seed initial lot if user already has shares & avgCost but no lots array yet
+  if ((!Array.isArray(a.lots) || a.lots.length === 0) && Number(a.shares) > 0 && Number(a.avgCost) > 0) {
+    a.lots = [{ id: uid(), date: a.acquiredDate || new Date().toISOString().slice(0, 10), shares: Number(a.shares), unitCost: Number(a.avgCost) }];
+  }
+  const live = findMarketItemForAsset(a);
+  document.getElementById("lotModalTitle").textContent = `${t("assets.lotModalTitle")} - ${a.name}`;
+  document.getElementById("lotModalDesc").textContent = t("assets.lotModalDesc");
+  document.getElementById("lotLblDate").textContent = t("assets.lotDateLbl");
+  document.getElementById("lotLblShares").textContent = t("assets.lotSharesLbl");
+  document.getElementById("lotLblUnitCost").textContent = t("assets.lotUnitCostLbl");
+  document.getElementById("lotAddBtn").textContent = t("assets.lotAddBtn");
+  document.getElementById("lotHistoryTitle").textContent = t("assets.lotHistoryTitle");
+  document.getElementById("lotDateIn").value = new Date().toISOString().slice(0, 10);
+  document.getElementById("lotSharesIn").value = "";
+  document.getElementById("lotUnitCostIn").value = live?.priceJpy || a.unitPrice || a.avgCost || "";
+
+  renderLotModalBody();
+  const modal = document.getElementById("lotModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function renderLotModalBody() {
+  const a = store.state.assets.find((x) => x.id === editingLotAssetId);
+  if (!a) return;
+  const shares = Number(a.shares) || 0;
+  const avg = Number(a.avgCost) || 0;
+  const cost = shares > 0 && avg > 0 ? Math.round(shares * avg) : Number(a.balance) || 0;
+  document.getElementById("lotSummaryBox").textContent = t("assets.lotSummary", {
+    shares: store.state.privacy ? "***" : shares.toLocaleString(),
+    avg: store.state.privacy ? "***" : Math.round(avg).toLocaleString(),
+    cost: fmtMoney(cost)
+  });
+
+  const list = document.getElementById("lotHistoryList");
+  const lots = Array.isArray(a.lots) ? [...a.lots].sort((x, y) => (y.date || "").localeCompare(x.date || "")) : [];
+  list.innerHTML = lots.length
+    ? lots
+        .map(
+          (l) => `<div class="rpg-sub px-3 py-2 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-slate-400 font-mono text-[11px]">${esc(l.date)}</span>
+          <span class="font-rpg text-sky-300 font-bold">${store.state.privacy ? "***" : Number(l.shares).toLocaleString()}${t("assets.sharesUnit")}</span>
+          <span class="text-amber-300">@¥${store.state.privacy ? "***" : Number(l.unitCost).toLocaleString()}</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="font-rpg text-slate-200">${fmtMoney(l.shares * l.unitCost)}</span>
+          <button type="button" onclick="AQ.deleteLot('${l.id}')" class="text-slate-500 hover:text-rose-400">✕</button>
+        </div>
+      </div>`
+        )
+        .join("")
+    : `<p class="text-xs text-slate-400 text-center py-3">${t("assets.lotNoHistory")}</p>`;
+}
+
+function submitAddLot(e) {
+  e.preventDefault();
+  const a = store.state.assets.find((x) => x.id === editingLotAssetId);
+  if (!a) return;
+  const date = document.getElementById("lotDateIn").value || new Date().toISOString().slice(0, 10);
+  const shares = Math.max(1, Number(document.getElementById("lotSharesIn").value) || 0);
+  const unitCost = Math.max(0.1, Number(document.getElementById("lotUnitCostIn").value) || 0);
+  if (!Array.isArray(a.lots)) a.lots = [];
+  a.lots.push({ id: uid(), date, shares, unitCost });
+  recomputeAssetFromLots(a);
+  saveState();
+  SFX.play("coin");
+  showToast(t("assets.lotAdded"), "📈");
+  document.getElementById("lotSharesIn").value = "";
+  renderLotModalBody();
+  evaluateTrophies(true);
+  updateHeaderAndNav();
+  renderCurrentTab();
+}
+
+function deleteLot(lotId) {
+  const a = store.state.assets.find((x) => x.id === editingLotAssetId);
+  if (!a || !Array.isArray(a.lots)) return;
+  a.lots = a.lots.filter((l) => l.id !== lotId);
+  if (a.lots.length > 0) {
+    recomputeAssetFromLots(a);
+  } else {
+    a.shares = 0;
+    a.avgCost = 0;
+  }
+  saveState();
+  SFX.play("click");
+  renderLotModalBody();
+  updateHeaderAndNav();
+  renderCurrentTab();
+}
+
+// =========================================================================
 // PUBLIC API (window.AQ)
 // =========================================================================
 window.AQ = {
@@ -440,6 +543,9 @@ window.AQ = {
   fillDivModalFromMarket,
   clearDivModalSchedule,
   saveDivScheduleModal,
+  openLotModal,
+  submitAddLot,
+  deleteLot,
   claimOfflineChest,
 
   openOfflineChest(force = true) {
@@ -907,6 +1013,8 @@ window.AQ = {
     document.getElementById("asYld").value = p.yld;
     document.getElementById("asMonths").value = p.months;
     document.getElementById("asNisa").value = p.nisa;
+    const avgEl = document.getElementById("asAvgCost");
+    if (avgEl) avgEl.value = p.priceJpy > 0 ? p.priceJpy : "";
     const shares = Number(document.getElementById("asShares")?.value) || 0;
     if (shares > 0 && p.priceJpy > 0) {
       document.getElementById("asBal").value = Math.round(shares * p.priceJpy);
@@ -917,8 +1025,10 @@ window.AQ = {
   onAddSharesInput() {
     const shares = Number(document.getElementById("asShares")?.value) || 0;
     const price = Number(document.getElementById("asUnitPrice")?.value) || 0;
-    if (shares > 0 && price > 0) {
-      document.getElementById("asBal").value = Math.round(shares * price);
+    const avgCost = Number(document.getElementById("asAvgCost")?.value) || 0;
+    const refPrice = price > 0 ? price : avgCost;
+    if (shares > 0 && refPrice > 0) {
+      document.getElementById("asBal").value = Math.round(shares * refPrice);
     }
   },
 
@@ -927,17 +1037,27 @@ window.AQ = {
     const ticker = document.getElementById("asTicker").value.trim();
     const unitPrice = Number(document.getElementById("asUnitPrice").value) || 0;
     const shares = Number(document.getElementById("asShares").value) || 0;
+    const avgCost = Number(document.getElementById("asAvgCost")?.value) || 0;
+    const acquiredDate = document.getElementById("asAcqDate")?.value || "";
     let divSchedule = null;
     try {
       const raw = document.getElementById("asDivScheduleJson").value;
       if (raw) divSchedule = JSON.parse(raw);
     } catch {}
 
+    const lots =
+      shares > 0 && avgCost > 0
+        ? [{ id: uid(), date: acquiredDate || new Date().toISOString().slice(0, 10), shares, unitCost: avgCost }]
+        : [];
+
     store.state.assets.push({
       id: uid(),
       ticker: ticker || undefined,
       unitPrice: unitPrice || undefined,
       shares: shares || 0,
+      avgCost: avgCost || 0,
+      acquiredDate: acquiredDate || "",
+      lots,
       divSchedule,
       name: document.getElementById("asName").value.trim(),
       category: document.getElementById("asCat").value,
@@ -1219,7 +1339,7 @@ window.addEventListener("load", async () => {
       window.location.reload();
     });
     navigator.serviceWorker
-      .register("./sw.js?v=9", { updateViaCache: "none" })
+      .register("./sw.js?v=10", { updateViaCache: "none" })
       .then((reg) => reg.update().catch(() => {}))
       .catch((e) => console.info("SW register skipped:", e));
   }

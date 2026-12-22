@@ -371,19 +371,78 @@ export function getHeroStage(totalAssets) {
   return 0;
 }
 
+export function getAssetCostBasis(asset) {
+  const shares = Number(asset?.shares) || 0;
+  const avgCost = Number(asset?.avgCost) || 0;
+  if (shares > 0 && avgCost > 0) {
+    return Math.round(shares * avgCost);
+  }
+  return Number(asset?.balance) || 0;
+}
+
+export function getAssetMetrics(asset) {
+  const balance = Number(asset?.balance) || 0;
+  const shares = Number(asset?.shares) || 0;
+  const avgCost = Number(asset?.avgCost) || 0;
+  const hasCostBasis = shares > 0 && avgCost > 0;
+  const costBasis = hasCostBasis ? Math.round(shares * avgCost) : balance;
+  const pl = hasCostBasis ? balance - costBasis : 0;
+  const plPct = hasCostBasis && costBasis > 0 ? (pl / costBasis) * 100 : 0;
+  const annualDiv = calcAssetAnnualDividend(asset);
+  const yoc = hasCostBasis && costBasis > 0 ? (annualDiv / costBasis) * 100 : 0;
+  return { balance, shares, avgCost, hasCostBasis, costBasis, pl, plPct, annualDiv, yoc };
+}
+
+export function recomputeAssetFromLots(asset) {
+  if (!asset || !Array.isArray(asset.lots) || asset.lots.length === 0) return;
+  let totalShares = 0;
+  let totalCost = 0;
+  let latestDate = "";
+  asset.lots.forEach((lot) => {
+    const sh = Math.max(0, Number(lot.shares) || 0);
+    const uc = Math.max(0, Number(lot.unitCost) || 0);
+    totalShares += sh;
+    totalCost += sh * uc;
+    if (lot.date && lot.date > latestDate) latestDate = lot.date;
+  });
+  asset.shares = totalShares;
+  asset.avgCost = totalShares > 0 ? Number((totalCost / totalShares).toFixed(2)) : 0;
+  if (latestDate) asset.acquiredDate = latestDate;
+  const live = findMarketItemForAsset(asset);
+  const price = (live && Number(live.priceJpy) > 0) ? Number(live.priceJpy) : (Number(asset.unitPrice) || asset.avgCost);
+  if (totalShares > 0 && price > 0) {
+    asset.unitPrice = price;
+    asset.balance = Math.round(totalShares * price);
+  }
+}
+
 export function getStats() {
   const state = store.state;
   const totalAssets = state.assets.reduce((s, a) => s + (Number(a.balance) || 0), 0);
   const cashAssets = state.assets
     .filter((a) => a.category === "現金・預金")
     .reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  // Real NISA lifetime quota is tracked by BOOK COST (acquisition cost basis), not inflated market value!
   const nisaGrowth = state.assets
     .filter((a) => a.nisaType === "成長枠")
-    .reduce((s, a) => s + (Number(a.balance) || 0), 0);
+    .reduce((s, a) => s + getAssetCostBasis(a), 0);
   const nisaTsumi = state.assets
     .filter((a) => a.nisaType === "つみたて枠")
-    .reduce((s, a) => s + (Number(a.balance) || 0), 0);
+    .reduce((s, a) => s + getAssetCostBasis(a), 0);
   const nisaAssets = nisaGrowth + nisaTsumi;
+
+  let totalCostBasis = 0;
+  let totalUnrealizedPL = 0;
+  let hasAnyCostBasis = false;
+  state.assets.forEach((a) => {
+    const m = getAssetMetrics(a);
+    totalCostBasis += m.costBasis;
+    if (m.hasCostBasis) {
+      hasAnyCostBasis = true;
+      totalUnrealizedPL += m.pl;
+    }
+  });
+  const totalUnrealizedPct = totalCostBasis > 0 ? (totalUnrealizedPL / totalCostBasis) * 100 : 0;
 
   const monthlyDivArr = new Array(12).fill(0);
   let annualDiv = 0;
@@ -424,6 +483,10 @@ export function getStats() {
 
   return {
     totalAssets,
+    totalCostBasis,
+    totalUnrealizedPL,
+    totalUnrealizedPct,
+    hasAnyCostBasis,
     cashAssets,
     nisaGrowth,
     nisaTsumi,
