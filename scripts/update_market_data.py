@@ -23,9 +23,9 @@ TICKERS = [
         "nisa": "成長枠",
         "currency": "JPY",
         "default_months": "1,4,7,10",
-        "fallback_price": 2650,
-        "fallback_yield": 4.2,
-        "fallback_schedule": {"1": 18, "4": 34, "7": 20, "10": 39},
+        "fallback_price": 3573,
+        "fallback_yield": 4.51,
+        "fallback_schedule": {"1": 7, "4": 69, "7": 16, "10": 69},
     },
     {
         "ticker": "518A.T",
@@ -33,10 +33,10 @@ TICKERS = [
         "cat": "高配当株・ETF",
         "nisa": "成長枠",
         "currency": "JPY",
-        "default_months": "3,6,9,12",
-        "fallback_price": 1080,
-        "fallback_yield": 3.4,
-        "fallback_schedule": {"3": 8, "6": 10, "9": 8, "12": 11},
+        "default_months": "2,5,8,11",
+        "fallback_price": 2060,
+        "fallback_yield": 2.62,
+        "fallback_schedule": {"2": 22, "5": 5, "8": 5, "11": 22},
     },
     {
         "ticker": "1489.T",
@@ -45,9 +45,9 @@ TICKERS = [
         "nisa": "成長枠",
         "currency": "JPY",
         "default_months": "1,4,7,10",
-        "fallback_price": 2480,
-        "fallback_yield": 3.8,
-        "fallback_schedule": {"1": 14, "4": 32, "7": 16, "10": 32},
+        "fallback_price": 3504,
+        "fallback_yield": 2.97,
+        "fallback_schedule": {"1": 8, "4": 38, "7": 9, "10": 49},
     },
     {
         "ticker": "VYM",
@@ -56,9 +56,9 @@ TICKERS = [
         "nisa": "成長枠",
         "currency": "USD",
         "default_months": "3,6,9,12",
-        "fallback_price": 128.5,
-        "fallback_yield": 2.9,
-        "fallback_schedule": {"3": 0.85, "6": 0.95, "9": 0.92, "12": 1.02},
+        "fallback_price": 158.55,
+        "fallback_yield": 2.32,
+        "fallback_schedule": {"3": 0.86, "6": 0.98, "9": 0.89, "12": 0.95},
     },
     {
         "ticker": "HDV",
@@ -67,9 +67,9 @@ TICKERS = [
         "nisa": "成長枠",
         "currency": "USD",
         "default_months": "3,6,9,12",
-        "fallback_price": 116.0,
+        "fallback_price": 124.0,
         "fallback_yield": 3.4,
-        "fallback_schedule": {"3": 0.96, "6": 1.02, "9": 0.98, "12": 1.05},
+        "fallback_schedule": {"3": 1.02, "6": 1.08, "9": 1.04, "12": 1.08},
     },
     {
         "ticker": "7203.T",
@@ -78,9 +78,9 @@ TICKERS = [
         "nisa": "成長枠",
         "currency": "JPY",
         "default_months": "6,12",
-        "fallback_price": 2750,
-        "fallback_yield": 3.2,
-        "fallback_schedule": {"6": 45, "12": 45},
+        "fallback_price": 3550,
+        "fallback_yield": 2.82,
+        "fallback_schedule": {"6": 50, "12": 50},
     },
     {
         "ticker": "8306.T",
@@ -89,9 +89,9 @@ TICKERS = [
         "nisa": "成長枠",
         "currency": "JPY",
         "default_months": "6,12",
-        "fallback_price": 1850,
-        "fallback_yield": 3.3,
-        "fallback_schedule": {"6": 30, "12": 30},
+        "fallback_price": 3032,
+        "fallback_yield": 3.27,
+        "fallback_schedule": {"6": 51, "12": 48},
     },
     {
         "ticker": "9432.T",
@@ -100,9 +100,9 @@ TICKERS = [
         "nisa": "成長枠",
         "currency": "JPY",
         "default_months": "6,12",
-        "fallback_price": 156,
-        "fallback_yield": 3.4,
-        "fallback_schedule": {"6": 2.6, "12": 2.6},
+        "fallback_price": 179.4,
+        "fallback_yield": 2.98,
+        "fallback_schedule": {"6": 2.65, "12": 2.7},
     },
 ]
 
@@ -156,7 +156,11 @@ def fetch_ticker(spec, existing_item, usd_jpy):
                 if dt.tzinfo is None:
                     dt = dt.replace(tzinfo=timezone.utc)
                 if dt >= cutoff and float(val) > 0:
-                    m_key = str(dt.month)
+                    # Japanese individual stocks pay dividends ~3 months after ex-dividend month (Mar->Jun, Sep->Dec)
+                    month_num = dt.month
+                    if spec["cat"] == "個別株・その他" and symbol.endswith(".T"):
+                        month_num = ((month_num - 1 + 3) % 12) + 1
+                    m_key = str(month_num)
                     recent[m_key] = round(recent.get(m_key, 0.0) + float(val), 2)
                     total_div += float(val)
 

@@ -193,16 +193,16 @@ export const ROGUE_CARDS = [
 ];
 
 export const ETF_PRESETS = [
-  { ticker: "2564.T", name: "2564 GXスーパーディビィデンド日本株", cat: "高配当株・ETF", yld: 4.2, priceJpy: 2650, months: "1,4,7,10", divSchedule: { "1": 18, "4": 34, "7": 20, "10": 39 }, nisa: "成長枠" },
-  { ticker: "518A.T", name: "518A NF日本株高配当キャッシュフロー50", cat: "高配当株・ETF", yld: 3.4, priceJpy: 1080, months: "3,6,9,12", divSchedule: { "3": 8, "6": 10, "9": 8, "12": 11 }, nisa: "成長枠" },
-  { ticker: "1489.T", name: "1489 NF日経高配当50", cat: "高配当株・ETF", yld: 3.8, priceJpy: 2480, months: "1,4,7,10", divSchedule: { "1": 14, "4": 32, "7": 16, "10": 32 }, nisa: "成長枠" },
-  { ticker: "VYM", name: "VYM (米国高配当ETF)", cat: "高配当株・ETF", yld: 2.9, priceJpy: 19532, months: "3,6,9,12", divSchedule: { "3": 129, "6": 144, "9": 140, "12": 155 }, nisa: "成長枠" },
-  { ticker: "HDV", name: "HDV (米国高配当ETF)", cat: "高配当株・ETF", yld: 3.4, priceJpy: 17632, months: "3,6,9,12", divSchedule: { "3": 146, "6": 155, "9": 149, "12": 160 }, nisa: "成長枠" },
+  { ticker: "2564.T", name: "2564 GXスーパーディビィデンド日本株", cat: "高配当株・ETF", yld: 4.51, priceJpy: 3573, months: "1,4,7,10", divSchedule: { "1": 7, "4": 69, "7": 16, "10": 69 }, nisa: "成長枠" },
+  { ticker: "518A.T", name: "518A NF日本株高配当キャッシュフロー50", cat: "高配当株・ETF", yld: 2.62, priceJpy: 2060, months: "2,5,8,11", divSchedule: { "2": 22, "5": 5, "8": 5, "11": 22 }, nisa: "成長枠" },
+  { ticker: "1489.T", name: "1489 NF日経高配当50", cat: "高配当株・ETF", yld: 2.97, priceJpy: 3504, months: "1,4,7,10", divSchedule: { "1": 8, "4": 38, "7": 9, "10": 49 }, nisa: "成長枠" },
+  { ticker: "VYM", name: "VYM (米国高配当ETF)", cat: "高配当株・ETF", yld: 2.32, priceJpy: 25620, months: "3,6,9,12", divSchedule: { "3": 139, "6": 158.4, "9": 143.8, "12": 153.5 }, nisa: "成長枠" },
+  { ticker: "HDV", name: "HDV (米国高配当ETF)", cat: "高配当株・ETF", yld: 3.4, priceJpy: 20037, months: "3,6,9,12", divSchedule: { "3": 165, "6": 175, "9": 168, "12": 174 }, nisa: "成長枠" },
   { ticker: "", name: "eMAXIS Slim オルカン", cat: "インデックス投信", yld: 0.0, priceJpy: 0, months: "", divSchedule: null, nisa: "つみたて枠" },
   { ticker: "", name: "eMAXIS Slim S&P500", cat: "インデックス投信", yld: 0.0, priceJpy: 0, months: "", divSchedule: null, nisa: "つみたて枠" },
-  { ticker: "7203.T", name: "トヨタ自動車 (7203)", cat: "個別株・その他", yld: 3.2, priceJpy: 2750, months: "6,12", divSchedule: { "6": 45, "12": 45 }, nisa: "成長枠" },
-  { ticker: "8306.T", name: "三菱UFJ (8306)", cat: "個別株・その他", yld: 3.3, priceJpy: 1850, months: "6,12", divSchedule: { "6": 30, "12": 30 }, nisa: "成長枠" },
-  { ticker: "9432.T", name: "NTT (9432)", cat: "個別株・その他", yld: 3.4, priceJpy: 156, months: "6,12", divSchedule: { "6": 2.6, "12": 2.6 }, nisa: "成長枠" },
+  { ticker: "7203.T", name: "トヨタ自動車 (7203)", cat: "個別株・その他", yld: 2.82, priceJpy: 3550, months: "6,12", divSchedule: { "6": 50, "12": 50 }, nisa: "成長枠" },
+  { ticker: "8306.T", name: "三菱UFJ (8306)", cat: "個別株・その他", yld: 3.27, priceJpy: 3032, months: "6,12", divSchedule: { "6": 51, "12": 48 }, nisa: "成長枠" },
+  { ticker: "9432.T", name: "NTT (9432)", cat: "個別株・その他", yld: 2.98, priceJpy: 179.4, months: "6,12", divSchedule: { "6": 2.65, "12": 2.7 }, nisa: "成長枠" },
   { ticker: "", name: "現金・預金", cat: "現金・預金", yld: 0.1, priceJpy: 0, months: "", divSchedule: null, nisa: "特定・現金" }
 ];
 
