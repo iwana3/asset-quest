@@ -1,0 +1,411 @@
+// =========================================================================
+// STATE MANAGEMENT, BACKWARD COMPATIBILITY, MARKET DATA & CORE STATS
+// =========================================================================
+
+import {
+  DEFAULT_QUICK_PRESETS,
+  ETF_PRESETS,
+  EVO_THRESHOLDS,
+  MONSTERS,
+  RARITY_ORDER
+} from "./data.js";
+
+export const STORAGE_KEY = "asset_quest_v5";
+
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+export const getMonthStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+
+export function makeFreshState(lang = "ja") {
+  return {
+    lang,
+    privacy: false,
+    sound: true,
+    bgm: false,
+    tutorialDone: false,
+    heroName: "冒険者",
+    monthlyBudgetTarget: 200000,
+    nisaMode: "couple",
+    assets: [],
+    goals: [{ id: uid(), title: "資産1,000万円突破", target: 10000000, link: "total" }],
+    transactions: [],
+    templates: [],
+    quickPresets: DEFAULT_QUICK_PRESETS.map((p) => ({ ...p })),
+    quickPresetInstant: false,
+    history: [{ month: getMonthStr(), total: 0 }],
+    unlockedTrophies: [],
+    guildFriends: [],
+    simPrefs: {
+      years: 10,
+      monthlyInvest: 100000,
+      capGrowthPct: 3.0,
+      divYieldPct: null,
+      reinvest: true
+    },
+    adventure: {
+      gold: 300,
+      maxFloor: 0,
+      monsters: [],
+      party: [],
+      lastClaimAt: Date.now()
+    }
+  };
+}
+
+export function normalizeState(raw) {
+  const base = makeFreshState(raw?.lang || "ja");
+  if (!raw || typeof raw !== "object") return base;
+
+  const merged = {
+    ...base,
+    ...raw,
+    bgm: typeof raw.bgm === "boolean" ? raw.bgm : false,
+    sound: typeof raw.sound === "boolean" ? raw.sound : true,
+    privacy: typeof raw.privacy === "boolean" ? raw.privacy : false,
+    assets: Array.isArray(raw.assets) ? raw.assets : [],
+    goals: Array.isArray(raw.goals) ? raw.goals : base.goals,
+    transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
+    templates: Array.isArray(raw.templates) ? raw.templates : [],
+    quickPresets:
+      Array.isArray(raw.quickPresets) && raw.quickPresets.length > 0
+        ? raw.quickPresets
+        : base.quickPresets,
+    quickPresetInstant: Boolean(raw.quickPresetInstant),
+    history:
+      Array.isArray(raw.history) && raw.history.length > 0
+        ? raw.history
+        : base.history,
+    unlockedTrophies: Array.isArray(raw.unlockedTrophies) ? raw.unlockedTrophies : [],
+    guildFriends: Array.isArray(raw.guildFriends) ? raw.guildFriends : [],
+    simPrefs: {
+      ...base.simPrefs,
+      ...(raw.simPrefs || {})
+    },
+    adventure: {
+      ...base.adventure,
+      ...(raw.adventure || {}),
+      monsters: Array.isArray(raw.adventure?.monsters) ? raw.adventure.monsters : [],
+      party: Array.isArray(raw.adventure?.party) ? raw.adventure.party : [],
+      lastClaimAt:
+        typeof raw.adventure?.lastClaimAt === "number"
+          ? raw.adventure.lastClaimAt
+          : Date.now()
+    }
+  };
+
+  return merged;
+}
+
+export function loadStateFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("asset_quest_v4");
+    if (raw) {
+      return normalizeState(JSON.parse(raw));
+    }
+  } catch (e) {
+    console.warn("Failed to parse saved state:", e);
+  }
+  return makeFreshState("ja");
+}
+
+// Reactive app store object shared across ES modules
+export const store = {
+  state: loadStateFromStorage(),
+  currentTab: "dashboard",
+  assetsSubTab: "portfolio", // portfolio | future
+  advSubTab: "dungeon", // dungeon | eggs | dex | skills
+  questsSubTab: "quests", // quests | tavern
+  budgetMonth: getMonthStr(),
+  txFilter: "all",
+  payerFilter: "all", // all | self | spouse | shared
+  selectedPayer: "shared", // for budget form
+  quickTxPayer: "shared", // for quick tx modal
+  editingPresets: false,
+  charts: {},
+  marketData: {
+    loaded: false,
+    isFallback: true,
+    updatedAt: null,
+    usdJpy: 152.0,
+    items: {}
+  }
+};
+
+let onSaveHook = null;
+export function setSaveHook(fn) {
+  onSaveHook = fn;
+}
+
+export function saveState(skipCloud = false) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store.state));
+  } catch (e) {
+    console.warn("LocalStorage save failed:", e);
+  }
+  if (!skipCloud && onSaveHook) {
+    onSaveHook();
+  }
+}
+
+export function replaceState(nextRaw, skipCloud = true) {
+  store.state = normalizeState(nextRaw);
+  saveState(skipCloud);
+}
+
+// =========================================================================
+// MARKET DATA LOADER (data/market_data.json with built-in fallback)
+// =========================================================================
+export async function loadMarketData() {
+  // Build built-in fallback map first
+  const fallbackItems = {};
+  ETF_PRESETS.forEach((p) => {
+    if (p.ticker) {
+      fallbackItems[p.ticker] = {
+        ticker: p.ticker,
+        name: p.name,
+        cat: p.cat,
+        nisa: p.nisa,
+        price: p.priceJpy,
+        priceJpy: p.priceJpy,
+        yieldPct: p.yld,
+        divMonths: p.months,
+        divSchedule: p.divSchedule ? { ...p.divSchedule } : {}
+      };
+    }
+  });
+  store.marketData.items = fallbackItems;
+
+  try {
+    const res = await fetch(`./data/market_data.json?t=${Math.floor(Date.now() / 60000)}`, {
+      cache: "no-store"
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (data && data.items && typeof data.items === "object") {
+      store.marketData = {
+        loaded: true,
+        isFallback: false,
+        updatedAt: data.updatedAt || null,
+        usdJpy: data.usdJpy || 152.0,
+        items: { ...fallbackItems, ...data.items }
+      };
+      return store.marketData;
+    }
+  } catch (e) {
+    console.info("Market data fetch failed, using built-in fallback:", e.message || e);
+  }
+  store.marketData.loaded = true;
+  store.marketData.isFallback = true;
+  return store.marketData;
+}
+
+export function getMergedPresets() {
+  return ETF_PRESETS.map((p) => {
+    const live = p.ticker ? store.marketData.items[p.ticker] : null;
+    if (!live) return { ...p };
+    return {
+      ...p,
+      yld: typeof live.yieldPct === "number" ? live.yieldPct : p.yld,
+      priceJpy: typeof live.priceJpy === "number" ? live.priceJpy : p.priceJpy,
+      months: live.divMonths || p.months,
+      divSchedule:
+        live.divSchedule && Object.keys(live.divSchedule).length > 0
+          ? { ...live.divSchedule }
+          : p.divSchedule
+    };
+  });
+}
+
+// =========================================================================
+// REAL QUARTERLY DIVIDEND & CORE STATS CALCULATION
+// =========================================================================
+export function hasRealDivSchedule(asset) {
+  const shares = Number(asset?.shares) || 0;
+  if (shares <= 0 || !asset?.divSchedule || typeof asset.divSchedule !== "object") {
+    return false;
+  }
+  return Object.values(asset.divSchedule).some((v) => Number(v) > 0);
+}
+
+export function calcAssetMonthlyDividends(asset) {
+  const arr = new Array(12).fill(0);
+  if (hasRealDivSchedule(asset)) {
+    const shares = Number(asset.shares) || 0;
+    for (let m = 1; m <= 12; m++) {
+      const perShare = Number(asset.divSchedule[String(m)] ?? asset.divSchedule[m]) || 0;
+      if (perShare > 0) {
+        arr[m - 1] = Math.round(shares * perShare);
+      }
+    }
+    return arr;
+  }
+
+  const ann = (Number(asset.balance) || 0) * ((Number(asset.yieldPct) || 0) / 100);
+  if (ann <= 0) return arr;
+  const ms = (asset.divMonths || "6,12")
+    .split(",")
+    .map((x) => parseInt(x.trim(), 10))
+    .filter((m) => m >= 1 && m <= 12);
+  const listM = ms.length ? ms : [6, 12];
+  listM.forEach((m) => {
+    arr[m - 1] += Math.round(ann / listM.length);
+  });
+  return arr;
+}
+
+export function calcAssetAnnualDividend(asset) {
+  if (hasRealDivSchedule(asset)) {
+    return calcAssetMonthlyDividends(asset).reduce((s, v) => s + v, 0);
+  }
+  return (Number(asset.balance) || 0) * ((Number(asset.yieldPct) || 0) / 100);
+}
+
+export function getHeroStage(totalAssets) {
+  if (totalAssets >= 30000000) return 5;
+  if (totalAssets >= 10000000) return 4;
+  if (totalAssets >= 5000000) return 3;
+  if (totalAssets >= 3000000) return 2;
+  if (totalAssets >= 1000000) return 1;
+  return 0;
+}
+
+export function getStats() {
+  const state = store.state;
+  const totalAssets = state.assets.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  const cashAssets = state.assets
+    .filter((a) => a.category === "現金・預金")
+    .reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  const nisaGrowth = state.assets
+    .filter((a) => a.nisaType === "成長枠")
+    .reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  const nisaTsumi = state.assets
+    .filter((a) => a.nisaType === "つみたて枠")
+    .reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  const nisaAssets = nisaGrowth + nisaTsumi;
+
+  const monthlyDivArr = new Array(12).fill(0);
+  let annualDiv = 0;
+  state.assets.forEach((a) => {
+    const mArr = calcAssetMonthlyDividends(a);
+    for (let i = 0; i < 12; i++) monthlyDivArr[i] += mArr[i];
+    annualDiv += calcAssetAnnualDividend(a);
+  });
+  const monthlyDiv = annualDiv / 12;
+  const portfolioYieldPct = totalAssets > 0 ? (annualDiv / totalAssets) * 100 : 3.5;
+
+  const lv = 1 + Math.floor(totalAssets / 100000);
+  const lvProg = ((totalAssets % 100000) / 100000) * 100;
+  const nextLvRem = 100000 - (totalAssets % 100000);
+  const stage = getHeroStage(totalAssets);
+
+  const monthTx = state.transactions.filter((tx) => tx.date && tx.date.startsWith(store.budgetMonth));
+  const mIncome = monthTx.filter((tx) => tx.type === "income").reduce((s, tx) => s + tx.amount, 0);
+  const mExpenseTx = monthTx.filter(
+    (tx) => tx.type === "expense" || tx.type === "fixed" || tx.type === "variable"
+  );
+  const mExpense = mExpenseTx.reduce((s, tx) => s + tx.amount, 0);
+  const mInvest = monthTx
+    .filter((tx) => tx.type === "invest" || tx.type === "saving")
+    .reduce((s, tx) => s + tx.amount, 0);
+  const mFree = mIncome - mExpense - mInvest;
+  const mCashflow = mIncome - mExpense;
+  const savingsRate = mIncome > 0 ? Math.max(0, ((mIncome - mExpense) / mIncome) * 100) : 0;
+  const baseExpense = mExpense > 0 ? mExpense : state.monthlyBudgetTarget || 200000;
+  const coverRate = baseExpense > 0 ? (monthlyDiv / baseExpense) * 100 : 0;
+
+  // Payer expense breakdown (self / spouse / shared)
+  const payerTotals = { self: 0, spouse: 0, shared: 0 };
+  mExpenseTx.forEach((tx) => {
+    const p = tx.payer === "self" || tx.payer === "spouse" || tx.payer === "shared" ? tx.payer : "shared";
+    payerTotals[p] += tx.amount;
+  });
+
+  return {
+    totalAssets,
+    cashAssets,
+    nisaGrowth,
+    nisaTsumi,
+    nisaAssets,
+    annualDiv,
+    monthlyDiv,
+    monthlyDivArr,
+    portfolioYieldPct,
+    lv,
+    lvProg,
+    nextLvRem,
+    stage,
+    monthTx,
+    mIncome,
+    mExpense,
+    mInvest,
+    mFree,
+    mCashflow,
+    savingsRate,
+    baseExpense,
+    coverRate,
+    payerTotals
+  };
+}
+
+// =========================================================================
+// MONSTER EVOLUTION & OFFLINE REWARD CALCULATION
+// =========================================================================
+export function getMonsterEvoStage(lb = 0) {
+  if (lb >= EVO_THRESHOLDS[1]) return 2;
+  if (lb >= EVO_THRESHOLDS[0]) return 1;
+  return 0;
+}
+
+export function getEvolvedRarity(baseRarity, evoStage) {
+  const idx = RARITY_ORDER.indexOf(baseRarity);
+  if (idx < 0) return baseRarity;
+  return RARITY_ORDER[Math.min(RARITY_ORDER.length - 1, idx + evoStage)];
+}
+
+export function getMonsterStats(mId, overrideLb = null) {
+  const base = MONSTERS.find((m) => m.id === mId) || MONSTERS[0];
+  const owned = store.state.adventure.monsters.find((m) => m.id === mId);
+  const lb = overrideLb !== null ? overrideLb : owned ? owned.lb : 0;
+  const evoStage = getMonsterEvoStage(lb);
+  const evoMult = evoStage === 2 ? 1.6 : evoStage === 1 ? 1.3 : 1.0;
+  const lbMult = 1 + lb * 0.15;
+  const effectiveRarity = getEvolvedRarity(base.r, evoStage);
+  return {
+    ...base,
+    lb,
+    evoStage,
+    effectiveRarity,
+    c1Active: evoStage >= 1 && base.ec1 ? base.ec1 : base.c1,
+    c2Active: evoStage >= 1 && base.ec2 ? base.ec2 : base.c2,
+    hp: Math.round(base.hp * lbMult * evoMult),
+    atk: Math.round(base.atk * lbMult * evoMult)
+  };
+}
+
+export function calcOfflineChestReward() {
+  const st = getStats();
+  const last = store.state.adventure.lastClaimAt || Date.now();
+  const elapsedMs = Math.max(0, Date.now() - last);
+  const elapsedMins = Math.min(1440, Math.floor(elapsedMs / 60000)); // Cap 24h
+  const goldPerMin = 1.2 + st.lv * 0.18 + st.monthlyDiv / 8000;
+  const gold = Math.floor(elapsedMins * goldPerMin);
+  return {
+    elapsedMins,
+    goldPerMin,
+    gold,
+    lv: st.lv,
+    ready: elapsedMins >= 5 && gold >= 10
+  };
+}
+
+export const fmtMoney = (n) =>
+  store.state.privacy ? "¥***,***" : "¥" + Math.round(n || 0).toLocaleString();
+
+export const fmtMan = (n) =>
+  store.state.privacy ? "***" : Math.round((n || 0) / 10000).toLocaleString();
+
+export const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

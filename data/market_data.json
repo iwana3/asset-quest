@@ -1,0 +1,187 @@
+{
+  "updatedAt": "2026-12-22 16:00 JST",
+  "usdJpy": 152.0,
+  "source": "initial-baseline",
+  "items": {
+    "2564.T": {
+      "ticker": "2564.T",
+      "name": "2564 GXスーパーディビィデンド日本株",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "price": 2650,
+      "priceJpy": 2650,
+      "yieldPct": 4.2,
+      "divMonths": "1,4,7,10",
+      "divSchedule": {
+        "1": 18,
+        "4": 34,
+        "7": 20,
+        "10": 39
+      },
+      "divScheduleRaw": {
+        "1": 18,
+        "4": 34,
+        "7": 20,
+        "10": 39
+      },
+      "live": false
+    },
+    "518A.T": {
+      "ticker": "518A.T",
+      "name": "518A NF日本株高配当キャッシュフロー50",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "price": 1080,
+      "priceJpy": 1080,
+      "yieldPct": 3.4,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "3": 8,
+        "6": 10,
+        "9": 8,
+        "12": 11
+      },
+      "divScheduleRaw": {
+        "3": 8,
+        "6": 10,
+        "9": 8,
+        "12": 11
+      },
+      "live": false
+    },
+    "1489.T": {
+      "ticker": "1489.T",
+      "name": "1489 NF日経高配当50",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "price": 2480,
+      "priceJpy": 2480,
+      "yieldPct": 3.8,
+      "divMonths": "1,4,7,10",
+      "divSchedule": {
+        "1": 14,
+        "4": 32,
+        "7": 16,
+        "10": 32
+      },
+      "divScheduleRaw": {
+        "1": 14,
+        "4": 32,
+        "7": 16,
+        "10": 32
+      },
+      "live": false
+    },
+    "VYM": {
+      "ticker": "VYM",
+      "name": "VYM (米国高配当ETF)",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "price": 128.5,
+      "priceJpy": 19532,
+      "yieldPct": 2.9,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "3": 129,
+        "6": 144,
+        "9": 140,
+        "12": 155
+      },
+      "divScheduleRaw": {
+        "3": 0.85,
+        "6": 0.95,
+        "9": 0.92,
+        "12": 1.02
+      },
+      "live": false
+    },
+    "HDV": {
+      "ticker": "HDV",
+      "name": "HDV (米国高配当ETF)",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "price": 116.0,
+      "priceJpy": 17632,
+      "yieldPct": 3.4,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "3": 146,
+        "6": 155,
+        "9": 149,
+        "12": 160
+      },
+      "divScheduleRaw": {
+        "3": 0.96,
+        "6": 1.02,
+        "9": 0.98,
+        "12": 1.05
+      },
+      "live": false
+    },
+    "7203.T": {
+      "ticker": "7203.T",
+      "name": "トヨタ自動車 (7203)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "price": 2750,
+      "priceJpy": 2750,
+      "yieldPct": 3.2,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 45,
+        "12": 45
+      },
+      "divScheduleRaw": {
+        "6": 45,
+        "12": 45
+      },
+      "live": false
+    },
+    "8306.T": {
+      "ticker": "8306.T",
+      "name": "三菱UFJ (8306)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "price": 1850,
+      "priceJpy": 1850,
+      "yieldPct": 3.3,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 30,
+        "12": 30
+      },
+      "divScheduleRaw": {
+        "6": 30,
+        "12": 30
+      },
+      "live": false
+    },
+    "9432.T": {
+      "ticker": "9432.T",
+      "name": "NTT (9432)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "price": 156,
+      "priceJpy": 156,
+      "yieldPct": 3.4,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 2.6,
+        "12": 2.6
+      },
+      "divScheduleRaw": {
+        "6": 2.6,
+        "12": 2.6
+      },
+      "live": false
+    }
+  }
+}
