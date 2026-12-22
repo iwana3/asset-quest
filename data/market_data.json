@@ -1,19 +1,277 @@
 {
-  "updatedAt": "2026-12-22 15:35 JST",
-  "usdJpy": 161.59,
+  "updatedAt": "2026-12-22 20:30 JST",
+  "usdJpy": 161.62,
+  "count": 105,
+  "liveCount": 105,
   "payoutMonthMode": "actual-payment-month",
-  "source": "yfinance (GitHub Actions)",
+  "source": "Yahoo Finance (JP Funds + Global API)",
   "items": {
+    "0331418A": {
+      "ticker": "0331418A",
+      "name": "eMAXIS Slim 全世界株式（オール・カントリー）",
+      "cat": "インデックス投信",
+      "nisa": "つみたて枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 36564.0,
+      "priceJpy": 36564.0,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "おるかん オルカン emaxis slim 全世界 オールカントリー",
+      "live": true
+    },
+    "03311187": {
+      "ticker": "03311187",
+      "name": "eMAXIS Slim 米国株式（S&P500）",
+      "cat": "インデックス投信",
+      "nisa": "つみたて枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 43584.0,
+      "priceJpy": 43584.0,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "sp500 s&p500 emaxis slim 米国 べいこく",
+      "live": true
+    },
+    "9I31223A": {
+      "ticker": "9I31223A",
+      "name": "楽天・プラス・オールカントリー（楽天オルカン）",
+      "cat": "インデックス投信",
+      "nisa": "つみたて枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 19392.0,
+      "priceJpy": 19392.0,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "らくてん 楽天 おるかん オルカン 全世界",
+      "live": true
+    },
+    "9I31123A": {
+      "ticker": "9I31123A",
+      "name": "楽天・プラス・S&P500（楽天S&P500）",
+      "cat": "インデックス投信",
+      "nisa": "つみたて枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 18841.0,
+      "priceJpy": 18841.0,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "らくてん 楽天 sp500 s&p500 米国",
+      "live": true
+    },
+    "9I312249": {
+      "ticker": "9I312249",
+      "name": "楽天・高配当株式・米国（楽天SCHD・四半期）",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 13913.0,
+      "priceJpy": 13913.0,
+      "yieldPct": 3.5,
+      "divMonths": "2,5,8,11",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "らくてん 楽天 schd 高配当 米国 四半期",
+      "live": true
+    },
+    "89311199": {
+      "ticker": "89311199",
+      "name": "SBI・V・S&P500インデックス・ファンド",
+      "cat": "インデックス投信",
+      "nisa": "つみたて枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 39861.0,
+      "priceJpy": 39861.0,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "sbi sp500 s&p500 米国",
+      "live": true
+    },
+    "89311216": {
+      "ticker": "89311216",
+      "name": "SBI・V・全米株式インデックス・ファンド",
+      "cat": "インデックス投信",
+      "nisa": "つみたて枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 24955.0,
+      "priceJpy": 24955.0,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "sbi vti 全米 米国",
+      "live": true
+    },
+    "89312216": {
+      "ticker": "89312216",
+      "name": "SBI・V・米国高配当株式インデックス",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 25241.0,
+      "priceJpy": 25241.0,
+      "yieldPct": 2.9,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "sbi vym 米国 高配当",
+      "live": true
+    },
+    "8931123C": {
+      "ticker": "8931123C",
+      "name": "SBI日本高配当株式（分配）ファンド",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 17024.0,
+      "priceJpy": 17024.0,
+      "yieldPct": 4.2,
+      "divMonths": "1,4,7,10",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "sbi 日本 高配当 分配",
+      "live": true
+    },
+    "04311181": {
+      "ticker": "04311181",
+      "name": "iFreeNEXT FANG+インデックス",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 95602.0,
+      "priceJpy": 95602.0,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "fang+ ふぁんぐ ファング ifree 米国 ハイテク",
+      "live": true
+    },
+    "29313233": {
+      "ticker": "29313233",
+      "name": "ニッセイ NASDAQ100インデックスファンド",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 26869.0,
+      "priceJpy": 26869.0,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "なすだっく nasdaq100 ニッセイ 米国",
+      "live": true
+    },
+    "29314233": {
+      "ticker": "29314233",
+      "name": "ニッセイ SOX指数（米国半導体株）",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 39592.0,
+      "priceJpy": 39592.0,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "sox 半導体 はんどうたい ニッセイ",
+      "live": true
+    },
+    "03319172": {
+      "ticker": "03319172",
+      "name": "eMAXIS Slim 先進国株式インデックス",
+      "cat": "インデックス投信",
+      "nisa": "つみたて枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 44077.0,
+      "priceJpy": 44077.0,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "emaxis 先進国 せんしんこく",
+      "live": true
+    },
+    "03317172": {
+      "ticker": "03317172",
+      "name": "eMAXIS Slim 国内株式（TOPIX）",
+      "cat": "インデックス投信",
+      "nisa": "つみたて枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 31412.0,
+      "priceJpy": 31412.0,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "emaxis topix とぴっくす 国内 日本",
+      "live": true
+    },
+    "0331118B": {
+      "ticker": "0331118B",
+      "name": "日経平均高配当利回り株ファンド",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 10000,
+      "payMonthOffset": 0,
+      "price": 25682.0,
+      "priceJpy": 25682.0,
+      "yieldPct": 3.8,
+      "divMonths": "6,12",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "日経 にっけい 高配当 投信",
+      "live": true
+    },
     "2564.T": {
       "ticker": "2564.T",
       "name": "2564 GXスーパーディビィデンド日本株",
       "cat": "高配当株・ETF",
       "nisa": "成長枠",
       "currency": "JPY",
+      "priceUnit": 1,
       "payMonthOffset": 1,
-      "price": 3573.0,
-      "priceJpy": 3573.0,
-      "yieldPct": 4.51,
+      "price": 3578.0,
+      "priceJpy": 3578.0,
+      "yieldPct": 4.5,
       "divMonths": "2,5,8,11",
       "divSchedule": {
         "2": 7.0,
@@ -27,6 +285,7 @@
         "8": 16.0,
         "11": 69.0
       },
+      "keywords": "2564 gx 高配当 etf 日本",
       "live": true
     },
     "518A.T": {
@@ -35,23 +294,23 @@
       "cat": "高配当株・ETF",
       "nisa": "成長枠",
       "currency": "JPY",
+      "priceUnit": 1,
       "payMonthOffset": 1,
-      "price": 2060.0,
-      "priceJpy": 2060.0,
-      "yieldPct": 2.62,
-      "divMonths": "3,6,9,12",
+      "price": 2041.0,
+      "priceJpy": 2041.0,
+      "yieldPct": 1.57,
+      "divMonths": "6,9,12",
       "divSchedule": {
-        "3": 22.0,
         "6": 5.0,
         "9": 5.0,
         "12": 22.0
       },
       "divScheduleRaw": {
-        "3": 22.0,
         "6": 5.0,
         "9": 5.0,
         "12": 22.0
       },
+      "keywords": "518a nf 高配当 キャッシュフロー etf",
       "live": true
     },
     "1489.T": {
@@ -60,10 +319,11 @@
       "cat": "高配当株・ETF",
       "nisa": "成長枠",
       "currency": "JPY",
+      "priceUnit": 1,
       "payMonthOffset": 1,
-      "price": 3504.0,
-      "priceJpy": 3504.0,
-      "yieldPct": 2.97,
+      "price": 3508.0,
+      "priceJpy": 3508.0,
+      "yieldPct": 2.96,
       "divMonths": "2,5,8,11",
       "divSchedule": {
         "2": 8.0,
@@ -77,56 +337,332 @@
         "8": 9.0,
         "11": 49.0
       },
+      "keywords": "1489 日経高配当50 nf etf",
       "live": true
     },
-    "VYM": {
-      "ticker": "VYM",
-      "name": "VYM (米国高配当ETF)",
+    "2014.T": {
+      "ticker": "2014.T",
+      "name": "2014 iShares 米国連続増配株ETF",
       "cat": "高配当株・ETF",
       "nisa": "成長枠",
-      "currency": "USD",
-      "payMonthOffset": 0,
-      "price": 158.55,
-      "priceJpy": 25620.1,
-      "yieldPct": 2.32,
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 1,
+      "price": 325.7,
+      "priceJpy": 325.7,
+      "yieldPct": 1.5,
       "divMonths": "3,6,9,12",
       "divSchedule": {
-        "3": 139.0,
-        "6": 158.4,
-        "9": 143.8,
-        "12": 153.5
+        "3": 1.4,
+        "6": 1.1,
+        "9": 1.1,
+        "12": 1.3
       },
       "divScheduleRaw": {
-        "3": 0.86,
-        "6": 0.98,
-        "9": 0.89,
-        "12": 0.95
+        "3": 1.4,
+        "6": 1.1,
+        "9": 1.1,
+        "12": 1.3
       },
+      "keywords": "2014 dgro 連続増配 米国 etf",
       "live": true
     },
-    "HDV": {
-      "ticker": "HDV",
-      "name": "HDV (米国高配当ETF)",
+    "1478.T": {
+      "ticker": "1478.T",
+      "name": "1478 iShares MSCIジャパン高配当利回り",
       "cat": "高配当株・ETF",
       "nisa": "成長枠",
-      "currency": "USD",
-      "payMonthOffset": 0,
-      "price": 124.0,
-      "priceJpy": 20037.0,
-      "yieldPct": 3.4,
-      "divMonths": "3,6,9,12",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 1,
+      "price": 5671.0,
+      "priceJpy": 5671.0,
+      "yieldPct": 2.57,
+      "divMonths": "3,9",
       "divSchedule": {
-        "3": 165.0,
-        "6": 175.0,
-        "9": 168.0,
-        "12": 174.0
+        "3": 58.0,
+        "9": 88.0
       },
       "divScheduleRaw": {
-        "3": 1.02,
-        "6": 1.08,
-        "9": 1.04,
-        "12": 1.08
+        "3": 58.0,
+        "9": 88.0
       },
+      "keywords": "1478 ジャパン高配当 etf",
+      "live": true
+    },
+    "1577.T": {
+      "ticker": "1577.T",
+      "name": "1577 NF日本株高配当70",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 1,
+      "price": 58170.0,
+      "priceJpy": 58170.0,
+      "yieldPct": 2.81,
+      "divMonths": "2,5,8,11",
+      "divSchedule": {
+        "2": 83.0,
+        "5": 720.0,
+        "8": 100.0,
+        "11": 732.0
+      },
+      "divScheduleRaw": {
+        "2": 83.0,
+        "5": 720.0,
+        "8": 100.0,
+        "11": 732.0
+      },
+      "keywords": "1577 高配当70 nf etf",
+      "live": true
+    },
+    "1698.T": {
+      "ticker": "1698.T",
+      "name": "1698 上場インデックス日本高配当",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 1,
+      "price": 4368.0,
+      "priceJpy": 4368.0,
+      "yieldPct": 3.11,
+      "divMonths": "2,5,8,11",
+      "divSchedule": {
+        "2": 31.0,
+        "5": 31.0,
+        "8": 32.0,
+        "11": 42.0
+      },
+      "divScheduleRaw": {
+        "2": 31.0,
+        "5": 31.0,
+        "8": 32.0,
+        "11": 42.0
+      },
+      "keywords": "1698 日本高配当 etf",
+      "live": true
+    },
+    "2558.T": {
+      "ticker": "2558.T",
+      "name": "2558 MAXIS米国株式（S&P500）ETF",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 1,
+      "price": 3405.0,
+      "priceJpy": 3405.0,
+      "yieldPct": 0.93,
+      "divMonths": "1,7",
+      "divSchedule": {
+        "7": 15.5,
+        "1": 16.0
+      },
+      "divScheduleRaw": {
+        "7": 15.5,
+        "1": 16.0
+      },
+      "keywords": "2558 sp500 s&p500 maxis etf",
+      "live": true
+    },
+    "2559.T": {
+      "ticker": "2559.T",
+      "name": "2559 MAXIS全世界株式（オール・カントリー）ETF",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 1,
+      "price": 2838.0,
+      "priceJpy": 2838.0,
+      "yieldPct": 1.28,
+      "divMonths": "1,7",
+      "divSchedule": {
+        "7": 19.3,
+        "1": 17.0
+      },
+      "divScheduleRaw": {
+        "7": 19.3,
+        "1": 17.0
+      },
+      "keywords": "2559 おるかん オルカン maxis etf",
+      "live": true
+    },
+    "1655.T": {
+      "ticker": "1655.T",
+      "name": "1655 iShares S&P500米国株ETF",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 1,
+      "price": 856.9,
+      "priceJpy": 856.9,
+      "yieldPct": 0.86,
+      "divMonths": "3,9",
+      "divSchedule": {
+        "3": 4.0,
+        "9": 3.4
+      },
+      "divScheduleRaw": {
+        "3": 4.0,
+        "9": 3.4
+      },
+      "keywords": "1655 sp500 ishares etf",
+      "live": true
+    },
+    "2631.T": {
+      "ticker": "2631.T",
+      "name": "2631 MAXISナスダック100 ETF",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 1,
+      "price": 32030.0,
+      "priceJpy": 32030.0,
+      "yieldPct": 0.35,
+      "divMonths": "1,7",
+      "divSchedule": {
+        "7": 49.0,
+        "1": 63.0
+      },
+      "divScheduleRaw": {
+        "7": 49.0,
+        "1": 63.0
+      },
+      "keywords": "2631 ナスダック nasdaq maxis etf",
+      "live": true
+    },
+    "2244.T": {
+      "ticker": "2244.T",
+      "name": "2244 GX USテック・トップ20 ETF",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 1,
+      "price": 3604.0,
+      "priceJpy": 3604.0,
+      "yieldPct": 0.3,
+      "divMonths": "6,12",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "2244 テック20 gx 米国 etf",
+      "live": true
+    },
+    "2865.T": {
+      "ticker": "2865.T",
+      "name": "2865 GX NASDAQ100カバードコール",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 1213.0,
+      "priceJpy": 1213.0,
+      "yieldPct": 10.8,
+      "divMonths": "1,2,3,4,5,6,7,8,9,10,11,12",
+      "divSchedule": {
+        "1": 11.0,
+        "2": 10.0,
+        "3": 11.0,
+        "4": 12.0,
+        "5": 11.0,
+        "6": 11.0,
+        "7": 12.0,
+        "8": 11.0,
+        "9": 10.0,
+        "10": 12.0,
+        "11": 11.0,
+        "12": 9.0
+      },
+      "divScheduleRaw": {
+        "1": 11.0,
+        "2": 10.0,
+        "3": 11.0,
+        "4": 12.0,
+        "5": 11.0,
+        "6": 11.0,
+        "7": 12.0,
+        "8": 11.0,
+        "9": 10.0,
+        "10": 12.0,
+        "11": 11.0,
+        "12": 9.0
+      },
+      "keywords": "2865 qyld カバードコール 毎月分配",
+      "live": true
+    },
+    "1306.T": {
+      "ticker": "1306.T",
+      "name": "1306 NF TOPIX連動型ETF",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 1,
+      "price": 412.3,
+      "priceJpy": 412.3,
+      "yieldPct": 1.92,
+      "divMonths": "8",
+      "divSchedule": {
+        "8": 7.9
+      },
+      "divScheduleRaw": {
+        "8": 7.9
+      },
+      "keywords": "1306 topix トピックス 日本株 etf",
+      "live": true
+    },
+    "1321.T": {
+      "ticker": "1321.T",
+      "name": "1321 NF 日経225連動型ETF",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 1,
+      "price": 636.0,
+      "priceJpy": 636.0,
+      "yieldPct": 1.28,
+      "divMonths": "8",
+      "divSchedule": {
+        "8": 8.12
+      },
+      "divScheduleRaw": {
+        "8": 8.12
+      },
+      "keywords": "1321 日経225 日経平均 etf",
+      "live": true
+    },
+    "1476.T": {
+      "ticker": "1476.T",
+      "name": "1476 iShares コア JリートETF",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 1,
+      "price": 1788.0,
+      "priceJpy": 1788.0,
+      "yieldPct": 5.09,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "3": 24.0,
+        "6": 23.0,
+        "9": 20.0,
+        "12": 24.0
+      },
+      "divScheduleRaw": {
+        "3": 24.0,
+        "6": 23.0,
+        "9": 20.0,
+        "12": 24.0
+      },
+      "keywords": "1476 リート reit jreit 高配当",
       "live": true
     },
     "7203.T": {
@@ -135,10 +671,11 @@
       "cat": "個別株・その他",
       "nisa": "成長枠",
       "currency": "JPY",
+      "priceUnit": 1,
       "payMonthOffset": 3,
-      "price": 3550.0,
-      "priceJpy": 3550.0,
-      "yieldPct": 2.82,
+      "price": 3573.0,
+      "priceJpy": 3573.0,
+      "yieldPct": 2.8,
       "divMonths": "6,12",
       "divSchedule": {
         "6": 50.0,
@@ -148,18 +685,20 @@
         "6": 50.0,
         "12": 50.0
       },
+      "keywords": "7203 トヨタ とよた toyota 自動車",
       "live": true
     },
     "8306.T": {
       "ticker": "8306.T",
-      "name": "三菱UFJ (8306)",
+      "name": "三菱UFJフィナンシャルG (8306)",
       "cat": "個別株・その他",
       "nisa": "成長枠",
       "currency": "JPY",
+      "priceUnit": 1,
       "payMonthOffset": 3,
-      "price": 3032.0,
-      "priceJpy": 3032.0,
-      "yieldPct": 3.27,
+      "price": 3042.0,
+      "priceJpy": 3042.0,
+      "yieldPct": 3.25,
       "divMonths": "6,12",
       "divSchedule": {
         "6": 51.0,
@@ -169,17 +708,65 @@
         "6": 51.0,
         "12": 48.0
       },
+      "keywords": "8306 三菱ufj mufg 銀行 ぎんこう",
+      "live": true
+    },
+    "8316.T": {
+      "ticker": "8316.T",
+      "name": "三井住友フィナンシャルG (8316)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 2971.5,
+      "priceJpy": 2971.5,
+      "yieldPct": 3.01,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 39.5,
+        "12": 50.0
+      },
+      "divScheduleRaw": {
+        "6": 39.5,
+        "12": 50.0
+      },
+      "keywords": "8316 三井住友 smfg 銀行",
+      "live": true
+    },
+    "8411.T": {
+      "ticker": "8411.T",
+      "name": "みずほフィナンシャルG (8411)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 7556.0,
+      "priceJpy": 7556.0,
+      "yieldPct": 2.28,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 72.5,
+        "12": 100.0
+      },
+      "divScheduleRaw": {
+        "6": 72.5,
+        "12": 100.0
+      },
+      "keywords": "8411 みずほ 銀行",
       "live": true
     },
     "9432.T": {
       "ticker": "9432.T",
-      "name": "NTT (9432)",
+      "name": "NTT 日本電信電話 (9432)",
       "cat": "個別株・その他",
       "nisa": "成長枠",
       "currency": "JPY",
+      "priceUnit": 1,
       "payMonthOffset": 3,
-      "price": 179.4,
-      "priceJpy": 179.4,
+      "price": 179.6,
+      "priceJpy": 179.6,
       "yieldPct": 2.98,
       "divMonths": "6,12",
       "divSchedule": {
@@ -190,6 +777,1744 @@
         "6": 2.65,
         "12": 2.7
       },
+      "keywords": "9432 ntt えぬてぃてぃ 通信",
+      "live": true
+    },
+    "9433.T": {
+      "ticker": "9433.T",
+      "name": "KDDI (9433)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 2898.0,
+      "priceJpy": 2898.0,
+      "yieldPct": 2.83,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 40.0,
+        "12": 42.0
+      },
+      "divScheduleRaw": {
+        "6": 40.0,
+        "12": 42.0
+      },
+      "keywords": "9433 kddi au 通信",
+      "live": true
+    },
+    "9434.T": {
+      "ticker": "9434.T",
+      "name": "ソフトバンク (9434)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 251.4,
+      "priceJpy": 251.4,
+      "yieldPct": 3.46,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 4.3,
+        "12": 4.4
+      },
+      "divScheduleRaw": {
+        "6": 4.3,
+        "12": 4.4
+      },
+      "keywords": "9434 ソフトバンク sb 通信 高配当",
+      "live": true
+    },
+    "2914.T": {
+      "ticker": "2914.T",
+      "name": "JT 日本たばこ産業 (2914)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 5928.0,
+      "priceJpy": 5928.0,
+      "yieldPct": 4.49,
+      "divMonths": "3,9",
+      "divSchedule": {
+        "3": 130.0,
+        "9": 136.0
+      },
+      "divScheduleRaw": {
+        "3": 130.0,
+        "9": 136.0
+      },
+      "keywords": "2914 jt たばこ 高配当",
+      "live": true
+    },
+    "8058.T": {
+      "ticker": "8058.T",
+      "name": "三菱商事 (8058)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 5135.0,
+      "priceJpy": 5135.0,
+      "yieldPct": 2.28,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 55.0,
+        "12": 62.0
+      },
+      "divScheduleRaw": {
+        "6": 55.0,
+        "12": 62.0
+      },
+      "keywords": "8058 三菱商事 商社 しょうしゃ",
+      "live": true
+    },
+    "8031.T": {
+      "ticker": "8031.T",
+      "name": "三井物産 (8031)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 4775.0,
+      "priceJpy": 4775.0,
+      "yieldPct": 2.72,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 60.0,
+        "12": 70.0
+      },
+      "divScheduleRaw": {
+        "6": 60.0,
+        "12": 70.0
+      },
+      "keywords": "8031 三井物産 商社",
+      "live": true
+    },
+    "8001.T": {
+      "ticker": "8001.T",
+      "name": "伊藤忠商事 (8001)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 2361.0,
+      "priceJpy": 2361.0,
+      "yieldPct": 1.86,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 22.0,
+        "12": 22.0
+      },
+      "divScheduleRaw": {
+        "6": 22.0,
+        "12": 22.0
+      },
+      "keywords": "8001 伊藤忠 商社",
+      "live": true
+    },
+    "8002.T": {
+      "ticker": "8002.T",
+      "name": "丸紅 (8002)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 4660.0,
+      "priceJpy": 4660.0,
+      "yieldPct": 2.58,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 57.5,
+        "12": 62.5
+      },
+      "divScheduleRaw": {
+        "6": 57.5,
+        "12": 62.5
+      },
+      "keywords": "8002 丸紅 まるべに 商社",
+      "live": true
+    },
+    "8053.T": {
+      "ticker": "8053.T",
+      "name": "住友商事 (8053)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 1671.5,
+      "priceJpy": 1671.5,
+      "yieldPct": 2.51,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 20.0,
+        "12": 22.0
+      },
+      "divScheduleRaw": {
+        "6": 20.0,
+        "12": 22.0
+      },
+      "keywords": "8053 住友商事 商社",
+      "live": true
+    },
+    "8766.T": {
+      "ticker": "8766.T",
+      "name": "東京海上HD (8766)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 580.0,
+      "priceJpy": 580.0,
+      "yieldPct": 2.7,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 7.5,
+        "12": 8.17
+      },
+      "divScheduleRaw": {
+        "6": 7.5,
+        "12": 8.17
+      },
+      "keywords": "8766 東京海上 保険",
+      "live": true
+    },
+    "8725.T": {
+      "ticker": "8725.T",
+      "name": "MS&ADインシュアランスG (8725)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 5199.0,
+      "priceJpy": 5199.0,
+      "yieldPct": 3.22,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 82.5,
+        "12": 85.0
+      },
+      "divScheduleRaw": {
+        "6": 82.5,
+        "12": 85.0
+      },
+      "keywords": "8725 msad 保険 高配当",
+      "live": true
+    },
+    "8591.T": {
+      "ticker": "8591.T",
+      "name": "オリックス (8591)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 5309.0,
+      "priceJpy": 5309.0,
+      "yieldPct": 3.31,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 62.34,
+        "12": 113.56
+      },
+      "divScheduleRaw": {
+        "6": 62.34,
+        "12": 113.56
+      },
+      "keywords": "8591 オリックス おりっくす リース",
+      "live": true
+    },
+    "8593.T": {
+      "ticker": "8593.T",
+      "name": "三菱HCキャピタル (8593)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 1289.5,
+      "priceJpy": 1289.5,
+      "yieldPct": 3.8,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 24.0,
+        "12": 25.0
+      },
+      "divScheduleRaw": {
+        "6": 24.0,
+        "12": 25.0
+      },
+      "keywords": "8593 三菱hc 連続増配 リース",
+      "live": true
+    },
+    "4502.T": {
+      "ticker": "4502.T",
+      "name": "武田薬品工業 (4502)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 6993.0,
+      "priceJpy": 6993.0,
+      "yieldPct": 2.89,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 100.0,
+        "12": 102.0
+      },
+      "divScheduleRaw": {
+        "6": 100.0,
+        "12": 102.0
+      },
+      "keywords": "4502 武田 たけだ 医薬 高配当",
+      "live": true
+    },
+    "4503.T": {
+      "ticker": "4503.T",
+      "name": "アステラス製薬 (4503)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 2693.5,
+      "priceJpy": 2693.5,
+      "yieldPct": 2.93,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 39.0,
+        "12": 40.0
+      },
+      "divScheduleRaw": {
+        "6": 39.0,
+        "12": 40.0
+      },
+      "keywords": "4503 アステラス 医薬 高配当",
+      "live": true
+    },
+    "1605.T": {
+      "ticker": "1605.T",
+      "name": "INPEX (1605)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 3326.0,
+      "priceJpy": 3326.0,
+      "yieldPct": 3.19,
+      "divMonths": "3,9",
+      "divSchedule": {
+        "3": 50.0,
+        "9": 56.0
+      },
+      "divScheduleRaw": {
+        "3": 50.0,
+        "9": 56.0
+      },
+      "keywords": "1605 inpex 石油 エネルギー",
+      "live": true
+    },
+    "5020.T": {
+      "ticker": "5020.T",
+      "name": "ENEOSホールディングス (5020)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 1205.5,
+      "priceJpy": 1205.5,
+      "yieldPct": 2.99,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 17.0,
+        "12": 19.0
+      },
+      "divScheduleRaw": {
+        "6": 17.0,
+        "12": 19.0
+      },
+      "keywords": "5020 eneos エネオス 石油",
+      "live": true
+    },
+    "5401.T": {
+      "ticker": "5401.T",
+      "name": "日本製鉄 (5401)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 695.0,
+      "priceJpy": 695.0,
+      "yieldPct": 3.45,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 12.0,
+        "12": 12.0
+      },
+      "divScheduleRaw": {
+        "6": 12.0,
+        "12": 12.0
+      },
+      "keywords": "5401 日本製鉄 鉄鋼 高配当",
+      "live": true
+    },
+    "5411.T": {
+      "ticker": "5411.T",
+      "name": "JFEホールディングス (5411)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 1864.5,
+      "priceJpy": 1864.5,
+      "yieldPct": 4.29,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 40.0,
+        "12": 40.0
+      },
+      "divScheduleRaw": {
+        "6": 40.0,
+        "12": 40.0
+      },
+      "keywords": "5411 jfe 鉄鋼 高配当",
+      "live": true
+    },
+    "7267.T": {
+      "ticker": "7267.T",
+      "name": "本田技研工業 ホンダ (7267)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 1933.5,
+      "priceJpy": 1933.5,
+      "yieldPct": 3.62,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 35.0,
+        "12": 35.0
+      },
+      "divScheduleRaw": {
+        "6": 35.0,
+        "12": 35.0
+      },
+      "keywords": "7267 ホンダ ほんだ 本田 自動車",
+      "live": true
+    },
+    "7272.T": {
+      "ticker": "7272.T",
+      "name": "ヤマハ発動機 (7272)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 1749.5,
+      "priceJpy": 1749.5,
+      "yieldPct": 2.0,
+      "divMonths": "3,9",
+      "divSchedule": {
+        "3": 10.0,
+        "9": 25.0
+      },
+      "divScheduleRaw": {
+        "3": 10.0,
+        "9": 25.0
+      },
+      "keywords": "7272 ヤマハ バイク 高配当",
+      "live": true
+    },
+    "7751.T": {
+      "ticker": "7751.T",
+      "name": "キヤノン (7751)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 4985.0,
+      "priceJpy": 4985.0,
+      "yieldPct": 3.21,
+      "divMonths": "3,9",
+      "divSchedule": {
+        "3": 80.0,
+        "9": 80.0
+      },
+      "divScheduleRaw": {
+        "3": 80.0,
+        "9": 80.0
+      },
+      "keywords": "7751 キヤノン キャノン canon",
+      "live": true
+    },
+    "5108.T": {
+      "ticker": "5108.T",
+      "name": "ブリヂストン (5108)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 4403.0,
+      "priceJpy": 4403.0,
+      "yieldPct": 2.67,
+      "divMonths": "3,9",
+      "divSchedule": {
+        "3": 57.5,
+        "9": 60.0
+      },
+      "divScheduleRaw": {
+        "3": 57.5,
+        "9": 60.0
+      },
+      "keywords": "5108 ブリヂストン タイヤ",
+      "live": true
+    },
+    "1928.T": {
+      "ticker": "1928.T",
+      "name": "積水ハウス (1928)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 3231.0,
+      "priceJpy": 3231.0,
+      "yieldPct": 4.46,
+      "divMonths": "4,10",
+      "divSchedule": {
+        "4": 72.0,
+        "10": 72.0
+      },
+      "divScheduleRaw": {
+        "4": 72.0,
+        "10": 72.0
+      },
+      "keywords": "1928 積水ハウス 住宅 高配当",
+      "live": true
+    },
+    "1925.T": {
+      "ticker": "1925.T",
+      "name": "大和ハウス工業 (1925)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 2345.5,
+      "priceJpy": 2345.5,
+      "yieldPct": 3.97,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 50.0,
+        "12": 43.0
+      },
+      "divScheduleRaw": {
+        "6": 50.0,
+        "12": 43.0
+      },
+      "keywords": "1925 大和ハウス 住宅",
+      "live": true
+    },
+    "1911.T": {
+      "ticker": "1911.T",
+      "name": "住友林業 (1911)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 1067.0,
+      "priceJpy": 1067.0,
+      "yieldPct": 4.97,
+      "divMonths": "3,9",
+      "divSchedule": {
+        "3": 28.0,
+        "9": 25.0
+      },
+      "divScheduleRaw": {
+        "3": 28.0,
+        "9": 25.0
+      },
+      "keywords": "1911 住友林業 住宅",
+      "live": true
+    },
+    "3003.T": {
+      "ticker": "3003.T",
+      "name": "ヒューリック (3003)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 1978.0,
+      "priceJpy": 1978.0,
+      "yieldPct": 3.39,
+      "divMonths": "3,9",
+      "divSchedule": {
+        "3": 33.5,
+        "9": 33.5
+      },
+      "divScheduleRaw": {
+        "3": 33.5,
+        "9": 33.5
+      },
+      "keywords": "3003 ヒューリック 不動産 優待",
+      "live": true
+    },
+    "9101.T": {
+      "ticker": "9101.T",
+      "name": "日本郵船 (9101)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 6900.0,
+      "priceJpy": 6900.0,
+      "yieldPct": 4.06,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 115.0,
+        "12": 165.0
+      },
+      "divScheduleRaw": {
+        "6": 115.0,
+        "12": 165.0
+      },
+      "keywords": "9101 日本郵船 海運 高配当",
+      "live": true
+    },
+    "9104.T": {
+      "ticker": "9104.T",
+      "name": "商船三井 (9104)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 6997.0,
+      "priceJpy": 6997.0,
+      "yieldPct": 3.07,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 115.0,
+        "12": 100.0
+      },
+      "divScheduleRaw": {
+        "6": 115.0,
+        "12": 100.0
+      },
+      "keywords": "9104 商船三井 海運 高配当",
+      "live": true
+    },
+    "9107.T": {
+      "ticker": "9107.T",
+      "name": "川崎汽船 (9107)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 3185.0,
+      "priceJpy": 3185.0,
+      "yieldPct": 3.77,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 60.0,
+        "12": 60.0
+      },
+      "divScheduleRaw": {
+        "6": 60.0,
+        "12": 60.0
+      },
+      "keywords": "9107 川崎汽船 海運",
+      "live": true
+    },
+    "6758.T": {
+      "ticker": "6758.T",
+      "name": "ソニーグループ (6758)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 4258.0,
+      "priceJpy": 4258.0,
+      "yieldPct": 0.7,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 12.5,
+        "12": 17.5
+      },
+      "divScheduleRaw": {
+        "6": 12.5,
+        "12": 17.5
+      },
+      "keywords": "6758 ソニー sony そにー",
+      "live": true
+    },
+    "6501.T": {
+      "ticker": "6501.T",
+      "name": "日立製作所 (6501)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 5896.0,
+      "priceJpy": 5896.0,
+      "yieldPct": 1.0,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 27.0,
+        "12": 32.0
+      },
+      "divScheduleRaw": {
+        "6": 27.0,
+        "12": 32.0
+      },
+      "keywords": "6501 日立 ひたち hitachi",
+      "live": true
+    },
+    "7011.T": {
+      "ticker": "7011.T",
+      "name": "三菱重工業 (7011)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 3464.0,
+      "priceJpy": 3464.0,
+      "yieldPct": 0.78,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 13.0,
+        "12": 14.0
+      },
+      "divScheduleRaw": {
+        "6": 13.0,
+        "12": 14.0
+      },
+      "keywords": "7011 三菱重工 防衛",
+      "live": true
+    },
+    "8035.T": {
+      "ticker": "8035.T",
+      "name": "東京エレクトロン (8035)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 8270.0,
+      "priceJpy": 8270.0,
+      "yieldPct": 1.88,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 72.8,
+        "12": 83.0
+      },
+      "divScheduleRaw": {
+        "6": 72.8,
+        "12": 83.0
+      },
+      "keywords": "8035 東エレク 半導体",
+      "live": true
+    },
+    "6857.T": {
+      "ticker": "6857.T",
+      "name": "アドバンテスト (6857)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 28885.0,
+      "priceJpy": 28885.0,
+      "yieldPct": 0.27,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 30.0,
+        "12": 49.0
+      },
+      "divScheduleRaw": {
+        "6": 30.0,
+        "12": 49.0
+      },
+      "keywords": "6857 アドバンテスト 半導体",
+      "live": true
+    },
+    "7974.T": {
+      "ticker": "7974.T",
+      "name": "任天堂 (7974)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 9181.0,
+      "priceJpy": 9181.0,
+      "yieldPct": 2.76,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 177.0,
+        "12": 76.0
+      },
+      "divScheduleRaw": {
+        "6": 177.0,
+        "12": 76.0
+      },
+      "keywords": "7974 任天堂 にんてんどう nintendo ゲーム",
+      "live": true
+    },
+    "9983.T": {
+      "ticker": "9983.T",
+      "name": "ファーストリテイリング (9983)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 77250.0,
+      "priceJpy": 77250.0,
+      "yieldPct": 1.1,
+      "divMonths": "5,11",
+      "divSchedule": {
+        "5": 320.0,
+        "11": 530.0
+      },
+      "divScheduleRaw": {
+        "5": 320.0,
+        "11": 530.0
+      },
+      "keywords": "9983 ユニクロ ファーストリテイリング",
+      "live": true
+    },
+    "9984.T": {
+      "ticker": "9984.T",
+      "name": "ソフトバンクグループ (9984)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 4429.0,
+      "priceJpy": 4429.0,
+      "yieldPct": 0.25,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 5.5,
+        "12": 5.5
+      },
+      "divScheduleRaw": {
+        "6": 5.5,
+        "12": 5.5
+      },
+      "keywords": "9984 sbg ソフトバンクグループ",
+      "live": true
+    },
+    "4063.T": {
+      "ticker": "4063.T",
+      "name": "信越化学工業 (4063)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 5540.0,
+      "priceJpy": 5540.0,
+      "yieldPct": 1.32,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 53.0,
+        "12": 20.0
+      },
+      "divScheduleRaw": {
+        "6": 53.0,
+        "12": 20.0
+      },
+      "keywords": "4063 信越化学 半導体",
+      "live": true
+    },
+    "4452.T": {
+      "ticker": "4452.T",
+      "name": "花王 (4452)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 4098.0,
+      "priceJpy": 4098.0,
+      "yieldPct": 1.89,
+      "divMonths": "3,9",
+      "divSchedule": {
+        "3": 38.5,
+        "9": 39.0
+      },
+      "divScheduleRaw": {
+        "3": 38.5,
+        "9": 39.0
+      },
+      "keywords": "4452 花王 かおう 連続増配",
+      "live": true
+    },
+    "8267.T": {
+      "ticker": "8267.T",
+      "name": "イオン (8267)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 1138.0,
+      "priceJpy": 1138.0,
+      "yieldPct": 1.27,
+      "divMonths": "5,11",
+      "divSchedule": {
+        "5": 7.0,
+        "11": 7.5
+      },
+      "divScheduleRaw": {
+        "5": 7.0,
+        "11": 7.5
+      },
+      "keywords": "8267 イオン いおん 優待",
+      "live": true
+    },
+    "7182.T": {
+      "ticker": "7182.T",
+      "name": "ゆうちょ銀行 (7182)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 2802.5,
+      "priceJpy": 2802.5,
+      "yieldPct": 2.64,
+      "divMonths": "6",
+      "divSchedule": {
+        "6": 74.0
+      },
+      "divScheduleRaw": {
+        "6": 74.0
+      },
+      "keywords": "7182 ゆうちょ 銀行",
+      "live": true
+    },
+    "6178.T": {
+      "ticker": "6178.T",
+      "name": "日本郵政 (6178)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 2242.0,
+      "priceJpy": 2242.0,
+      "yieldPct": 2.45,
+      "divMonths": "6,12",
+      "divSchedule": {
+        "6": 25.0,
+        "12": 30.0
+      },
+      "divScheduleRaw": {
+        "6": 25.0,
+        "12": 30.0
+      },
+      "keywords": "6178 日本郵政 ゆうせい",
+      "live": true
+    },
+    "4755.T": {
+      "ticker": "4755.T",
+      "name": "楽天グループ (4755)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "JPY",
+      "priceUnit": 1,
+      "payMonthOffset": 3,
+      "price": 606.6,
+      "priceJpy": 606.6,
+      "yieldPct": 0.0,
+      "divMonths": "3",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "4755 楽天 らくてん rakuten",
+      "live": true
+    },
+    "VYM": {
+      "ticker": "VYM",
+      "name": "VYM (米国高配当ETF)",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 158.55,
+      "priceJpy": 25624.9,
+      "yieldPct": 1.72,
+      "divMonths": "3,6,9",
+      "divSchedule": {
+        "3": 139.0,
+        "6": 158.4,
+        "9": 143.8
+      },
+      "divScheduleRaw": {
+        "3": 0.86,
+        "6": 0.98,
+        "9": 0.89
+      },
+      "keywords": "vym 米国 高配当 etf バンガード",
+      "live": true
+    },
+    "HDV": {
+      "ticker": "HDV",
+      "name": "HDV (米国高配当ETF)",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 29.71,
+      "priceJpy": 4801.7,
+      "yieldPct": 3.07,
+      "divMonths": "3,6,7,8,9,10,11,12",
+      "divSchedule": {
+        "3": 27.5,
+        "6": 29.1,
+        "7": 14.5,
+        "8": 16.2,
+        "9": 9.7,
+        "10": 17.8,
+        "11": 11.3,
+        "12": 22.6
+      },
+      "divScheduleRaw": {
+        "3": 0.17,
+        "6": 0.18,
+        "7": 0.09,
+        "8": 0.1,
+        "9": 0.06,
+        "10": 0.11,
+        "11": 0.07,
+        "12": 0.14
+      },
+      "keywords": "hdv 米国 高配当 etf",
+      "live": true
+    },
+    "SPYD": {
+      "ticker": "SPYD",
+      "name": "SPYD (米国S&P500高配当ETF)",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 46.69,
+      "priceJpy": 7546.0,
+      "yieldPct": 5.81,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "12": 195.6,
+        "3": 72.7,
+        "6": 87.3,
+        "9": 84.0
+      },
+      "divScheduleRaw": {
+        "12": 1.21,
+        "3": 0.45,
+        "6": 0.54,
+        "9": 0.52
+      },
+      "keywords": "spyd 米国 高配当 etf",
+      "live": true
+    },
+    "SCHD": {
+      "ticker": "SCHD",
+      "name": "SCHD (米国配当成長ETF)",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 34.19,
+      "priceJpy": 5525.8,
+      "yieldPct": 3.09,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "3": 42.0,
+        "6": 40.4,
+        "9": 43.6,
+        "12": 45.3
+      },
+      "divScheduleRaw": {
+        "3": 0.26,
+        "6": 0.25,
+        "9": 0.27,
+        "12": 0.28
+      },
+      "keywords": "schd 米国 高配当 増配 etf",
+      "live": true
+    },
+    "VIG": {
+      "ticker": "VIG",
+      "name": "VIG (米国連続増配ETF)",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 241.39,
+      "priceJpy": 39013.5,
+      "yieldPct": 1.95,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "12": 315.2,
+        "3": 134.1,
+        "6": 161.6,
+        "9": 150.3
+      },
+      "divScheduleRaw": {
+        "12": 1.95,
+        "3": 0.83,
+        "6": 1.0,
+        "9": 0.93
+      },
+      "keywords": "vig 米国 増配 etf",
+      "live": true
+    },
+    "JEPI": {
+      "ticker": "JEPI",
+      "name": "JEPI (米国毎月分配カバコETF)",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 56.41,
+      "priceJpy": 9117.0,
+      "yieldPct": 8.16,
+      "divMonths": "2,3,4,5,6,7,8,9,10,11,12",
+      "divSchedule": {
+        "12": 135.8,
+        "2": 55.0,
+        "3": 56.6,
+        "4": 67.9,
+        "5": 72.7,
+        "6": 63.0,
+        "7": 63.0,
+        "8": 59.8,
+        "9": 59.8,
+        "10": 55.0,
+        "11": 56.6
+      },
+      "divScheduleRaw": {
+        "12": 0.84,
+        "2": 0.34,
+        "3": 0.35,
+        "4": 0.42,
+        "5": 0.45,
+        "6": 0.39,
+        "7": 0.39,
+        "8": 0.37,
+        "9": 0.37,
+        "10": 0.34,
+        "11": 0.35
+      },
+      "keywords": "jepi 毎月分配 米国 高配当",
+      "live": true
+    },
+    "JEPQ": {
+      "ticker": "JEPQ",
+      "name": "JEPQ (米国NASDAQ毎月分配ETF)",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 55.3,
+      "priceJpy": 8937.6,
+      "yieldPct": 12.73,
+      "divMonths": "2,3,4,5,6,7,8,9,10,11,12",
+      "divSchedule": {
+        "12": 197.2,
+        "2": 76.0,
+        "3": 82.4,
+        "4": 90.5,
+        "5": 95.4,
+        "6": 90.5,
+        "7": 103.4,
+        "8": 113.1,
+        "9": 109.9,
+        "10": 92.1,
+        "11": 87.3
+      },
+      "divScheduleRaw": {
+        "12": 1.22,
+        "2": 0.47,
+        "3": 0.51,
+        "4": 0.56,
+        "5": 0.59,
+        "6": 0.56,
+        "7": 0.64,
+        "8": 0.7,
+        "9": 0.68,
+        "10": 0.57,
+        "11": 0.54
+      },
+      "keywords": "jepq 毎月分配 米国 nasdaq",
+      "live": true
+    },
+    "VOO": {
+      "ticker": "VOO",
+      "name": "VOO (バンガード S&P500 ETF)",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 672.5,
+      "priceJpy": 108689.4,
+      "yieldPct": 1.41,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "12": 615.8,
+        "3": 302.2,
+        "6": 316.8,
+        "9": 294.1
+      },
+      "divScheduleRaw": {
+        "12": 3.81,
+        "3": 1.87,
+        "6": 1.96,
+        "9": 1.82
+      },
+      "keywords": "voo sp500 s&p500 米国 etf",
+      "live": true
+    },
+    "VTI": {
+      "ticker": "VTI",
+      "name": "VTI (バンガード 全米株式ETF)",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 361.91,
+      "priceJpy": 58491.9,
+      "yieldPct": 1.09,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "12": 153.5,
+        "3": 161.6,
+        "6": 168.1,
+        "9": 155.2
+      },
+      "divScheduleRaw": {
+        "12": 0.95,
+        "3": 1.0,
+        "6": 1.04,
+        "9": 0.96
+      },
+      "keywords": "vti 全米 米国 etf",
+      "live": true
+    },
+    "VT": {
+      "ticker": "VT",
+      "name": "VT (バンガード 全世界株式ETF)",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 149.3,
+      "priceJpy": 24129.9,
+      "yieldPct": 0.87,
+      "divMonths": "3,6,9",
+      "divSchedule": {
+        "3": 53.3,
+        "6": 90.5,
+        "9": 66.3
+      },
+      "divScheduleRaw": {
+        "3": 0.33,
+        "6": 0.56,
+        "9": 0.41
+      },
+      "keywords": "vt 全世界 おるかん etf",
+      "live": true
+    },
+    "QQQ": {
+      "ticker": "QQQ",
+      "name": "QQQ (インベスコ NASDAQ100 ETF)",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 677.99,
+      "priceJpy": 109576.7,
+      "yieldPct": 0.63,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "12": 318.4,
+        "3": 118.0,
+        "6": 130.9,
+        "9": 121.2
+      },
+      "divScheduleRaw": {
+        "12": 1.97,
+        "3": 0.73,
+        "6": 0.81,
+        "9": 0.75
+      },
+      "keywords": "qqq nasdaq ナスダック etf",
+      "live": true
+    },
+    "QQQM": {
+      "ticker": "QQQM",
+      "name": "QQQM (低コスト NASDAQ100 ETF)",
+      "cat": "インデックス投信",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 279.21,
+      "priceJpy": 45125.9,
+      "yieldPct": 0.65,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "12": 130.9,
+        "3": 53.3,
+        "6": 56.6,
+        "9": 50.1
+      },
+      "divScheduleRaw": {
+        "12": 0.81,
+        "3": 0.33,
+        "6": 0.35,
+        "9": 0.31
+      },
+      "keywords": "qqqm nasdaq ナスダック etf",
+      "live": true
+    },
+    "AGG": {
+      "ticker": "AGG",
+      "name": "AGG (米国総合債券ETF)",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 95.33,
+      "priceJpy": 15407.2,
+      "yieldPct": 4.22,
+      "divMonths": "2,3,4,5,6,7,8,9,10,11,12",
+      "divSchedule": {
+        "2": 53.3,
+        "3": 51.7,
+        "4": 55.0,
+        "5": 53.3,
+        "6": 53.3,
+        "7": 53.3,
+        "8": 55.0,
+        "9": 55.0,
+        "10": 53.3,
+        "11": 55.0,
+        "12": 113.1
+      },
+      "divScheduleRaw": {
+        "2": 0.33,
+        "3": 0.32,
+        "4": 0.34,
+        "5": 0.33,
+        "6": 0.33,
+        "7": 0.33,
+        "8": 0.34,
+        "9": 0.34,
+        "10": 0.33,
+        "11": 0.34,
+        "12": 0.7
+      },
+      "keywords": "agg 債券 米国",
+      "live": true
+    },
+    "BND": {
+      "ticker": "BND",
+      "name": "BND (バンガード米国債券ETF)",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 70.72,
+      "priceJpy": 11429.8,
+      "yieldPct": 3.85,
+      "divMonths": "2,3,4,5,6,7,8,9,10,11,12",
+      "divSchedule": {
+        "2": 38.8,
+        "3": 37.2,
+        "4": 40.4,
+        "5": 38.8,
+        "6": 40.4,
+        "7": 38.8,
+        "8": 40.4,
+        "9": 40.4,
+        "10": 40.4,
+        "11": 42.0,
+        "12": 40.4
+      },
+      "divScheduleRaw": {
+        "2": 0.24,
+        "3": 0.23,
+        "4": 0.25,
+        "5": 0.24,
+        "6": 0.25,
+        "7": 0.24,
+        "8": 0.25,
+        "9": 0.25,
+        "10": 0.25,
+        "11": 0.26,
+        "12": 0.25
+      },
+      "keywords": "bnd 債券 米国",
+      "live": true
+    },
+    "TLT": {
+      "ticker": "TLT",
+      "name": "TLT (米国超長期国債ETF)",
+      "cat": "高配当株・ETF",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 79.98,
+      "priceJpy": 12926.4,
+      "yieldPct": 4.87,
+      "divMonths": "2,3,4,5,6,7,8,9,10,11,12",
+      "divSchedule": {
+        "2": 53.3,
+        "3": 48.5,
+        "4": 55.0,
+        "5": 51.7,
+        "6": 55.0,
+        "7": 51.7,
+        "8": 53.3,
+        "9": 51.7,
+        "10": 50.1,
+        "11": 55.0,
+        "12": 106.7
+      },
+      "divScheduleRaw": {
+        "2": 0.33,
+        "3": 0.3,
+        "4": 0.34,
+        "5": 0.32,
+        "6": 0.34,
+        "7": 0.32,
+        "8": 0.33,
+        "9": 0.32,
+        "10": 0.31,
+        "11": 0.34,
+        "12": 0.66
+      },
+      "keywords": "tlt 米国債 長期国債",
+      "live": true
+    },
+    "AAPL": {
+      "ticker": "AAPL",
+      "name": "Apple アップル (AAPL)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 342.01,
+      "priceJpy": 55275.7,
+      "yieldPct": 0.31,
+      "divMonths": "2,5,8,11",
+      "divSchedule": {
+        "2": 42.0,
+        "5": 43.6,
+        "8": 43.6,
+        "11": 43.6
+      },
+      "divScheduleRaw": {
+        "2": 0.26,
+        "5": 0.27,
+        "8": 0.27,
+        "11": 0.27
+      },
+      "keywords": "aapl apple アップル あっぷる",
+      "live": true
+    },
+    "MSFT": {
+      "ticker": "MSFT",
+      "name": "Microsoft マイクロソフト (MSFT)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 458.76,
+      "priceJpy": 74144.8,
+      "yieldPct": 0.81,
+      "divMonths": "2,5,8,11",
+      "divSchedule": {
+        "2": 147.1,
+        "5": 147.1,
+        "8": 147.1,
+        "11": 158.4
+      },
+      "divScheduleRaw": {
+        "2": 0.91,
+        "5": 0.91,
+        "8": 0.91,
+        "11": 0.98
+      },
+      "keywords": "msft microsoft マイクロソフト",
+      "live": true
+    },
+    "NVDA": {
+      "ticker": "NVDA",
+      "name": "NVIDIA エヌビディア (NVDA)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 141.44,
+      "priceJpy": 22859.5,
+      "yieldPct": 0.54,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "3": 1.6,
+        "6": 40.4,
+        "9": 40.4,
+        "12": 40.4
+      },
+      "divScheduleRaw": {
+        "3": 0.01,
+        "6": 0.25,
+        "9": 0.25,
+        "12": 0.25
+      },
+      "keywords": "nvda nvidia エヌビディア 半導体",
+      "live": true
+    },
+    "AMZN": {
+      "ticker": "AMZN",
+      "name": "Amazon アマゾン (AMZN)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 269.62,
+      "priceJpy": 43576.0,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "amzn amazon アマゾン",
+      "live": true
+    },
+    "GOOGL": {
+      "ticker": "GOOGL",
+      "name": "Alphabet グーグル (GOOGL)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 290.16,
+      "priceJpy": 46895.7,
+      "yieldPct": 0.3,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "3": 33.9,
+        "6": 35.6,
+        "9": 35.6,
+        "12": 35.6
+      },
+      "divScheduleRaw": {
+        "3": 0.21,
+        "6": 0.22,
+        "9": 0.22,
+        "12": 0.22
+      },
+      "keywords": "googl google グーグル アルファベット",
+      "live": true
+    },
+    "META": {
+      "ticker": "META",
+      "name": "Meta メタ (META)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 722.49,
+      "priceJpy": 116768.8,
+      "yieldPct": 0.29,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "3": 85.7,
+        "6": 85.7,
+        "9": 85.7,
+        "12": 85.7
+      },
+      "divScheduleRaw": {
+        "3": 0.53,
+        "6": 0.53,
+        "9": 0.53,
+        "12": 0.53
+      },
+      "keywords": "meta facebook メタ",
+      "live": true
+    },
+    "TSLA": {
+      "ticker": "TSLA",
+      "name": "Tesla テスラ (TSLA)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 391.54,
+      "priceJpy": 63280.7,
+      "yieldPct": 0.0,
+      "divMonths": "",
+      "divSchedule": {},
+      "divScheduleRaw": {},
+      "keywords": "tsla tesla テスラ",
+      "live": true
+    },
+    "KO": {
+      "ticker": "KO",
+      "name": "Coca-Cola コカ・コーラ (KO)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 92.78,
+      "priceJpy": 14995.1,
+      "yieldPct": 2.28,
+      "divMonths": "3,6,9,12",
+      "divSchedule": {
+        "3": 85.7,
+        "6": 85.7,
+        "9": 85.7,
+        "12": 85.7
+      },
+      "divScheduleRaw": {
+        "3": 0.53,
+        "6": 0.53,
+        "9": 0.53,
+        "12": 0.53
+      },
+      "keywords": "ko cocacola コカコーラ 連続増配",
+      "live": true
+    },
+    "PG": {
+      "ticker": "PG",
+      "name": "Procter & Gamble P&G (PG)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 173.06,
+      "priceJpy": 27970.0,
+      "yieldPct": 2.5,
+      "divMonths": "1,4,7,10",
+      "divSchedule": {
+        "1": 171.3,
+        "4": 176.2,
+        "7": 176.2,
+        "10": 176.2
+      },
+      "divScheduleRaw": {
+        "1": 1.06,
+        "4": 1.09,
+        "7": 1.09,
+        "10": 1.09
+      },
+      "keywords": "pg p&g 連続増配",
+      "live": true
+    },
+    "JNJ": {
+      "ticker": "JNJ",
+      "name": "Johnson & Johnson J&J (JNJ)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 254.43,
+      "priceJpy": 41121.0,
+      "yieldPct": 2.09,
+      "divMonths": "2,5,8,11",
+      "divSchedule": {
+        "2": 210.1,
+        "5": 216.6,
+        "8": 216.6,
+        "11": 216.6
+      },
+      "divScheduleRaw": {
+        "2": 1.3,
+        "5": 1.34,
+        "8": 1.34,
+        "11": 1.34
+      },
+      "keywords": "jnj ジョンソン 連続増配",
+      "live": true
+    },
+    "ABBV": {
+      "ticker": "ABBV",
+      "name": "AbbVie アッヴィ (ABBV)",
+      "cat": "個別株・その他",
+      "nisa": "成長枠",
+      "currency": "USD",
+      "priceUnit": 1,
+      "payMonthOffset": 0,
+      "price": 287.33,
+      "priceJpy": 46438.3,
+      "yieldPct": 2.41,
+      "divMonths": "1,4,7,10",
+      "divSchedule": {
+        "1": 279.6,
+        "4": 279.6,
+        "7": 279.6,
+        "10": 279.6
+      },
+      "divScheduleRaw": {
+        "1": 1.73,
+        "4": 1.73,
+        "7": 1.73,
+        "10": 1.73
+      },
+      "keywords": "abbv アッヴィ 医薬 高配当",
       "live": true
     }
   }

@@ -14,6 +14,8 @@ import {
   loadMarketData,
   syncHoldingsWithMarketData,
   findMarketItemForAsset,
+  searchMarketCatalog,
+  getAssetPriceUnit,
   recomputeAssetFromLots,
   getMergedPresets,
   getStats,
@@ -173,6 +175,7 @@ function evaluateTrophies(notify) {
     asset_500: st.totalAssets >= 5000000,
     asset_1000: st.totalAssets >= 10000000,
     asset_3000: st.totalAssets >= 30000000,
+    asset_5000: st.totalAssets >= 50000000,
     div_10k: st.monthlyDiv >= 10000,
     div_50k: st.monthlyDiv >= 50000,
     hatch_1: state.adventure.monsters.length >= 1,
@@ -400,8 +403,9 @@ function saveDivScheduleModal() {
   a.unitPrice = price;
   a.divSchedule = Object.keys(sched).length > 0 ? sched : null;
   if (activeMonths.length > 0) a.divMonths = activeMonths.join(",");
+  const unit = getAssetPriceUnit(a);
   if (syncBal && shares > 0 && price > 0) {
-    a.balance = Math.round(shares * price);
+    a.balance = Math.round((shares / unit) * price);
   }
   if (a.balance > 0 && shares > 0 && Object.keys(sched).length > 0) {
     const ann = Object.values(sched).reduce((s, v) => s + v * shares, 0);
@@ -453,7 +457,8 @@ function renderLotModalBody() {
   if (!a) return;
   const shares = Number(a.shares) || 0;
   const avg = Number(a.avgCost) || 0;
-  const cost = shares > 0 && avg > 0 ? Math.round(shares * avg) : Number(a.balance) || 0;
+  const unit = getAssetPriceUnit(a);
+  const cost = shares > 0 && avg > 0 ? Math.round((shares / unit) * avg) : Number(a.balance) || 0;
   document.getElementById("lotSummaryBox").textContent = t("assets.lotSummary", {
     shares: store.state.privacy ? "***" : shares.toLocaleString(),
     avg: store.state.privacy ? "***" : Math.round(avg).toLocaleString(),
@@ -469,10 +474,10 @@ function renderLotModalBody() {
         <div class="flex items-center gap-2 min-w-0">
           <span class="text-slate-400 font-mono text-[11px]">${esc(l.date)}</span>
           <span class="font-rpg text-sky-300 font-bold">${store.state.privacy ? "***" : Number(l.shares).toLocaleString()}${t("assets.sharesUnit")}</span>
-          <span class="text-amber-300">@¥${store.state.privacy ? "***" : Number(l.unitCost).toLocaleString()}</span>
+          <span class="text-amber-300">@¥${store.state.privacy ? "***" : Number(l.unitCost).toLocaleString()}${unit === 10000 ? "/1万口" : ""}</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span class="font-rpg text-slate-200">${fmtMoney(l.shares * l.unitCost)}</span>
+          <span class="font-rpg text-slate-200">${fmtMoney((l.shares / unit) * l.unitCost)}</span>
           <button type="button" onclick="AQ.deleteLot('${l.id}')" class="text-slate-500 hover:text-rose-400">✕</button>
         </div>
       </div>`
@@ -1002,10 +1007,82 @@ window.AQ = {
     renderAssets();
   },
 
+  onMarketSearchInput(q) {
+    const box = document.getElementById("marketSearchResults");
+    if (!box) return;
+    const trimmed = String(q || "").trim();
+    if (!trimmed) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      return;
+    }
+    const matches = searchMarketCatalog(trimmed, 12);
+    box.classList.remove("hidden");
+    if (!matches.length) {
+      box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">${t("assets.searchNoMatch")}</div>`;
+      return;
+    }
+    box.innerHTML = matches
+      .map((item) => {
+        const isFund = Number(item.priceUnit) === 10000;
+        return `<button type="button" onclick="AQ.selectMarketTicker('${esc(item.ticker)}')" class="w-full text-left px-3 py-2 hover:bg-slate-800/90 flex items-center justify-between gap-2 transition">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${isFund ? "bg-violet-500/20 text-violet-300 border border-violet-400/40" : "bg-sky-500/20 text-sky-300 border border-sky-400/40"}">${isFund ? t("assets.fundBadge") : t("assets.etfStockBadge")}</span>
+              <span class="text-xs font-bold text-white truncate">${esc(item.name)}</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5">${esc(item.ticker)} ・ ${esc(item.nisa)}${item.divMonths ? ` ・ 📅 ${esc(item.divMonths)}月` : ""}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-rpg text-xs text-amber-300 font-bold">¥${Math.round(item.priceJpy || 0).toLocaleString()}${isFund ? "/1万口" : ""}</div>
+            <div class="text-[10px] text-emerald-300">${Number(item.yieldPct || 0).toFixed(2)}%</div>
+          </div>
+        </button>`;
+      })
+      .join("");
+  },
+
+  selectMarketTicker(ticker) {
+    const item = store.marketData.items?.[ticker];
+    if (!item) return;
+    const unit = Number(item.priceUnit) || 1;
+    document.getElementById("asTicker").value = item.ticker;
+    document.getElementById("asPriceUnit").value = String(unit);
+    document.getElementById("asUnitPrice").value = item.priceJpy || 0;
+    document.getElementById("asDivScheduleJson").value =
+      item.divSchedule && Object.keys(item.divSchedule).length ? JSON.stringify(item.divSchedule) : "";
+    document.getElementById("asName").value = item.name;
+    document.getElementById("asCat").value = item.cat;
+    document.getElementById("asYld").value = item.yieldPct || 0;
+    document.getElementById("asMonths").value = item.divMonths || "";
+    document.getElementById("asNisa").value = item.nisa || "成長枠";
+    const avgEl = document.getElementById("asAvgCost");
+    if (avgEl) avgEl.value = item.priceJpy > 0 ? item.priceJpy : "";
+    const shEl = document.getElementById("asShares");
+    if (shEl) {
+      shEl.placeholder = unit === 10000 ? t("assets.fundSharesHint") : t("assets.sharesPh");
+      const shares = Number(shEl.value) || 0;
+      if (shares > 0 && item.priceJpy > 0) {
+        document.getElementById("asBal").value = Math.round((shares / unit) * item.priceJpy);
+      }
+    }
+    const inp = document.getElementById("marketSearchInput");
+    if (inp) inp.value = "";
+    const box = document.getElementById("marketSearchResults");
+    if (box) box.classList.add("hidden");
+    SFX.play("coin");
+  },
+
   fillPreset(i) {
     const p = getMergedPresets()[i];
     if (!p) return;
+    if (p.ticker && store.marketData.items?.[p.ticker]) {
+      this.selectMarketTicker(p.ticker);
+      return;
+    }
+    const unit = Number(p.priceUnit) || 1;
     document.getElementById("asTicker").value = p.ticker || "";
+    document.getElementById("asPriceUnit").value = String(unit);
     document.getElementById("asUnitPrice").value = p.priceJpy || 0;
     document.getElementById("asDivScheduleJson").value = p.divSchedule ? JSON.stringify(p.divSchedule) : "";
     document.getElementById("asName").value = p.name;
@@ -1015,26 +1092,32 @@ window.AQ = {
     document.getElementById("asNisa").value = p.nisa;
     const avgEl = document.getElementById("asAvgCost");
     if (avgEl) avgEl.value = p.priceJpy > 0 ? p.priceJpy : "";
-    const shares = Number(document.getElementById("asShares")?.value) || 0;
-    if (shares > 0 && p.priceJpy > 0) {
-      document.getElementById("asBal").value = Math.round(shares * p.priceJpy);
+    const shEl = document.getElementById("asShares");
+    if (shEl) {
+      shEl.placeholder = unit === 10000 ? t("assets.fundSharesHint") : t("assets.sharesPh");
+      const shares = Number(shEl.value) || 0;
+      if (shares > 0 && p.priceJpy > 0) {
+        document.getElementById("asBal").value = Math.round((shares / unit) * p.priceJpy);
+      }
     }
     SFX.play("click");
   },
 
   onAddSharesInput() {
     const shares = Number(document.getElementById("asShares")?.value) || 0;
+    const unit = Number(document.getElementById("asPriceUnit")?.value) || 1;
     const price = Number(document.getElementById("asUnitPrice")?.value) || 0;
     const avgCost = Number(document.getElementById("asAvgCost")?.value) || 0;
     const refPrice = price > 0 ? price : avgCost;
     if (shares > 0 && refPrice > 0) {
-      document.getElementById("asBal").value = Math.round(shares * refPrice);
+      document.getElementById("asBal").value = Math.round((shares / unit) * refPrice);
     }
   },
 
   addAsset(e) {
     e.preventDefault();
     const ticker = document.getElementById("asTicker").value.trim();
+    const priceUnit = Number(document.getElementById("asPriceUnit")?.value) || 1;
     const unitPrice = Number(document.getElementById("asUnitPrice").value) || 0;
     const shares = Number(document.getElementById("asShares").value) || 0;
     const avgCost = Number(document.getElementById("asAvgCost")?.value) || 0;
@@ -1053,6 +1136,7 @@ window.AQ = {
     store.state.assets.push({
       id: uid(),
       ticker: ticker || undefined,
+      priceUnit,
       unitPrice: unitPrice || undefined,
       shares: shares || 0,
       avgCost: avgCost || 0,
@@ -1339,7 +1423,7 @@ window.addEventListener("load", async () => {
       window.location.reload();
     });
     navigator.serviceWorker
-      .register("./sw.js?v=10", { updateViaCache: "none" })
+      .register("./sw.js?v=11", { updateViaCache: "none" })
       .then((reg) => reg.update().catch(() => {}))
       .catch((e) => console.info("SW register skipped:", e));
   }

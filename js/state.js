@@ -6,6 +6,7 @@ import {
   DEFAULT_QUICK_PRESETS,
   ETF_PRESETS,
   EVO_THRESHOLDS,
+  HERO_STAGE_THRESHOLDS,
   MONSTERS,
   RARITY_ORDER
 } from "./data.js";
@@ -187,11 +188,13 @@ export async function loadMarketData() {
         name: p.name,
         cat: p.cat,
         nisa: p.nisa,
+        priceUnit: p.priceUnit || 1,
         price: p.priceJpy,
         priceJpy: p.priceJpy,
         yieldPct: p.yld,
         divMonths: p.months,
-        divSchedule: p.divSchedule ? { ...p.divSchedule } : {}
+        divSchedule: p.divSchedule ? { ...p.divSchedule } : {},
+        keywords: ""
       };
     }
   });
@@ -223,20 +226,60 @@ export async function loadMarketData() {
   return store.marketData;
 }
 
+function normalizeSearchStr(s) {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60)) // Katakana -> Hiragana
+    .replace(/[\s\-_・（）()＆&]/g, "");
+}
+
+export function searchMarketCatalog(query, limit = 12) {
+  const all = Object.values(store.marketData.items || {});
+  const q = normalizeSearchStr(query);
+  if (!q) return all.slice(0, limit);
+  const scored = [];
+  for (const item of all) {
+    const code = normalizeSearchStr((item.ticker || "").replace(".T", ""));
+    const name = normalizeSearchStr(item.name);
+    const kw = normalizeSearchStr(item.keywords);
+    let score = 0;
+    if (code === q) score = 100;
+    else if (code.startsWith(q)) score = 80;
+    else if (name.includes(q)) score = 60;
+    else if (kw.includes(q)) score = 45;
+    if (score > 0) scored.push({ item, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit).map((x) => x.item);
+}
+
+export function getAssetPriceUnit(asset) {
+  if (Number(asset?.priceUnit) === 10000) return 10000;
+  const live = findMarketItemForAsset(asset);
+  if (live && Number(live.priceUnit) === 10000) return 10000;
+  return 1;
+}
+
 export function findMarketItemForAsset(asset) {
   if (!asset) return null;
   const items = store.marketData.items || {};
   if (asset.ticker && items[asset.ticker]) return items[asset.ticker];
   const upperName = String(asset.name || "").toUpperCase();
+  const normName = normalizeSearchStr(asset.name);
   return (
     Object.values(items).find((item) => {
       const code = String(item.ticker || "").replace(".T", "").toUpperCase();
-      return code && upperName.includes(code);
+      if (code && code.length >= 3 && upperName.includes(code)) return true;
+      const iname = normalizeSearchStr(item.name);
+      if (iname && normName && (normName === iname || (normName.includes("おるかん") && item.ticker === "0331418A") || (normName.includes("sp500") && normName.includes("emaxis") && item.ticker === "03311187"))) {
+        return true;
+      }
+      return false;
     }) || null
   );
 }
 
-// Auto-update holdings with shares > 0 using latest market prices on app launch / foreground
+// Auto-update holdings with shares > 0 using latest market prices/NAVs on app launch / foreground
 export function syncHoldingsWithMarketData() {
   let updatedCount = 0;
   let totalDiff = 0;
@@ -247,12 +290,14 @@ export function syncHoldingsWithMarketData() {
     const live = findMarketItemForAsset(a);
     if (!live || !(Number(live.priceJpy) > 0)) return;
 
+    const unit = Number(live.priceUnit) || Number(a.priceUnit) || 1;
     const newPrice = Number(live.priceJpy);
-    const newBal = Math.round(shares * newPrice);
+    const newBal = Math.round((shares / unit) * newPrice);
     const oldBal = Number(a.balance) || 0;
     const diff = newBal - oldBal;
 
     a.ticker = live.ticker;
+    a.priceUnit = unit;
     a.unitPrice = newPrice;
     if (typeof live.yieldPct === "number" && !hasRealDivSchedule(a)) {
       a.yieldPct = live.yieldPct;
@@ -363,19 +408,18 @@ export function getStatPointSummary() {
 }
 
 export function getHeroStage(totalAssets) {
-  if (totalAssets >= 30000000) return 5;
-  if (totalAssets >= 10000000) return 4;
-  if (totalAssets >= 5000000) return 3;
-  if (totalAssets >= 3000000) return 2;
-  if (totalAssets >= 1000000) return 1;
+  for (let i = HERO_STAGE_THRESHOLDS.length - 1; i >= 0; i--) {
+    if (totalAssets >= HERO_STAGE_THRESHOLDS[i]) return i;
+  }
   return 0;
 }
 
 export function getAssetCostBasis(asset) {
   const shares = Number(asset?.shares) || 0;
   const avgCost = Number(asset?.avgCost) || 0;
+  const unit = getAssetPriceUnit(asset);
   if (shares > 0 && avgCost > 0) {
-    return Math.round(shares * avgCost);
+    return Math.round((shares / unit) * avgCost);
   }
   return Number(asset?.balance) || 0;
 }
@@ -384,35 +428,38 @@ export function getAssetMetrics(asset) {
   const balance = Number(asset?.balance) || 0;
   const shares = Number(asset?.shares) || 0;
   const avgCost = Number(asset?.avgCost) || 0;
+  const unit = getAssetPriceUnit(asset);
   const hasCostBasis = shares > 0 && avgCost > 0;
-  const costBasis = hasCostBasis ? Math.round(shares * avgCost) : balance;
+  const costBasis = hasCostBasis ? Math.round((shares / unit) * avgCost) : balance;
   const pl = hasCostBasis ? balance - costBasis : 0;
   const plPct = hasCostBasis && costBasis > 0 ? (pl / costBasis) * 100 : 0;
   const annualDiv = calcAssetAnnualDividend(asset);
   const yoc = hasCostBasis && costBasis > 0 ? (annualDiv / costBasis) * 100 : 0;
-  return { balance, shares, avgCost, hasCostBasis, costBasis, pl, plPct, annualDiv, yoc };
+  return { balance, shares, avgCost, unit, hasCostBasis, costBasis, pl, plPct, annualDiv, yoc };
 }
 
 export function recomputeAssetFromLots(asset) {
   if (!asset || !Array.isArray(asset.lots) || asset.lots.length === 0) return;
+  const unit = getAssetPriceUnit(asset);
   let totalShares = 0;
-  let totalCost = 0;
+  let totalWeightedCost = 0;
   let latestDate = "";
   asset.lots.forEach((lot) => {
     const sh = Math.max(0, Number(lot.shares) || 0);
     const uc = Math.max(0, Number(lot.unitCost) || 0);
     totalShares += sh;
-    totalCost += sh * uc;
+    totalWeightedCost += sh * uc;
     if (lot.date && lot.date > latestDate) latestDate = lot.date;
   });
   asset.shares = totalShares;
-  asset.avgCost = totalShares > 0 ? Number((totalCost / totalShares).toFixed(2)) : 0;
+  asset.avgCost = totalShares > 0 ? Number((totalWeightedCost / totalShares).toFixed(2)) : 0;
   if (latestDate) asset.acquiredDate = latestDate;
   const live = findMarketItemForAsset(asset);
   const price = (live && Number(live.priceJpy) > 0) ? Number(live.priceJpy) : (Number(asset.unitPrice) || asset.avgCost);
   if (totalShares > 0 && price > 0) {
+    asset.priceUnit = unit;
     asset.unitPrice = price;
-    asset.balance = Math.round(totalShares * price);
+    asset.balance = Math.round((totalShares / unit) * price);
   }
 }
 

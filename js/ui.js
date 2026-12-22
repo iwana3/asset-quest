@@ -3,9 +3,11 @@
 // =========================================================================
 
 import {
+  DIVIDEND_MILESTONES,
   EGGS,
   HERO_PASSIVES,
   HERO_SPELLS,
+  HERO_STAGE_THRESHOLDS,
   MONSTERS,
   RARITY_META,
   ROGUE_CARDS,
@@ -112,6 +114,17 @@ export function renderDashboard() {
   const state = store.state;
   const remainHp = Math.max(0, st.baseExpense - st.monthlyDiv);
   const hpPct = Math.max(0, Math.min(100, (remainHp / st.baseExpense) * 100));
+  const nextStageIdx = st.stage + 1;
+  const nextStageReq = HERO_STAGE_THRESHOLDS[nextStageIdx] || null;
+  const nextStageRem = nextStageReq ? Math.max(0, nextStageReq - st.totalAssets) : 0;
+
+  // Dividend Milestone Stairs status
+  let clearedCount = 0;
+  DIVIDEND_MILESTONES.forEach((m) => {
+    if (st.monthlyDiv >= m.monthly) clearedCount++;
+  });
+  const nextMilestone = DIVIDEND_MILESTONES[clearedCount] || null;
+  const nextMilestoneRem = nextMilestone ? Math.max(0, nextMilestone.monthly - st.monthlyDiv) : 0;
 
   document.getElementById("tab-dashboard").innerHTML = `
     <div class="rpg-card-gold p-4 sm:p-5">
@@ -137,6 +150,7 @@ export function renderDashboard() {
           <div>
             <div class="flex justify-between text-xs mb-1"><span class="font-rpg text-amber-300">${t("dash.nextLv")}</span><span class="font-rpg text-slate-300">${fmtMoney(st.nextLvRem)}</span></div>
             <div class="w-full h-3 bg-slate-900 rounded-full border border-amber-500/40 overflow-hidden p-0.5"><div class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400" style="width:${st.lvProg}%"></div></div>
+            <div class="text-[10px] text-amber-200/80 mt-1 text-right">${nextStageReq ? t("dash.nextStageLbl", { job: t("jobs")[nextStageIdx], rem: fmtMoney(nextStageRem) }) : t("dash.maxStageLbl")}</div>
           </div>
           <div class="rpg-sub p-3">
             <div class="flex items-center justify-between text-xs mb-1.5">
@@ -171,6 +185,55 @@ export function renderDashboard() {
         <span class="font-rpg text-xs text-emerald-300 font-bold">${fmtMoney(st.annualDiv)} / yr</span>
       </div>
       <div class="relative h-48 w-full"><canvas id="cDashDivCal"></canvas></div>
+    </div>
+
+    <!-- Dividend Milestone Stairs -->
+    <div class="rpg-card-gold p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-rpg text-sm sm:text-base text-amber-300">${t("dash.milestoneTitle")}</h3>
+          <p class="text-[10px] text-slate-400 mt-0.5">${t("dash.milestoneSub")}</p>
+        </div>
+        <span class="font-rpg text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/60 text-emerald-200">${clearedCount} / ${DIVIDEND_MILESTONES.length} STEP</span>
+      </div>
+      <div class="rpg-sub p-2.5 text-xs text-center ${nextMilestone ? "text-sky-200" : "text-amber-300 font-bold"}">
+        ${
+          nextMilestone
+            ? t("dash.milestoneNext", {
+                label: nextMilestone.label[state.lang],
+                target: fmtMoney(nextMilestone.monthly),
+                rem: fmtMoney(nextMilestoneRem)
+              })
+            : t("dash.milestoneAllClear")
+        }
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 items-end pt-2">
+        ${DIVIDEND_MILESTONES.map((ms, idx) => {
+          const done = st.monthlyDiv >= ms.monthly;
+          const isCurrent = idx === clearedCount - 1;
+          const isNext = idx === clearedCount;
+          const stepH = 74 + idx * 10;
+          const prog = done ? 100 : isNext ? Math.min(99, Math.round((st.monthlyDiv / ms.monthly) * 100)) : 0;
+          return `<div class="relative rounded-xl border p-2 flex flex-col justify-between transition ${
+            done
+              ? "bg-gradient-to-t from-amber-900/50 via-amber-700/25 to-emerald-900/20 border-amber-400 shadow-lg"
+              : isNext
+              ? "bg-slate-900/90 border-dashed border-sky-400/80"
+              : "bg-slate-950/75 border-slate-800 opacity-60"
+          }" style="min-height:${stepH}px">
+            ${isCurrent ? `<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-rpg text-[9px] font-bold whitespace-nowrap shadow">⚔️ ${t("dash.milestoneYou")}</span>` : ""}
+            <div class="flex items-center justify-between">
+              <span class="text-base">${ms.icon}</span>
+              <span class="font-rpg text-[10px] ${done ? "text-emerald-300" : "text-slate-500"}">${done ? "✅" : `S${idx + 1}`}</span>
+            </div>
+            <div class="mt-1">
+              <div class="font-rpg text-xs font-bold ${done ? "text-amber-200" : isNext ? "text-sky-300" : "text-slate-400"}">${state.privacy ? "¥***" : `¥${(ms.monthly >= 10000 ? ms.monthly / 10000 + "万" : ms.monthly.toLocaleString())}`}/m</div>
+              <div class="text-[9px] text-slate-300 leading-tight mt-0.5">${ms.label[state.lang]}</div>
+              ${isNext ? `<div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mt-1.5"><div class="h-full bg-sky-400" style="width:${prog}%"></div></div>` : ""}
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
     </div>
 
     <div class="rpg-card p-4 sm:p-5">
@@ -554,7 +617,12 @@ export function renderAssets() {
     </div>
 
     <div class="rpg-card p-4 sm:p-5 space-y-3">
-      <div class="text-xs font-bold text-sky-300">${t("assets.presetTitle")}</div>
+      <div class="text-xs font-bold text-sky-300">${t("assets.presetTitle", { n: Object.keys(md.items || {}).length || presets.length })}</div>
+      <!-- Instant Predictive Search (105+ Rakuten / NISA Mutual Funds, ETFs & Stocks) -->
+      <div class="relative">
+        <input id="marketSearchInput" type="text" autocomplete="off" oninput="AQ.onMarketSearchInput(this.value)" onfocus="AQ.onMarketSearchInput(this.value)" placeholder="${t("assets.searchPh")}" class="w-full rounded-lg bg-slate-950 border-2 border-sky-500/60 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-400" />
+        <div id="marketSearchResults" class="hidden absolute z-30 left-0 right-0 mt-1 rounded-xl bg-[#060b18] border-2 border-amber-400/80 shadow-2xl max-h-64 overflow-y-auto custom-scroll divide-y divide-slate-800"></div>
+      </div>
       <div class="flex flex-wrap gap-1.5">
         ${presets
           .map(
@@ -566,6 +634,7 @@ export function renderAssets() {
       <h3 class="font-rpg text-sm text-amber-300 pt-2">${t("assets.addTitle")}</h3>
       <form onsubmit="AQ.addAsset(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
         <input id="asTicker" type="hidden" value="" />
+        <input id="asPriceUnit" type="hidden" value="1" />
         <input id="asUnitPrice" type="hidden" value="0" />
         <input id="asDivScheduleJson" type="hidden" value="" />
         <input id="asName" required placeholder="${t("assets.namePh")}" class="lg:col-span-2 rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
@@ -617,7 +686,7 @@ export function renderAssets() {
                   </div>
                   <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
                     <span>${t("assets.estDiv")}: <span class="text-emerald-300 font-bold">${fmtMoney(est)}</span>${metrics.hasCostBasis && metrics.yoc > 0 ? ` <span class="text-amber-300">(YOC ${metrics.yoc.toFixed(2)}%)</span>` : ""}</span>
-                    ${metrics.hasCostBasis ? `<span>${t("assets.costBasisLbl")}: <span class="text-slate-200">${fmtMoney(metrics.costBasis)}</span> (@¥${Math.round(metrics.avgCost).toLocaleString()}${liveInfo ? `→¥${Math.round(liveInfo.priceJpy).toLocaleString()}` : ""})</span>` : (liveInfo ? `<span class="text-sky-300">@¥${Math.round(liveInfo.priceJpy).toLocaleString()}</span>` : "")}
+                    ${metrics.hasCostBasis ? `<span>${t("assets.costBasisLbl")}: <span class="text-slate-200">${fmtMoney(metrics.costBasis)}</span> (@¥${Math.round(metrics.avgCost).toLocaleString()}${liveInfo ? `→¥${Math.round(liveInfo.priceJpy).toLocaleString()}` : ""}${metrics.unit === 10000 ? "/1万口" : ""})</span>` : (liveInfo ? `<span class="text-sky-300">@¥${Math.round(liveInfo.priceJpy).toLocaleString()}${liveInfo.priceUnit === 10000 ? "/1万口" : ""}</span>` : "")}
                     ${metrics.hasCostBasis ? `<span class="font-bold ${plColor}">${t("assets.unrealizedLbl")}: ${plSign}${fmtMoney(Math.abs(metrics.pl))} (${plSign}${Math.abs(metrics.plPct).toFixed(1)}%)</span>` : ""}
                   </div>
                 </div>

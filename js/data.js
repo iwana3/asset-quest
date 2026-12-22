@@ -192,18 +192,30 @@ export const ROGUE_CARDS = [
   { id: "c_giant", r: "L", icon: "👑", name: { ja: "巨大化オーラ", th: "ออร่ามหาพลัง", en: "Titan Aura" }, desc: { ja: "ATK+30% & 最大HP+30%回復", th: "ATK+30% & Max HP+30%", en: "ATK+30% & Max HP+30%" } }
 ];
 
+export const HERO_STAGE_THRESHOLDS = [0, 1000000, 5000000, 10000000, 30000000, 50000000];
+
+export const DIVIDEND_MILESTONES = [
+  { id: "dm1", monthly: 1000, icon: "☕", label: { ja: "カフェ・サブスク無料", th: "ค่ากาแฟ/สตรีมมิ่งฟรี", en: "Free Coffee & Sub" } },
+  { id: "dm2", monthly: 5000, icon: "📱", label: { ja: "スマホ通信費カバー", th: "คลุมค่าเน็ตมือถือ", en: "Mobile Bill Covered" } },
+  { id: "dm3", monthly: 10000, icon: "💡", label: { ja: "水道光熱費カバー", th: "คลุมค่าน้ำค่าไฟ", en: "Utilities Covered" } },
+  { id: "dm4", monthly: 30000, icon: "🍚", label: { ja: "食費の半分カバー", th: "คลุมค่าอาหารครึ่งหนึ่ง", en: "Half Groceries" } },
+  { id: "dm5", monthly: 50000, icon: "🛒", label: { ja: "毎月の食費カバー", th: "คลุมค่าอาหารทั้งเดือน", en: "Full Groceries" } },
+  { id: "dm6", monthly: 100000, icon: "🏠", label: { ja: "サイドFIRE圏内！", th: "เข้าสู่โซน Side FIRE!", en: "Side-FIRE Zone!" } },
+  { id: "dm7", monthly: 150000, icon: "✨", label: { ja: "ゆとりサイドFIRE", th: "Side FIRE สบายๆ", en: "Comfort Side-FIRE" } },
+  { id: "dm8", monthly: 200000, icon: "👑", label: { ja: "完全FIRE王の領域", th: "อาณาจักร FIRE เต็มรูปแบบ", en: "Full FIRE Kingdom" } }
+];
+
 export const ETF_PRESETS = [
-  { ticker: "2564.T", name: "2564 GXスーパーディビィデンド日本株", cat: "高配当株・ETF", yld: 4.51, priceJpy: 3573, months: "2,5,8,11", divSchedule: { "2": 7, "5": 69, "8": 16, "11": 69 }, nisa: "成長枠" },
-  { ticker: "518A.T", name: "518A NF日本株高配当キャッシュフロー50", cat: "高配当株・ETF", yld: 2.62, priceJpy: 2060, months: "3,6,9,12", divSchedule: { "3": 22, "6": 5, "9": 5, "12": 22 }, nisa: "成長枠" },
-  { ticker: "1489.T", name: "1489 NF日経高配当50", cat: "高配当株・ETF", yld: 2.97, priceJpy: 3504, months: "2,5,8,11", divSchedule: { "2": 8, "5": 38, "8": 9, "11": 49 }, nisa: "成長枠" },
-  { ticker: "VYM", name: "VYM (米国高配当ETF)", cat: "高配当株・ETF", yld: 2.32, priceJpy: 25620, months: "3,6,9,12", divSchedule: { "3": 139, "6": 158.4, "9": 143.8, "12": 153.5 }, nisa: "成長枠" },
-  { ticker: "HDV", name: "HDV (米国高配当ETF)", cat: "高配当株・ETF", yld: 3.4, priceJpy: 20037, months: "3,6,9,12", divSchedule: { "3": 165, "6": 175, "9": 168, "12": 174 }, nisa: "成長枠" },
-  { ticker: "", name: "eMAXIS Slim オルカン", cat: "インデックス投信", yld: 0.0, priceJpy: 0, months: "", divSchedule: null, nisa: "つみたて枠" },
-  { ticker: "", name: "eMAXIS Slim S&P500", cat: "インデックス投信", yld: 0.0, priceJpy: 0, months: "", divSchedule: null, nisa: "つみたて枠" },
-  { ticker: "7203.T", name: "トヨタ自動車 (7203)", cat: "個別株・その他", yld: 2.82, priceJpy: 3550, months: "6,12", divSchedule: { "6": 50, "12": 50 }, nisa: "成長枠" },
-  { ticker: "8306.T", name: "三菱UFJ (8306)", cat: "個別株・その他", yld: 3.27, priceJpy: 3032, months: "6,12", divSchedule: { "6": 51, "12": 48 }, nisa: "成長枠" },
-  { ticker: "9432.T", name: "NTT (9432)", cat: "個別株・その他", yld: 2.98, priceJpy: 179.4, months: "6,12", divSchedule: { "6": 2.65, "12": 2.7 }, nisa: "成長枠" },
-  { ticker: "", name: "現金・預金", cat: "現金・預金", yld: 0.1, priceJpy: 0, months: "", divSchedule: null, nisa: "特定・現金" }
+  { ticker: "2564.T", priceUnit: 1, name: "2564 GXスーパーディビィデンド日本株", cat: "高配当株・ETF", yld: 4.51, priceJpy: 3578, months: "2,5,8,11", divSchedule: { "2": 7, "5": 69, "8": 16, "11": 69 }, nisa: "成長枠" },
+  { ticker: "518A.T", priceUnit: 1, name: "518A NF日本株高配当キャッシュフロー50", cat: "高配当株・ETF", yld: 2.62, priceJpy: 2060, months: "3,6,9,12", divSchedule: { "3": 22, "6": 5, "9": 5, "12": 22 }, nisa: "成長枠" },
+  { ticker: "1489.T", priceUnit: 1, name: "1489 NF日経高配当50", cat: "高配当株・ETF", yld: 2.97, priceJpy: 3504, months: "2,5,8,11", divSchedule: { "2": 8, "5": 38, "8": 9, "11": 49 }, nisa: "成長枠" },
+  { ticker: "0331418A", priceUnit: 10000, name: "eMAXIS Slim 全世界株式（オール・カントリー）", cat: "インデックス投信", yld: 0.0, priceJpy: 36564, months: "", divSchedule: null, nisa: "つみたて枠" },
+  { ticker: "03311187", priceUnit: 10000, name: "eMAXIS Slim 米国株式（S&P500）", cat: "インデックス投信", yld: 0.0, priceJpy: 43584, months: "", divSchedule: null, nisa: "つみたて枠" },
+  { ticker: "9I312249", priceUnit: 10000, name: "楽天・高配当株式・米国（楽天SCHD・四半期）", cat: "高配当株・ETF", yld: 3.5, priceJpy: 13913, months: "2,5,8,11", divSchedule: null, nisa: "成長枠" },
+  { ticker: "VYM", priceUnit: 1, name: "VYM (米国高配当ETF)", cat: "高配当株・ETF", yld: 2.32, priceJpy: 25620, months: "3,6,9,12", divSchedule: { "3": 139, "6": 158.4, "9": 143.8, "12": 153.5 }, nisa: "成長枠" },
+  { ticker: "7203.T", priceUnit: 1, name: "トヨタ自動車 (7203)", cat: "個別株・その他", yld: 2.82, priceJpy: 3573, months: "6,12", divSchedule: { "6": 50, "12": 50 }, nisa: "成長枠" },
+  { ticker: "8306.T", priceUnit: 1, name: "三菱UFJフィナンシャルG (8306)", cat: "個別株・その他", yld: 3.27, priceJpy: 3032, months: "6,12", divSchedule: { "6": 51, "12": 48 }, nisa: "成長枠" },
+  { ticker: "", priceUnit: 1, name: "現金・預金", cat: "現金・預金", yld: 0.1, priceJpy: 0, months: "", divSchedule: null, nisa: "特定・現金" }
 ];
 
 export const TROPHIES = [
@@ -211,7 +223,8 @@ export const TROPHIES = [
   { id: "asset_100", icon: "🥉", name: { ja: "資産100万円", th: "สินทรัพย์ 1 ล้าน", en: "¥1M Club" }, desc: { ja: "総資産100万円到達", th: "ถึง 1 ล้านเยน", en: "Reach ¥1M assets" } },
   { id: "asset_500", icon: "🥈", name: { ja: "資産500万円", th: "สินทรัพย์ 5 ล้าน", en: "¥5M Club" }, desc: { ja: "総資産500万円到達", th: "ถึง 5 ล้านเยน", en: "Reach ¥5M assets" } },
   { id: "asset_1000", icon: "🥇", name: { ja: "大台1,000万円", th: "สินทรัพย์ 10 ล้าน", en: "¥10M Club" }, desc: { ja: "総資産1,000万円突破", th: "ทะลุ 10 ล้านเยน", en: "Reach ¥10M assets" } },
-  { id: "asset_3000", icon: "👑", name: { ja: "伝説のFIRE王", th: "ราชา FIRE", en: "FIRE King" }, desc: { ja: "総資産3,000万円突破", th: "ทะลุ 30 ล้านเยน", en: "Reach ¥30M assets" } },
+  { id: "asset_3000", icon: "💎", name: { ja: "黄金の聖騎士 (3,000万)", th: "พาลาดินทองคำ (30 ล้าน)", en: "Golden Paladin (¥30M)" }, desc: { ja: "総資産3,000万円突破", th: "ทะลุ 30 ล้านเยน", en: "Reach ¥30M assets" } },
+  { id: "asset_5000", icon: "👑", name: { ja: "伝説のFIRE王 (5,000万)", th: "ราชา FIRE ในตำนาน (50 ล้าน)", en: "Legendary FIRE King (¥50M)" }, desc: { ja: "総資産5,000万円突破", th: "ทะลุ 50 ล้านเยน", en: "Reach ¥50M assets" } },
   { id: "div_10k", icon: "🌱", name: { ja: "配当 月1万円", th: "ปันผล 1 หมื่น/ด.", en: "¥10k/mo Div" }, desc: { ja: "予想月間配当1万円以上", th: "ปันผล ≥ 1 หมื่น/ด.", en: "Monthly div ≥ ¥10k" } },
   { id: "div_50k", icon: "🌳", name: { ja: "配当 月5万円", th: "ปันผล 5 หมื่น/ด.", en: "¥50k/mo Div" }, desc: { ja: "予想月間配当5万円以上", th: "ปันผล ≥ 5 หมื่น/ด.", en: "Monthly div ≥ ¥50k" } },
   { id: "hatch_1", icon: "🥚", name: { ja: "タマゴ孵化師", th: "นักฟักไข่", en: "Egg Hatcher" }, desc: { ja: "タマゴを1回孵化", th: "ฟักไข่ 1 ครั้ง", en: "Hatch 1 egg" } },
