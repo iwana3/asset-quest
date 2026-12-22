@@ -1,4 +1,4 @@
-const CACHE_NAME = "asset-quest-v8-cache";
+const CACHE_NAME = "asset-quest-v9-cache";
 const CORE_ASSETS = [
   "./",
   "./index.html",

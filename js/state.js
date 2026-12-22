@@ -26,6 +26,7 @@ export function makeFreshState(lang = "ja") {
     sound: true,
     bgm: false,
     taxMode: true,
+    autoMarketSync: true,
     tutorialDone: false,
     heroName: "冒険者",
     monthlyBudgetTarget: 200000,
@@ -69,6 +70,7 @@ export function normalizeState(raw) {
     sound: typeof raw.sound === "boolean" ? raw.sound : true,
     privacy: typeof raw.privacy === "boolean" ? raw.privacy : false,
     taxMode: typeof raw.taxMode === "boolean" ? raw.taxMode : true,
+    autoMarketSync: typeof raw.autoMarketSync === "boolean" ? raw.autoMarketSync : true,
     assets: Array.isArray(raw.assets) ? raw.assets : [],
     goals: Array.isArray(raw.goals) ? raw.goals : base.goals,
     transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
@@ -142,6 +144,7 @@ export const store = {
     loaded: false,
     isFallback: true,
     updatedAt: null,
+    fetchedAt: 0,
     usdJpy: 152.0,
     items: {}
   }
@@ -205,7 +208,8 @@ export async function loadMarketData() {
         loaded: true,
         isFallback: false,
         updatedAt: data.updatedAt || null,
-        usdJpy: data.usdJpy || 152.0,
+        fetchedAt: Date.now(),
+        usdJpy: data.usdJpy || 161.59,
         items: { ...fallbackItems, ...data.items }
       };
       return store.marketData;
@@ -215,7 +219,60 @@ export async function loadMarketData() {
   }
   store.marketData.loaded = true;
   store.marketData.isFallback = true;
+  store.marketData.fetchedAt = Date.now();
   return store.marketData;
+}
+
+export function findMarketItemForAsset(asset) {
+  if (!asset) return null;
+  const items = store.marketData.items || {};
+  if (asset.ticker && items[asset.ticker]) return items[asset.ticker];
+  const upperName = String(asset.name || "").toUpperCase();
+  return (
+    Object.values(items).find((item) => {
+      const code = String(item.ticker || "").replace(".T", "").toUpperCase();
+      return code && upperName.includes(code);
+    }) || null
+  );
+}
+
+// Auto-update holdings with shares > 0 using latest market prices on app launch / foreground
+export function syncHoldingsWithMarketData() {
+  let updatedCount = 0;
+  let totalDiff = 0;
+
+  store.state.assets.forEach((a) => {
+    const shares = Number(a.shares) || 0;
+    if (shares <= 0) return;
+    const live = findMarketItemForAsset(a);
+    if (!live || !(Number(live.priceJpy) > 0)) return;
+
+    const newPrice = Number(live.priceJpy);
+    const newBal = Math.round(shares * newPrice);
+    const oldBal = Number(a.balance) || 0;
+    const diff = newBal - oldBal;
+
+    a.ticker = live.ticker;
+    a.unitPrice = newPrice;
+    if (typeof live.yieldPct === "number" && !hasRealDivSchedule(a)) {
+      a.yieldPct = live.yieldPct;
+    }
+    if (diff !== 0) {
+      a.balance = newBal;
+      totalDiff += diff;
+      updatedCount++;
+    }
+  });
+
+  if (updatedCount > 0) {
+    const ym = getMonthStr();
+    const total = store.state.assets.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+    const idx = store.state.history.findIndex((h) => h.month === ym);
+    if (idx >= 0) store.state.history[idx].total = total;
+    else store.state.history.push({ month: ym, total });
+  }
+
+  return { updatedCount, totalDiff };
 }
 
 export function getMergedPresets() {

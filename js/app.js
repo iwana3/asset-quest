@@ -12,6 +12,7 @@ import {
   saveState,
   setSaveHook,
   loadMarketData,
+  syncHoldingsWithMarketData,
   getMergedPresets,
   getStats,
   getMonsterStats,
@@ -712,7 +713,7 @@ window.AQ = {
             (a) => `
       <div class="rpg-sub p-2.5 flex items-center justify-between gap-2">
         <span class="text-xs font-bold text-white truncate">${esc(a.name)}</span>
-        <input type="${store.state.privacy ? "password" : "number"}" data-aid="${a.id}" value="${a.balance}" step="10000" class="qbal-in w-28 rounded bg-slate-900 border border-amber-500/50 px-2 py-1 text-right font-rpg text-xs font-bold text-amber-300" />
+        <input type="${store.state.privacy ? "password" : "number"}" data-aid="${a.id}" value="${a.balance}" step="1" class="qbal-in w-28 rounded bg-slate-900 border border-amber-500/50 px-2 py-1 text-right font-rpg text-xs font-bold text-amber-300" />
       </div>`
           )
           .join("")
@@ -952,33 +953,35 @@ window.AQ = {
     renderAssets();
   },
 
+  toggleAutoMarketSync() {
+    store.state.autoMarketSync = !store.state.autoMarketSync;
+    if (store.state.autoMarketSync) {
+      const res = syncHoldingsWithMarketData();
+      if (res.updatedCount > 0) {
+        const sign = res.totalDiff >= 0 ? "+" : "-";
+        const diffStr = store.state.privacy ? "¥***,***" : `${sign}¥${Math.abs(res.totalDiff).toLocaleString()}`;
+        showToast(t("assets.autoSyncedToast", { n: res.updatedCount, diff: diffStr }), "📈");
+      }
+    }
+    saveState();
+    SFX.play("click");
+    updateHeaderAndNav();
+    renderCurrentTab();
+  },
+
   refreshAssetsFromMarket() {
-    let count = 0;
-    store.state.assets.forEach((a) => {
-      const shares = Number(a.shares) || 0;
-      if (shares <= 0) return;
-      let live = a.ticker ? store.marketData.items[a.ticker] : null;
-      if (!live) {
-        live = Object.values(store.marketData.items).find((item) => {
-          const code = item.ticker.replace(".T", "");
-          return a.name.toUpperCase().includes(code.toUpperCase());
-        });
-      }
-      if (live && live.priceJpy > 0) {
-        a.ticker = live.ticker;
-        a.unitPrice = live.priceJpy;
-        a.balance = Math.round(shares * live.priceJpy);
-        if (typeof live.yieldPct === "number") a.yieldPct = live.yieldPct;
-        count++;
-      }
-    });
-    if (count === 0) {
-      showToast(t("assets.marketNoShares"), "ℹ️");
+    const { updatedCount, totalDiff } = syncHoldingsWithMarketData();
+    if (updatedCount === 0) {
+      // Check if any holdings matched even with 0 yen change
+      const hasShares = store.state.assets.some((a) => Number(a.shares) > 0);
+      showToast(hasShares ? t("common.saved") : t("assets.marketNoShares"), hasShares ? "📈" : "ℹ️");
       return;
     }
     saveState();
     SFX.play("coin");
-    showToast(t("assets.marketRefreshed", { n: count }), "📈");
+    const sign = totalDiff >= 0 ? "+" : "-";
+    const diffStr = store.state.privacy ? "¥***,***" : `${sign}¥${Math.abs(totalDiff).toLocaleString()}`;
+    showToast(t("assets.autoSyncedToast", { n: updatedCount, diff: diffStr }), "📈");
     evaluateTrophies(true);
     updateHeaderAndNav();
     renderAssets();
@@ -1164,10 +1167,33 @@ initDungeonDeps({
   onDeathOverlayReady: renderDeathOverlay
 });
 
-// Auto-resync from cloud when returning to the app on mobile (2-device couple sharing)
+async function fetchAndAutoSyncMarket(silentIfUnchanged = true) {
+  await loadMarketData();
+  if (store.state.autoMarketSync) {
+    const { updatedCount, totalDiff } = syncHoldingsWithMarketData();
+    if (updatedCount > 0) {
+      saveState();
+      evaluateTrophies(true);
+      updateHeaderAndNav();
+      renderCurrentTab();
+      const sign = totalDiff >= 0 ? "+" : "-";
+      const diffStr = store.state.privacy ? "¥***,***" : `${sign}¥${Math.abs(totalDiff).toLocaleString()}`;
+      showToast(t("assets.autoSyncedToast", { n: updatedCount, diff: diffStr }), "📈");
+      return;
+    }
+  }
+  if (!silentIfUnchanged || store.currentTab === "assets") {
+    renderCurrentTab();
+  }
+}
+
+// Auto-resync from cloud & refresh market prices when returning to the app on mobile
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     checkCloudFreshness();
+    if (Date.now() - (store.marketData.fetchedAt || 0) > 30 * 60 * 1000) {
+      fetchAndAutoSyncMarket(true);
+    }
   }
 });
 window.addEventListener("focus", () => {
@@ -1193,7 +1219,7 @@ window.addEventListener("load", async () => {
       window.location.reload();
     });
     navigator.serviceWorker
-      .register("./sw.js?v=8", { updateViaCache: "none" })
+      .register("./sw.js?v=9", { updateViaCache: "none" })
       .then((reg) => reg.update().catch(() => {}))
       .catch((e) => console.info("SW register skipped:", e));
   }
@@ -1216,9 +1242,8 @@ window.addEventListener("load", async () => {
   switchTab("dashboard");
   startPixelLoop();
 
-  // Load daily market data JSON (with fallback)
-  await loadMarketData();
-  if (store.currentTab === "assets") renderAssets();
+  // Load daily market data JSON & automatically revalue share-based holdings!
+  await fetchAndAutoSyncMarket(true);
 
   // Show Offline Treasure Chest if returning after >= 5 minutes
   if (!showTutorial) {
