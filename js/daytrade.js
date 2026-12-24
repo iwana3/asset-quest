@@ -282,13 +282,35 @@ export function openTradePosition(side = "long") {
   }
 
   const cs = getClubStats();
-  const cash = store.state.adventure.gold || 0;
-  if (cash < 10) {
-    deps.showToast(deps.t("club.tradeNoCash"), "💵");
+  const c = store.state.club;
+  if (!c.daily) c.daily = { meals: 0, workShifts: 0, naps: 0, cafes: 0, onsens: 0, trades: 0 };
+
+  if (c.rentArrears) {
+    deps.showToast(deps.t("club.tradeBlockedArrears"), "⚠️");
+    return;
+  }
+  const maxTrades = cs.dailyLimits?.trades || 5;
+  if (!tradeSim.side && (c.daily.trades || 0) >= maxTrades) {
+    deps.showToast(deps.t("club.tradeDailyLimit", { max: maxTrades }), "⏳");
+    return;
+  }
+  if ((c.energy || 0) < 8) {
+    deps.showToast(deps.t("club.needEnergy"), "😴");
+    return;
+  }
+  if ((c.hour || 8) >= 23 && !tradeSim.side) {
+    deps.showToast(deps.t("club.tradeMarketClosed"), "🌙");
     return;
   }
 
-  const margin = Math.max(10, Math.min(cash, Math.floor((cash * tradeSim.sizePct) / 100)));
+  const cash = store.state.adventure.gold || 0;
+  if (cash < 5000) {
+    deps.showToast(deps.t("club.tradeNoCash"), "💴");
+    return;
+  }
+
+  const isFreshEntry = !tradeSim.side;
+  const margin = Math.max(5000, Math.min(cash, Math.floor((cash * tradeSim.sizePct) / 100)));
   const lev = tradeSim.side ? tradeSim.posLeverage : tradeSim.leverage;
   const notional = margin * lev;
   const execPrice =
@@ -298,6 +320,12 @@ export function openTradePosition(side = "long") {
   const addedShares = notional / execPrice;
 
   store.state.adventure.gold = Math.max(0, cash - margin);
+  if (isFreshEntry) {
+    c.daily.trades = (c.daily.trades || 0) + 1;
+    c.energy = Math.max(0, (c.energy || 50) - 6);
+    c.hunger = Math.max(0, (c.hunger || 50) - 3);
+    c.hour = Math.min(23, (c.hour || 8) + 1);
+  }
   const prevNotional = tradeSim.shares * tradeSim.avgCost;
   tradeSim.side = targetSide;
   tradeSim.posLeverage = lev;
@@ -309,7 +337,7 @@ export function openTradePosition(side = "long") {
   saveState();
   deps.SFX.play("coin");
   addFloat(
-    `${targetSide === "long" ? "🟢 LONG" : "🟣 SHORT"} ${lev}x (${margin.toLocaleString()}G)`,
+    `${targetSide === "long" ? "🟢 LONG" : "🟣 SHORT"} ${lev}x (¥${margin.toLocaleString()})`,
     targetSide === "long" ? "#34d399" : "#818cf8"
   );
   syncTradeDomLive();
@@ -384,43 +412,43 @@ export function sellTradeStock(fraction = 1.0, silent = false, forced = false) {
     c.bestTrade = Math.max(c.bestTrade || 0, finalPnl);
     c.totalEarned = (c.totalEarned || 0) + finalPnl;
     c.mood = Math.min(100, (c.mood || 80) + 5);
-    const xpGain = Math.min(65, Math.max(14, Math.round(finalPnl / 6)));
+    const xpGain = Math.min(55, Math.max(12, Math.round(finalPnl / 600)));
     c.investXp = (c.investXp || 0) + xpGain;
     while (c.investLv < 99 && c.investXp >= getClubXpNeeded(c.investLv)) {
       c.investXp -= getClubXpNeeded(c.investLv);
       c.investLv++;
     }
-    if (cs.unlocked.has("sk_whale_lot") || finalPnl >= closeMargin * 0.06) {
+    if (cs.unlocked.has("sk_whale_lot") || finalPnl >= Math.max(5000, closeMargin * 0.08)) {
       c.sp = (c.sp || 0) + 1;
     }
   } else if (finalPnl < 0) {
     if (!cs.unlocked.has("sk_stop_guard")) {
-      c.mood = Math.max(0, (c.mood || 80) - 4);
+      c.mood = Math.max(0, (c.mood || 80) - 5);
     }
-    c.holdXp = (c.holdXp || 0) + 14;
+    c.holdXp = (c.holdXp || 0) + 12;
     while (c.holdLv < 99 && c.holdXp >= getClubXpNeeded(c.holdLv)) {
       c.holdXp -= getClubXpNeeded(c.holdLv);
       c.holdLv++;
     }
   }
 
-  c.energy = Math.max(5, (c.energy || 50) - 3);
+  c.energy = Math.max(5, (c.energy || 50) - 4);
 
   saveState();
   if (!silent) {
     if (forced) {
       deps.SFX.play("hit");
-      addFloat(`⚠️ AUTO CUT ${finalPnl}G`, "#fb7185");
-      deps.showToast(deps.t("club.tradeLiquidatedToast", { g: finalPnl.toLocaleString() }), "⚠️");
+      addFloat(`⚠️ AUTO CUT -¥${Math.abs(finalPnl).toLocaleString()}`, "#fb7185");
+      deps.showToast(deps.t("club.tradeLiquidatedToast", { g: `¥${Math.abs(finalPnl).toLocaleString()}` }), "⚠️");
     } else if (finalPnl >= 0) {
       deps.SFX.play("victory");
-      if (finalPnl >= 20) deps.launchConfetti(Math.min(75, 24 + Math.floor(finalPnl / 25)));
-      addFloat(`🎉 +${finalPnl.toLocaleString()}G!`, "#34d399");
+      if (finalPnl >= 3000) deps.launchConfetti(Math.min(75, 24 + Math.floor(finalPnl / 3000)));
+      addFloat(`🎉 +¥${finalPnl.toLocaleString()}!`, "#34d399");
       deps.showToast(deps.t("club.tradeProfitToast", { g: finalPnl.toLocaleString() }), "📈");
     } else {
       deps.SFX.play("hit");
-      addFloat(`📉 ${finalPnl.toLocaleString()}G`, "#fb7185");
-      deps.showToast(deps.t("club.tradeLossToast", { g: finalPnl.toLocaleString() }), "📉");
+      addFloat(`📉 -¥${Math.abs(finalPnl).toLocaleString()}`, "#fb7185");
+      deps.showToast(deps.t("club.tradeLossToast", { g: Math.abs(finalPnl).toLocaleString() }), "📉");
     }
   }
 
@@ -467,8 +495,10 @@ function stepMarketTick() {
   const active = getActiveNewsForStock(stock.id);
   const tech = calcTechnicals();
 
-  const microVol = stock.vol * 0.24;
-  let directionalEdge = stock.drift * 0.08;
+  const evId = cs.dailyEventObj?.id || "normal";
+  const volEventMult = evId === "vol_storm" ? 1.35 : 1.0;
+  const microVol = stock.vol * 0.24 * volEventMult;
+  let directionalEdge = stock.drift * 0.08 + (evId === "bull_market" ? microVol * 0.14 : 0);
 
   if (active) {
     const decay = active.remaining === 1 ? 0.5 : 1.0;
@@ -499,14 +529,17 @@ function stepMarketTick() {
     }
 
     if (isNewCandle && tradeSim.side === "long") {
-      const divProb = stock.divChance + (cs.unlocked.has("sk_div_drop") ? 0.045 : 0);
+      const divProb =
+        stock.divChance +
+        (cs.unlocked.has("sk_div_drop") ? 0.045 : 0) +
+        (evId === "bull_market" ? 0.025 : 0);
       if (Math.random() < divProb) {
-        const bonus = Math.max(15, Math.round(tradeSim.marginLocked * 0.028));
+        const bonus = Math.max(500, Math.round(tradeSim.marginLocked * 0.025));
         store.state.adventure.gold = (store.state.adventure.gold || 0) + bonus;
         store.state.club.totalEarned = (store.state.club.totalEarned || 0) + bonus;
         saveState();
         deps.SFX.play("coin");
-        addFloat(`💰 配当 +${bonus}G`, "#34d399");
+        addFloat(`💰 配当 +¥${bonus.toLocaleString()}`, "#34d399");
         deps.showToast(deps.t("club.tradeDivToast", { g: bonus.toLocaleString() }), "💰");
       }
     }
@@ -535,10 +568,10 @@ export function syncTradeDomLive() {
   const anyNews = tradeSim.activeNews;
 
   const elCap = document.getElementById("advGoldVal");
-  if (elCap) elCap.textContent = `💵 ${cash.toLocaleString()} G`;
+  if (elCap) elCap.textContent = `💴 ¥${cash.toLocaleString()}`;
 
   const elDtCap = document.getElementById("dtCapitalVal");
-  if (elDtCap) elDtCap.textContent = `💵 ${cash.toLocaleString()} G`;
+  if (elDtCap) elDtCap.textContent = `💴 ¥${cash.toLocaleString()}`;
 
   const elPrice = document.getElementById("dtPriceVal");
   if (elPrice) {
@@ -565,8 +598,8 @@ export function syncTradeDomLive() {
   const elUnr = document.getElementById("dtUnrealized");
   if (elUnr) {
     if (tradeSim.side && tradeSim.shares > 0) {
-      const sign = pnl >= 0 ? "+" : "";
-      elUnr.textContent = `${sign}${pnl.toLocaleString()}G (${sign}${pct.toFixed(1)}%)`;
+      const sign = pnl >= 0 ? "+" : "-";
+      elUnr.textContent = `${sign}¥${Math.abs(pnl).toLocaleString()} (${pnl >= 0 ? "+" : ""}${pct.toFixed(1)}%)`;
       elUnr.className = `font-rpg text-base sm:text-lg font-bold ${pnl >= 0 ? "text-emerald-400" : "text-rose-400"}`;
     } else {
       elUnr.textContent = "—";
@@ -738,8 +771,8 @@ export function renderTradeCanvas(now) {
     ctx.textAlign = "left";
     ctx.fillText(`${tradeSim.side === "short" ? "S" : "L"} ${fmtStockPrice(tradeSim.avgCost, stock)}`, TW - padR + 5, avgY);
 
-    const sign = pnl >= 0 ? "+" : "";
-    const pillTxt = `${tradeSim.side === "long" ? "LONG" : "SHORT"} ${tradeSim.posLeverage}x  ${sign}${pnl.toLocaleString()}G (${sign}${pct.toFixed(1)}%)`;
+    const sign = pnl >= 0 ? "+" : "-";
+    const pillTxt = `${tradeSim.side === "long" ? "LONG" : "SHORT"} ${tradeSim.posLeverage}x  ${sign}¥${Math.abs(pnl).toLocaleString()} (${pnl >= 0 ? "+" : ""}${pct.toFixed(1)}%)`;
     ctx.save();
     ctx.font = '700 12.5px "Plus Jakarta Sans", monospace';
     const pw = ctx.measureText(pillTxt).width + 22;

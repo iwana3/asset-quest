@@ -93,9 +93,9 @@ export function drawPixelHero(ctx, x, y, stage = 0, scale = 1, now = 0, lunge = 
 }
 
 const PORTRAIT_IMGS = {};
-["pc_hero", "pc_home_lv1", "pc_home_lv2", "pc_home_lv3"].forEach((k) => {
+["pc_hero", "pc_home_lv1", "pc_home_lv2", "pc_home_lv3", "pc_home_lv4", "pc_home_lv5", "pc_home_lv6"].forEach((k) => {
   const im = new Image();
-  im.src = `./assets/art/${k}.png?v=29`;
+  im.src = `./assets/art/${k}.png?v=32`;
   PORTRAIT_IMGS[k] = im;
 });
 
@@ -111,7 +111,7 @@ export function drawPortraitCanvas(canvasId, stage) {
   }
 
   const heroKey = "pc_hero";
-  const bgKey = stage >= 4 ? "pc_home_lv3" : stage >= 2 ? "pc_home_lv2" : "pc_home_lv1";
+  const bgKey = `pc_home_lv${Math.min(6, Math.max(1, (stage || 0) + 1))}`;
   const heroImg = PORTRAIT_IMGS[heroKey];
   const bgImg = PORTRAIT_IMGS[bgKey];
 

@@ -8,6 +8,7 @@ import {
   CLUB_SKILLS,
   DIVIDEND_MILESTONES,
   HERO_STAGE_THRESHOLDS,
+  HOME_UPGRADES,
   INVESTOR_RANKS,
   TRADE_STOCKS,
   TROPHIES,
@@ -30,7 +31,7 @@ import {
 } from "./state.js";
 import { cloud, updateCloudBadge } from "./firebase.js";
 import { drawPortraitCanvas } from "./sprites.js";
-import { clubSim, getEffectiveActionCost } from "./club.js";
+import { clubSim, getEffectiveActionCost, getActionDailyRemaining } from "./club.js";
 import {
   tradeSim,
   ensureTradeInitialized,
@@ -53,7 +54,9 @@ const t = (k, p) => tFn(k, p);
 
 export function updateHeaderAndNav() {
   const st = getStats();
-  document.getElementById("hdrLvBadge").textContent = `Rank ${st.lv}`;
+  const lang = store.state.lang || "ja";
+  document.getElementById("hdrLvBadge").textContent =
+    lang === "en" ? `Assets Lv.${st.lv}` : lang === "th" ? `สินทรัพย์ Lv.${st.lv}` : `資産Rank ${st.lv}`;
   document.getElementById("hdrSubtitle").textContent = t("subtitle");
   document.getElementById("hdrBtnTx").textContent = t("hdrTx");
   document.getElementById("hdrBtnBal").textContent = t("hdrBal");
@@ -797,7 +800,7 @@ export function renderAssets() {
 // =========================================================================
 export function updateTownCoinHud() {
   const el = document.getElementById("advGoldVal");
-  if (el) el.textContent = `💵 ${store.state.adventure.gold.toLocaleString()} G`;
+  if (el) el.textContent = `💴 ¥${(store.state.adventure.gold || 0).toLocaleString()}`;
 }
 
 export function renderAdventure() {
@@ -817,8 +820,8 @@ export function renderAdventure() {
   const titleLabel = cs.investorRank?.name?.[lang] || t("club.unrankedTitle");
   const titleIcon = cs.investorRank?.icon || "🌱";
   const homeTiers = t("club.homeTiers");
-  const homeGrade = Array.isArray(homeTiers) ? homeTiers[Math.min(2, cs.homeTier)] : "🏠 Studio";
-  const tradePnlSign = (c.tradeProfit || 0) >= 0 ? "+" : "";
+  const homeGrade = Array.isArray(homeTiers) ? homeTiers[Math.min(homeTiers.length - 1, cs.homeTier)] : "🏠 Studio";
+  const tradePnlSign = (c.tradeProfit || 0) >= 0 ? "+" : "-";
   const tradePnlCol = (c.tradeProfit || 0) >= 0 ? "text-emerald-300" : "text-rose-400";
 
   const makeBar = (icon, label, val, barCol, lowWarn = false) => `
@@ -864,27 +867,44 @@ export function renderAdventure() {
           </div>
           <div>
             <div class="text-[10px] text-slate-500">${t("club.cashLbl")}</div>
-            <div id="advGoldVal" class="font-rpg text-lg text-white font-bold">💵 ${cash.toLocaleString()} G</div>
+            <div id="advGoldVal" class="font-rpg text-lg text-white font-bold">💴 ¥${cash.toLocaleString()}</div>
           </div>
           <div>
-            <div class="text-[10px] text-slate-500">${t("club.passiveLbl")}</div>
-            <div class="font-rpg text-base text-emerald-400 font-bold">+${cs.dailyPassive.toLocaleString()}G${t("club.perDay")}</div>
+            <div class="text-[10px] text-slate-500">${t("club.passiveLbl")} / ${t("club.utilLbl")}</div>
+            <div class="font-rpg text-sm sm:text-base font-bold"><span class="text-emerald-400">+¥${cs.dailyPassive.toLocaleString()}</span> <span class="text-rose-400 text-xs">/ -¥${cs.dailyUtil.toLocaleString()}${t("club.perDay")}</span></div>
           </div>
           <div>
             <div class="text-[10px] text-slate-500">${t("club.powerLbl")} / ${t("club.spLbl")}</div>
-            <div class="font-rpg text-sm sm:text-base font-bold"><span class="${tradePnlCol}">${tradePnlSign}${(c.tradeProfit || 0).toLocaleString()}G</span> <span class="text-slate-400 text-xs ml-1.5">✨ ${c.sp} SP</span></div>
+            <div class="font-rpg text-sm sm:text-base font-bold"><span class="${tradePnlCol}">${tradePnlSign}¥${Math.abs(c.tradeProfit || 0).toLocaleString()}</span> <span class="text-slate-400 text-xs ml-1.5">✨ ${c.sp} SP</span></div>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
-          <button onclick="AQ.openLoginBonusModal(false)" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${lb.canClaim ? "bg-emerald-500 text-slate-950 border-emerald-400 animate-pulse-gold" : "bg-white/[0.05] border-white/10 text-slate-300"}">${lb.canClaim ? `${t("loginBonus.btnReady")} (+${lb.todayReward}G)` : t("loginBonus.btn")}</button>
+          <button onclick="AQ.openLoginBonusModal(false)" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${lb.canClaim ? "bg-emerald-500 text-slate-950 border-emerald-400 animate-pulse-gold" : "bg-white/[0.05] border-white/10 text-slate-300"}">${lb.canClaim ? `${t("loginBonus.btnReady")} (+¥${lb.todayReward.toLocaleString()})` : t("loginBonus.btn")}</button>
           <button onclick="AQ.toggleBgm()" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${state.bgm ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : "bg-white/[0.05] border-white/10 text-slate-400"}">${state.bgm ? t("audio.bgmOn") : t("audio.bgmOff")}</button>
+        </div>
+      </div>
+
+      <!-- Daily Action Limits + 5-Day Rent Countdown + Daily Event Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] text-[11px]">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2 py-0.5 rounded-md border ${(cs.daily.meals || 0) >= cs.dailyLimits.meals ? "bg-rose-500/15 border-rose-500/35 text-rose-300" : "bg-white/[0.04] border-white/10 text-slate-300"} font-medium">🍜 ${t("club.limMeal")} ${cs.daily.meals || 0}/${cs.dailyLimits.meals}</span>
+          <span class="px-2 py-0.5 rounded-md border ${(cs.daily.workShifts || 0) >= cs.dailyLimits.workShifts ? "bg-rose-500/15 border-rose-500/35 text-rose-300" : "bg-white/[0.04] border-white/10 text-slate-300"} font-medium">🏪 ${t("club.limWork")} ${cs.daily.workShifts || 0}/${cs.dailyLimits.workShifts}</span>
+          <span class="px-2 py-0.5 rounded-md border ${(cs.daily.saunas || 0) >= cs.dailyLimits.saunas ? "bg-white/[0.03] border-white/10 text-slate-500" : "bg-white/[0.04] border-white/10 text-slate-300"} font-medium">🧖 ${t("club.limSauna")} ${cs.daily.saunas || 0}/${cs.dailyLimits.saunas}</span>
+          <span class="px-2 py-0.5 rounded-md border ${(cs.daily.trades || 0) >= cs.dailyLimits.trades ? "bg-rose-500/15 border-rose-500/35 text-rose-300" : "bg-white/[0.04] border-white/10 text-slate-300"} font-medium">💻 ${t("club.limTrade")} ${cs.daily.trades || 0}/${cs.dailyLimits.trades}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2 py-0.5 rounded-md border ${cs.daysUntilRent <= 1 ? "bg-amber-500/20 border-amber-400/50 text-amber-200 font-bold" : "bg-white/[0.04] border-white/10 text-slate-300 font-medium"}">🏠 ${cs.daysUntilRent <= 1 ? t("club.rentTomorrow", { rent: cs.cycleRent.toLocaleString() }) : t("club.rentCountdown", { d: cs.daysUntilRent, rent: cs.cycleRent.toLocaleString() })}</span>
+          ${cs.isFireCovered ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold">🔥 ${t("club.fireCoveredBadge")}</span>` : ""}
+          ${c.rentArrears ? `<span class="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-400/50 text-rose-200 font-bold">⚠️ ${t("club.arrearsBadge")}</span>` : ""}
+          ${c.overworked ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-200 font-semibold">😵 ${t("club.overworkedBadge")}</span>` : ""}
+          <span title="${esc(cs.dailyEventObj.desc[lang])}" class="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/30 text-sky-200 font-semibold">${cs.dailyEventObj.icon} ${esc(cs.dailyEventObj.name[lang])}</span>
         </div>
       </div>
 
       <!-- 3 Clean Vitals -->
       <div class="grid grid-cols-3 gap-3 pt-2.5 border-t border-white/[0.07]">
         ${makeBar("⚡", t("club.energy"), c.energy, "bg-amber-400", true)}
-        ${makeBar("🍜", t("club.hunger"), c.hunger, "bg-orange-400", true)}
+        ${makeBar("🍙", t("club.hunger"), c.hunger, "bg-orange-400", true)}
         ${makeBar("😊", t("club.mood"), c.mood, "bg-emerald-400", false)}
       </div>
 
@@ -918,8 +938,8 @@ export function renderAdventure() {
     document.getElementById("advBody").innerHTML = `
       <div class="space-y-4">
         <div class="rpg-card p-3.5 sm:p-4 space-y-3.5">
-          <!-- 3 Focused Clean Spots (自宅 / 仕事 / 街・回復) -->
-          <div class="grid grid-cols-3 gap-2">
+          <!-- 4 Clean Spots (自宅 / コンビニバイト / ラーメン屋 / サウナ) -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             ${CLUB_LOCATIONS.map((l) => {
               const active = l.id === loc;
               return `<button onclick="AQ.setClubLocation('${l.id}')" ${busy ? "disabled" : ""} class="rpg-btn px-3 py-2.5 rounded-xl border text-center transition flex items-center justify-center gap-2 ${
@@ -957,7 +977,7 @@ export function renderAdventure() {
                           return `<div class="rpg-sub p-3 space-y-2">
                             <div class="flex items-center justify-between gap-3">
                               <div class="flex items-center gap-2.5 min-w-0">
-                                <img src="./assets/art/pc_home_lv${cs.nextHomeUpgrade.tier + 1}.png?v=29" alt="" class="pixel-art w-14 h-10 rounded-lg object-cover border border-white/15 shrink-0" />
+                                <img src="./assets/art/pc_home_lv${cs.nextHomeUpgrade.tier + 1}.png?v=32" alt="" class="pixel-art w-14 h-10 rounded-lg object-cover border border-white/15 shrink-0" />
                                 <div class="min-w-0">
                                   <div class="text-xs font-bold text-white truncate">${t("club.homeUpgradeTitle")}: ${cs.nextHomeUpgrade.name[lang]}</div>
                                   <div class="text-[10px] text-slate-400 truncate mt-0.5">${cs.nextHomeUpgrade.perk[lang]}</div>
@@ -971,7 +991,7 @@ export function renderAdventure() {
                             </div>
                             <div class="flex items-center gap-2 text-[10px] text-slate-500">
                               <div class="flex-1 h-1 bg-white/[0.07] rounded-full overflow-hidden"><div class="h-full bg-emerald-400 rounded-full" style="width:${upProg}%"></div></div>
-                              <span class="font-rpg shrink-0">${Math.min(cash, cs.nextHomeUpgrade.cost).toLocaleString()} / ${cs.nextHomeUpgrade.cost.toLocaleString()} G (${upProg}%)</span>
+                              <span class="font-rpg shrink-0">¥${Math.min(cash, cs.nextHomeUpgrade.cost).toLocaleString()} / ¥${cs.nextHomeUpgrade.cost.toLocaleString()} (${upProg}%)</span>
                             </div>
                           </div>`;
                         })()
@@ -988,9 +1008,9 @@ export function renderAdventure() {
           <div class="space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-semibold text-slate-300">${t("club.actionsTitle")}</span>
-              ${loc === "home" ? `<span class="text-[11px] font-semibold text-emerald-400">${t("club.divSharesBadge", { n: c.divShares || 0, g: ((c.divShares || 0) * 35).toLocaleString() })}</span>` : ""}
+              ${loc === "home" ? `<span class="text-[11px] font-semibold text-emerald-400">${t("club.divSharesBadge", { n: c.divShares || 0, g: ((c.divShares || 0) * 2500).toLocaleString() })}</span>` : ""}
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div class="grid grid-cols-1 ${locActions.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"} gap-2.5">
               ${locActions
                 .map((act) => {
                   const reqOk =
@@ -1000,13 +1020,20 @@ export function renderAdventure() {
                       : act.reqStat.stat === "invest"
                       ? cs.effInvest
                       : cs.effHold) >= act.reqStat.lv;
+                  const lim = getActionDailyRemaining(act, cs);
+                  const limitHit = Boolean(lim && lim.rem <= 0);
+                  const isOvertime = act.dailyKey === "workShifts" && (cs.daily.workShifts || 0) >= 1 && !limitHit;
                   const effCost = getEffectiveActionCost(act, cs);
                   const canPay = !effCost || cash >= effCost;
                   const pills = [];
-                  if (effCost) pills.push(`<span class="text-rose-400">-${effCost}G</span>`);
-                  if (act.cashGain) pills.push(`<span class="text-emerald-400">+${Math.round(act.cashGain * (1 + (cs.effEarn - 1) * 0.08))}G+</span>`);
-                  if (act.energy > 0) pills.push(`<span class="text-amber-300">⚡+${act.energy + (act.id === "sleep" ? (cs.homeInfo?.sleepBonus || 0) : 0)}</span>`);
-                  if (act.energy < 0) pills.push(`<span class="text-slate-400">⚡${act.energy}</span>`);
+                  if (effCost) pills.push(`<span class="text-rose-400">-¥${effCost.toLocaleString()}</span>`);
+                  if (act.cashGain) {
+                    let estPay = act.cashGain * (1 + (cs.effEarn - 1) * 0.08);
+                    if (cs.dailyEventObj?.id === "work_boom") estPay *= 1.25;
+                    pills.push(`<span class="text-emerald-400">+¥${Math.round(estPay).toLocaleString()}+</span>`);
+                  }
+                  if (act.energy > 0) pills.push(`<span class="text-amber-300">⚡+${act.energy + (act.isEndDay ? (cs.homeInfo?.sleepBonus || 0) : 0)}</span>`);
+                  if (act.energy < 0) pills.push(`<span class="text-slate-400">⚡${isOvertime ? Math.round(act.energy * 1.2) : act.energy}</span>`);
                   if (act.hunger > 0) pills.push(`<span class="text-orange-300">🍜+${act.hunger}</span>`);
                   if (act.mood > 0) pills.push(`<span class="text-emerald-300">😊+${act.mood}</span>`);
                   if (act.earnXp) pills.push(`<span class="text-slate-300">💪XP</span>`);
@@ -1014,21 +1041,29 @@ export function renderAdventure() {
                   if (act.holdXp) pills.push(`<span class="text-emerald-300">🛡️XP</span>`);
                   if (act.spGain) pills.push(`<span class="text-slate-200">+${act.spGain}SP</span>`);
 
-                  return `<button onclick="AQ.runClubAction('${act.id}')" ${busy || !reqOk ? "disabled" : ""} class="rpg-btn rpg-sub p-3 text-left flex flex-col justify-between gap-2 border transition ${
-                    !reqOk
-                      ? "border-white/[0.04] opacity-45"
+                  const topBadge = !reqOk
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400">${t("club.needStat", { stat: act.reqStat.stat === "earn" ? "💪" : "🧠", lv: act.reqStat.lv })}</span>`
+                    : limitHit
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-semibold">${t("club.doneToday")}</span>`
+                    : act.isEndDay
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-200 font-semibold">${t("club.endDayTag")}</span>`
+                    : lim
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded ${isOvertime ? "bg-amber-500/20 text-amber-300" : "bg-white/[0.06] text-slate-300"} font-semibold">${act.hours}h · ${t("club.remBadge", { r: lim.rem, m: lim.limit })}${isOvertime ? " 残業" : ""}</span>`
+                    : `<span class="text-[10px] font-medium text-slate-500">${act.hours}h</span>`;
+
+                  return `<button onclick="AQ.runClubAction('${act.id}')" ${busy ? "disabled" : ""} class="rpg-btn rpg-sub p-3 text-left flex flex-col justify-between gap-2 border transition ${
+                    !reqOk || limitHit
+                      ? "border-white/[0.04] opacity-55 hover:border-amber-400/35"
+                      : act.isEndDay
+                      ? "border-indigo-400/35 bg-indigo-500/[0.07] hover:border-indigo-400/60"
                       : !canPay
-                      ? "border-rose-500/30 opacity-70"
+                      ? "border-rose-500/30 opacity-75 hover:border-rose-400/50"
                       : "border-white/[0.07] hover:border-white/20 hover:bg-white/[0.03]"
                   }">
                     <div class="space-y-1">
                       <div class="flex items-center justify-between gap-1">
                         <span class="text-lg">${act.icon}</span>
-                        ${
-                          !reqOk
-                            ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400">${t("club.needStat", { stat: act.reqStat.stat === "earn" ? "💪" : "🧠", lv: act.reqStat.lv })}</span>`
-                            : `<span class="text-[10px] font-medium text-slate-500">${act.hours}h</span>`
-                        }
+                        ${topBadge}
                       </div>
                       <div class="text-xs font-bold text-white">${act.name[lang]}</div>
                       <div class="text-[11px] text-slate-400 leading-snug">${act.desc[lang]}</div>
@@ -1183,13 +1218,13 @@ export function renderAdventure() {
                   <div class="text-[10px] text-slate-500">LIVE PRICE / ${t("club.cashLbl")}</div>
                   <div class="flex items-baseline gap-3 mt-0.5">
                     <span id="dtPriceVal" class="font-rpg text-xl sm:text-2xl font-bold text-emerald-400">${fmtStockPrice(tradeSim.price, curStock)}</span>
-                    <span id="dtCapitalVal" class="font-rpg text-sm font-semibold text-slate-300">💵 ${cash.toLocaleString()} G</span>
+                    <span id="dtCapitalVal" class="font-rpg text-sm font-semibold text-slate-300">💴 ¥${cash.toLocaleString()}</span>
                   </div>
                 </div>
                 <div class="text-right">
                   <div class="text-[10px] text-slate-500">${t("club.tradeUnrealized")}</div>
                   <div id="dtUnrealized" class="font-rpg text-base sm:text-lg font-bold mt-0.5 ${hasPos ? (unreal >= 0 ? "text-emerald-400" : "text-rose-400") : "text-slate-500"}">
-                    ${hasPos ? `${uSign}${unreal.toLocaleString()}G (${uSign}${unrealPct.toFixed(1)}%)` : "—"}
+                    ${hasPos ? `${unreal >= 0 ? "+" : "-"}¥${Math.abs(unreal).toLocaleString()} (${uSign}${unrealPct.toFixed(1)}%)` : "—"}
                   </div>
                 </div>
               </div>
@@ -1201,9 +1236,10 @@ export function renderAdventure() {
                 }
               </div>
               <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-500">
-                <span>${t("club.tradeRealized")}: <strong class="${tradePnlCol}">${tradePnlSign}${(c.tradeProfit || 0).toLocaleString()}G</strong></span>
-                <span>${t("club.tradeWinRate", { w: c.tradeWins || 0, n: c.tradeCount || 0 })} · +${cs.profitBonusPct}% · -${cs.lossGuardPct}% Guard</span>
+                <span>${t("club.tradeRealized")}: <strong class="${tradePnlCol}">${tradePnlSign}¥${Math.abs(c.tradeProfit || 0).toLocaleString()}</strong></span>
+                <span class="${(cs.daily.trades || 0) >= cs.dailyLimits.trades ? "text-rose-400 font-bold" : "text-slate-300 font-semibold"}">💻 ${t("club.tradeRemEntries", { r: Math.max(0, cs.dailyLimits.trades - (cs.daily.trades || 0)), m: cs.dailyLimits.trades })}</span>
               </div>
+              <div class="text-[10px] text-slate-500">${t("club.tradeWinRate", { w: c.tradeWins || 0, n: c.tradeCount || 0 })} · +${cs.profitBonusPct}% · -${cs.lossGuardPct}% Guard · ${t("club.tradeEntryCostNote")}</div>
             </div>
 
             <div class="lg:col-span-6 rpg-sub p-3.5 flex flex-col justify-between gap-3">
@@ -1250,11 +1286,11 @@ export function renderAdventure() {
               ${
                 !hasPos
                   ? `<div class="grid grid-cols-2 gap-2">
-                      <button onclick="AQ.buyTradeStock()" ${cash < 10 ? "disabled" : ""} class="rpg-btn py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm">${t("club.tradeBuyBtn")} (${tradeSim.sizePct}% · ${tradeSim.leverage}x)</button>
-                      <button onclick="AQ.shortTradeStock()" ${cash < 10 ? "disabled" : ""} class="rpg-btn py-3 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs sm:text-sm">${t("club.tradeShortBtn")} (${tradeSim.sizePct}% · ${tradeSim.leverage}x)</button>
+                      <button onclick="AQ.buyTradeStock()" ${cash < 5000 || (cs.daily.trades || 0) >= cs.dailyLimits.trades || c.rentArrears ? "disabled" : ""} class="rpg-btn py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm">${t("club.tradeBuyBtn")} (${tradeSim.sizePct}% · ${tradeSim.leverage}x)</button>
+                      <button onclick="AQ.shortTradeStock()" ${cash < 5000 || (cs.daily.trades || 0) >= cs.dailyLimits.trades || c.rentArrears ? "disabled" : ""} class="rpg-btn py-3 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs sm:text-sm">${t("club.tradeShortBtn")} (${tradeSim.sizePct}% · ${tradeSim.leverage}x)</button>
                     </div>`
                   : `<div class="grid grid-cols-3 gap-2">
-                      <button onclick="${tradeSim.side === "long" ? "AQ.buyTradeStock()" : "AQ.shortTradeStock()"}" ${cash < 10 ? "disabled" : ""} class="rpg-btn py-3 px-2 rounded-xl ${
+                      <button onclick="${tradeSim.side === "long" ? "AQ.buyTradeStock()" : "AQ.shortTradeStock()"}" ${cash < 5000 || c.rentArrears ? "disabled" : ""} class="rpg-btn py-3 px-2 rounded-xl ${
                         tradeSim.side === "long" ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950" : "bg-indigo-500 hover:bg-indigo-400 text-white"
                       } font-bold text-xs">${tradeSim.side === "long" ? t("club.tradeBuyMoreBtn") : t("club.tradeShortMoreBtn")}</button>
                       <button onclick="AQ.sellTradeStock(0.5)" class="rpg-btn py-3 px-2 rounded-xl bg-white/[0.12] hover:bg-white/[0.18] text-white font-bold text-xs">${t("club.tradeSellHalfBtn")}</button>
@@ -1271,7 +1307,7 @@ export function renderAdventure() {
                   ${tradeSim.recentTrades
                     .map(
                       (rt) =>
-                        `<span class="px-2 py-0.5 rounded-md bg-[#0a0c10] border ${rt.pnl >= 0 ? "border-emerald-500/30 text-emerald-400" : "border-rose-500/30 text-rose-400"} font-rpg font-semibold">${rt.icon} ${rt.code} ${rt.side === "long" ? "L" : "S"}${rt.lev}x ${rt.pnl >= 0 ? "+" : ""}${rt.pnl}G (${rt.pct >= 0 ? "+" : ""}${rt.pct}%)</span>`
+                        `<span class="px-2 py-0.5 rounded-md bg-[#0a0c10] border ${rt.pnl >= 0 ? "border-emerald-500/30 text-emerald-400" : "border-rose-500/30 text-rose-400"} font-rpg font-semibold">${rt.icon} ${rt.code} ${rt.side === "long" ? "L" : "S"}${rt.lev}x ${rt.pnl >= 0 ? "+" : "-"}¥${Math.abs(rt.pnl).toLocaleString()} (${rt.pct >= 0 ? "+" : ""}${rt.pct}%)</span>`
                     )
                     .join("")}
                 </div>`
@@ -1330,15 +1366,21 @@ export function renderAdventure() {
           </div>
         </div>
 
-        <!-- Investor Career Ranks & 4-Stage Home Evolution Gallery -->
+        <!-- Investor Career Ranks & 3-Stage Home Evolution Gallery -->
         <div class="rpg-card p-4 sm:p-5 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-rpg text-sm font-bold text-white">${t("club.milestoneGalleryTitle")}</h3>
-            <span class="text-xs font-semibold text-emerald-400">${
-              cs.nextRank
-                ? t("club.nextRankLbl", { name: cs.nextRank.name[lang], rem: Math.max(0, cs.nextRank.reqScore - cs.careerScore).toLocaleString() })
-                : "👑 MAX INVESTOR RANK"
-            }</span>
+            <div>
+              <h3 class="font-rpg text-sm font-bold text-white">${t("club.milestoneGalleryTitle")} <span class="ml-1.5 text-xs font-semibold text-emerald-400">RANK ${cs.investorRank.tier} · ¥${cs.careerScore.toLocaleString()}</span></h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">${t("club.rankPureHint")}</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-semibold text-emerald-400">${
+                cs.nextRank
+                  ? t("club.nextRankLbl", { name: cs.nextRank.name[lang], rem: Math.max(0, cs.nextRank.reqScore - cs.careerScore).toLocaleString() })
+                  : "👑 MAX INVESTOR RANK"
+              }</span>
+              <button onclick="AQ.resetMiniGame()" class="rpg-btn px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-rose-500/20 border border-white/10 hover:border-rose-500/40 text-[11px] font-semibold text-slate-300 hover:text-rose-200">${t("club.resetMiniBtn")}</button>
+            </div>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1351,27 +1393,29 @@ export function renderAdventure() {
                   <span>${reached ? "✅" : "🔒"}</span>
                 </div>
                 <div class="text-xs font-bold text-white mt-0.5 truncate">${rk.icon} ${rk.name[lang]}</div>
-                <div class="text-[10px] text-slate-400 font-rpg">${rk.reqScore.toLocaleString()} pt</div>
+                <div class="text-[10px] text-slate-400 font-rpg">¥${rk.reqScore.toLocaleString()}</div>
               </div>`;
             }).join("")}
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-            ${[
-              { idx: 0, img: "pc_home_lv1.png" },
-              { idx: 1, img: "pc_work.png" },
-              { idx: 2, img: "pc_home_lv2.png" },
-              { idx: 3, img: "pc_home_lv3.png" }
-            ]
-              .map(({ idx, img }) => {
-                const unlocked = idx <= cs.surfaceTier;
-                const label = Array.isArray(tierNames) ? tierNames[idx] : `Stage ${idx + 1}`;
-                return `<div class="rpg-sub overflow-hidden border ${idx === cs.surfaceTier ? "border-emerald-500/50" : unlocked ? "border-white/15" : "border-white/[0.06] opacity-50"}">
-                  <img src="./assets/art/${img}?v=29" alt="${esc(label)}" class="pixel-art w-full h-28 object-cover ${unlocked ? "" : "grayscale brightness-50"}" />
-                  <div class="p-2 text-[11px] font-semibold ${unlocked ? "text-slate-200" : "text-slate-500"} truncate">${unlocked ? "✅" : "🔒"} ${esc(label)}</div>
-                </div>`;
-              })
-              .join("")}
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+            ${HOME_UPGRADES.map((hu, idx) => {
+              const img = `pc_home_lv${idx + 1}.png`;
+              const unlocked = idx <= cs.homeTier;
+              const isCur = idx === cs.homeTier;
+              const label = Array.isArray(tierNames) && tierNames[idx] ? tierNames[idx] : `Stage ${idx + 1}: ${hu.name[lang]}`;
+              const costSub = hu.cost > 0 ? `¥${hu.cost.toLocaleString()}` : t("club.homeStartFree");
+              return `<div class="rpg-sub overflow-hidden border ${isCur ? "border-emerald-500/50 bg-emerald-500/[0.04]" : unlocked ? "border-white/15" : "border-white/[0.06] opacity-55"}">
+                <img src="./assets/art/${img}?v=32" alt="${esc(label)}" class="pixel-art w-full h-32 object-cover ${unlocked ? "" : "grayscale brightness-50"}" />
+                <div class="p-2.5 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="text-[11px] font-bold ${unlocked ? "text-white" : "text-slate-400"} truncate">${unlocked ? "✅" : "🔒"} ${esc(label)}</div>
+                    <span class="text-[10px] font-rpg ${unlocked ? "text-emerald-400" : "text-slate-400"} shrink-0">${esc(costSub)}</span>
+                  </div>
+                  <div class="text-[10px] text-slate-400 truncate">${esc(hu.perk[lang])}</div>
+                </div>
+              </div>`;
+            }).join("")}
           </div>
         </div>
       </div>`;

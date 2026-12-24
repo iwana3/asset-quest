@@ -654,97 +654,147 @@ export const CLUB_LOCATIONS = [
     id: "home",
     icon: "🏠",
     name: { ja: "自宅", th: "บ้าน", en: "Home" },
-    sub: { ja: "PCデイトレ・睡眠・自炊・投資の勉強", th: "เทรด PC・นอนพัก・ทำอาหาร・อ่านหนังสือ", en: "PC Day-Trade, sleep, cook & study" }
+    sub: { ja: "PCデイトレ・就寝・投資勉強・配当株購入", th: "เทรด PC・เข้านอน・อ่านหนังสือ・ซื้อหุ้นปันผล", en: "PC Day-Trade, sleep, study & dividend stocks" }
   },
   {
     id: "work",
-    icon: "👷",
-    name: { ja: "仕事・現場", th: "งานไซต์ก่อสร้าง", en: "Work Site" },
-    sub: { ja: "土木工事・重機・施工管理で投資元本を稼ぐ", th: "ทำงานก่อสร้างและคุมไซต์เพื่อสะสมทุนลงทุน", en: "Construction labor & site ops to grow capital" }
+    icon: "🏪",
+    name: { ja: "コンビニバイト", th: "พาร์ทไทม์ร้านสะดวกซื้อ", en: "Konbini Shift" },
+    sub: { ja: "レジ・品出し・深夜シフト・副店長で種銭を稼ぐ", th: "ทำงานร้านสะดวกซื้อเก็บเงินทุนตั้งต้น", en: "Convenience store shifts to build seed capital" }
   },
   {
     id: "town",
     icon: "🍜",
-    name: { ja: "街・回復", th: "เมือง & พักผ่อน", en: "Town & Rest" },
-    sub: { ja: "食堂・カフェ・銭湯サウナで体力とメンタルを回復", th: "ร้านอาหาร คาเฟ่ และออนเซ็นฟื้นพลัง", en: "Diner, coffee & bathhouse recovery" }
+    name: { ja: "ラーメン屋", th: "ร้านราเมง", en: "Ramen Diner" },
+    sub: { ja: "ラーメン定食＆食後のコーヒーで食事とメンタル回復", th: "กินราเมงและดื่มกาแฟแลกเปลี่ยนข่าวตลาด", en: "Hot ramen meals & market coffee talk" }
+  },
+  {
+    id: "sauna",
+    icon: "🧖",
+    name: { ja: "サウナ", th: "ซาวน่า & ออนเซ็น", en: "Sauna & Bath" },
+    sub: { ja: "サウナ・露天風呂・水風呂ととのいで体力＆メンタル全快", th: "แช่ซาวน่าและบ่อน้ำเย็นฟื้นพลังและฝึกสมาธิ", en: "Sauna, bath & cold-plunge meditation" }
+  }
+];
+
+export const CLUB_DAILY_LIMITS = {
+  meals: 3,
+  workShifts: 2,
+  cafes: 1,
+  saunas: 1,
+  trades: 5,
+  rentCycleDays: 5
+};
+
+export const CLUB_DAILY_EVENTS = [
+  {
+    id: "normal",
+    icon: "⚖️",
+    name: { ja: "通常相場", th: "ตลาดปกติ", en: "Normal Market" },
+    desc: { ja: "落ち着いた1日。仕事・勉強・押し目買いをバランスよく！", th: "วันปกติ จัดสมดุลงาน เรียน และเทรดได้เลย", en: "Balanced day for work, study & trading." }
+  },
+  {
+    id: "bull_market",
+    icon: "📈",
+    name: { ja: "強気ブル相場", th: "ตลาดกระทิงขาขึ้น", en: "Bull Market Day" },
+    desc: { ja: "本日のデイトレ上昇優位＆臨時配当の発生率UP！", th: "วันนี้หุ้นมีแนวโน้มขาขึ้นและโอกาสปันผลพิเศษสูง!", en: "Bullish trade tailwind & higher intraday dividend chance!" }
+  },
+  {
+    id: "vol_storm",
+    icon: "⚡",
+    name: { ja: "ボラ急拡大相場", th: "ตลาดผันผวนแรง", en: "High Volatility Day" },
+    desc: { ja: "本日のチャート値幅1.35倍！ハイリスク＆ハイリターン相場", th: "กราฟวันนี้เหวี่ยงแรง 1.35 เท่า! เสี่ยงสูงแต่กำไรแรง", en: "1.35x price swings today — big LONG & SHORT opportunities!" }
+  },
+  {
+    id: "work_boom",
+    icon: "🏪",
+    name: { ja: "コンビニ繁忙シフト", th: "ร้านสะดวกซื้อคนแน่น (+25%)", en: "Busy Konbini Shift (+25%)" },
+    desc: { ja: "人手不足につき、本日のコンビニバイト日当が +25% アップ！", th: "ร้านขาดคน! ค่าแรงพาร์ทไทม์วันนี้เพิ่มขึ้น +25%!", en: "+25% payout on all Konbini shifts today!" }
+  },
+  {
+    id: "town_sale",
+    icon: "🍜",
+    name: { ja: "ラーメン＆サウナ割引デー", th: "วันลดราคาราเมง & ซาวน่า (-30%)", en: "Diner & Sauna Discount (-30%)" },
+    desc: { ja: "本日のラーメン屋・カフェ・サウナの料金がすべて 30% OFF！", th: "ร้านราเมง คาเฟ่ และซาวน่าวันนี้ลดราคา 30%!", en: "30% OFF all Diner, Coffee & Sauna prices today!" }
   }
 ];
 
 export const CLUB_ACTIONS = [
   // HOME
   {
-    id: "sleep", loc: "home", icon: "😴", anim: "sleep", hours: 4, cost: 0,
-    energy: +68, hunger: -12, mood: +14,
+    id: "sleep", loc: "home", icon: "🌙", anim: "sleep", hours: 0, cost: 0, isEndDay: true,
+    energy: +68, hunger: -18, mood: +10,
     earnXp: 0, investXp: 0, holdXp: 0, cashGain: 0, spGain: 0,
-    name: { ja: "睡眠", th: "นอนหลับ", en: "Sleep" },
-    desc: { ja: "体力を大幅回復。自宅グレードが上がると回復量UP", th: "ฟื้นพลังกายมาก ยิ่งบ้านดีขึ้นยิ่งฟื้นเยอะ", en: "Restores energy (scales with home tier)" }
-  },
-  {
-    id: "cook", loc: "home", icon: "🥬", anim: "eat", hours: 2, cost: 15,
-    energy: +6, hunger: +50, mood: +2,
-    earnXp: 0, investXp: 0, holdXp: 40, cashGain: 0, spGain: 0,
-    name: { ja: "節約自炊", th: "ทำอาหารเอง", en: "Home Cook" },
-    desc: { ja: "15Gで満腹回復＆🛡️握力（節約耐性）UP", th: "อิ่มคุ้ม 15G พร้อมฝึก 🛡️มือเพชร", en: "Cheap meal (+50 Hunger) & 🛡️ Hold XP" }
+    name: { ja: "就寝して翌朝へ", th: "เข้านอน (ข้ามไปเช้าวันถัดไป)", en: "Sleep Until Morning" },
+    desc: { ja: "1日を終えて翌朝08:00へ。体力大幅回復＋配当＆光熱費/家賃精算", th: "จบวันและตื่นเช้า 08:00 ฟื้นพลังมาก + รับปันผล/จ่ายค่าบ้าน", en: "Ends day to 08:00 next morning: big rest + dividends & bills" }
   },
   {
     id: "read", loc: "home", icon: "📖", anim: "study", hours: 3, cost: 0,
-    energy: -18, hunger: -10, mood: 0,
-    earnXp: 0, investXp: 85, holdXp: 24, cashGain: 0, spGain: 1,
+    energy: -22, hunger: -14, mood: -6,
+    earnXp: 0, investXp: 42, holdXp: 12, cashGain: 0, spGain: 1,
     name: { ja: "投資＆チャート勉強", th: "ศึกษาการลงทุนและกราฟ", en: "Study Markets" },
-    desc: { ja: "🧠投資眼UP（デイトレ予測精度UP）＆ +1 SP", th: "ฝึก 🧠สายตาลงทุน (เดากราฟแม่นขึ้น) +1 SP", en: "Boosts 🧠 Invest Eye accuracy & +1 SP" }
+    desc: { ja: "🧠投資眼UP（ニュース予測精度UP）＆ +1 SP", th: "ฝึก 🧠สายตาลงทุน (คาดการณ์ข่าวแม่นขึ้น) +1 SP", en: "Trains 🧠 Invest Eye accuracy & +1 SP" }
   },
   {
-    id: "buy_share", loc: "home", icon: "🏦", anim: "invest", hours: 1, cost: 200, isBuyShare: true,
-    energy: -4, hunger: -2, mood: +10,
-    earnXp: 0, investXp: 35, holdXp: 45, cashGain: 0, spGain: 1,
-    name: { ja: "配当株を1口買い増し", th: "ซื้อหุ้นปันผลเพิ่ม 1 หน่วย", en: "Buy Dividend Stock" },
-    desc: { ja: "毎朝の自動不労所得が永久に +35G/日 UP", th: "เพิ่มปันผลอัตโนมัติทุกเช้า +35G/วัน ถาวร", en: "Permanently adds +35G/day morning dividend" }
-  },
-
-  // WORK (Construction Site / Civil Engineering)
-  {
-    id: "parttime", loc: "work", icon: "⛏️", anim: "work", hours: 4, cost: 0,
-    energy: -26, hunger: -18, mood: -8,
-    earnXp: 58, investXp: 0, holdXp: 14, cashGain: 135, spGain: 0,
-    name: { ja: "土木・資材運び", th: "งานขนวัสดุก่อสร้าง", en: "Site Labor Shift" },
-    desc: { ja: "現場作業で安定して種銭を稼ぐ（💪稼ぐ力UP）", th: "รับเงินชัวร์ 135G+ เป็นทุนลงทุน + 💪XP", en: "Steady 135G+ capital & 💪 Earn XP" }
-  },
-  {
-    id: "sidejob", loc: "work", icon: "🚜", anim: "work", hours: 4, cost: 0, reqStat: { stat: "earn", lv: 3 },
-    energy: -34, hunger: -20, mood: -10,
-    earnXp: 88, investXp: 22, holdXp: 0, cashGain: 240, spGain: 1,
-    name: { ja: "重機オペ・現場班長", th: "ขับรถขุด & หัวหน้าช่าง", en: "Excavator Operator" },
-    desc: { ja: "💪Lv.3〜解放。高日当240G+＆+1 SP", th: "ปลดล็อก 💪Lv.3 รับ 240G+ และ +1 SP", en: "Requires 💪Lv.3. 240G+ capital & +1 SP" }
-  },
-  {
-    id: "biz", loc: "work", icon: "🏗️", anim: "work", hours: 4, cost: 0, reqStat: { stat: "earn", lv: 6 },
-    energy: -38, hunger: -22, mood: -10,
-    earnXp: 120, investXp: 38, holdXp: 18, cashGain: 400, spGain: 2,
-    name: { ja: "現場監督・施工管理", th: "ผู้จัดการโครงการก่อสร้าง", en: "Site Director" },
-    desc: { ja: "💪Lv.6〜解放。超高収入400G+＆+2 SP", th: "ปลดล็อก 💪Lv.6 รับ 400G+ และ +2 SP", en: "Requires 💪Lv.6. 400G+ payout & +2 SP" }
+    id: "buy_share", loc: "home", icon: "🏦", anim: "invest", hours: 1, cost: 100000, isBuyShare: true,
+    energy: -5, hunger: -4, mood: +6,
+    earnXp: 0, investXp: 18, holdXp: 35, cashGain: 0, spGain: 1,
+    name: { ja: "高配当株を1単元買う", th: "ซื้อหุ้นปันผล 1 หน่วย", en: "Buy Dividend Stock" },
+    desc: { ja: "毎朝の自動配当が永久に +¥2,500/日 UP（生活費＆家賃カバーの要！）", th: "เพิ่มปันผลทุกเช้า +¥2,500/วัน ถาวร!", en: "Permanently adds +¥2,500/day morning dividend" }
   },
 
-  // TOWN & REST (Diner + Cafe + Bathhouse combined cleanly!)
+  // WORK (24h Konbini Part-Time Job — Max 2 shifts/day! 2nd shift = overtime fatigue!)
   {
-    id: "soup_meal", loc: "town", icon: "🍜", anim: "eat", hours: 1, cost: 45, isLivingCost: true,
-    energy: +15, hunger: +76, mood: +22,
+    id: "parttime", loc: "work", icon: "🏪", anim: "work", hours: 4, cost: 0, dailyKey: "workShifts",
+    energy: -30, hunger: -22, mood: -12,
+    earnXp: 36, investXp: 0, holdXp: 0, cashGain: 10000, spGain: 0,
+    name: { ja: "レジ＆品出しシフト", th: "กะแคชเชียร์ & เติมของ", en: "Cashier & Stock Shift" },
+    desc: { ja: "1日2シフトまで。日当¥10,000+（2シフト目は残業で疲労+20%）", th: "สูงสุดวันละ 2 กะ ค่าแรง ¥10,000+ (กะที่ 2 เหนื่อยเพิ่ม 20%)", en: "Max 2 shifts/day. ¥10,000+ pay (2nd shift +20% fatigue)" }
+  },
+  {
+    id: "sidejob", loc: "work", icon: "🌙", anim: "work", hours: 4, cost: 0, dailyKey: "workShifts", reqStat: { stat: "earn", lv: 3 },
+    energy: -36, hunger: -25, mood: -15,
+    earnXp: 52, investXp: 0, holdXp: 0, cashGain: 19000, spGain: 1,
+    name: { ja: "深夜ワンオペシフト", th: "กะดึกร้านสะดวกซื้อ", en: "Late-Night Konbini Shift" },
+    desc: { ja: "💪Lv.3〜解放。深夜割増で高日当¥19,000+＆+1 SP", th: "ปลดล็อก 💪Lv.3 ค่าแรงกะดึก ¥19,000+ และ +1 SP", en: "Requires 💪Lv.3. Night shift ¥19,000+ pay & +1 SP" }
+  },
+  {
+    id: "biz", loc: "work", icon: "📋", anim: "work", hours: 4, cost: 0, dailyKey: "workShifts", reqStat: { stat: "earn", lv: 6 },
+    energy: -42, hunger: -26, mood: -16,
+    earnXp: 68, investXp: 18, holdXp: 0, cashGain: 34000, spGain: 2,
+    name: { ja: "副店長・発注＆売上管理", th: "ผู้ช่วยผู้จัดการร้าน", en: "Assistant Store Manager" },
+    desc: { ja: "💪Lv.6〜解放。超高日当¥34,000+＆🧠XP＆+2 SP", th: "ปลดล็อก 💪Lv.6 รับ ¥34,000+ และ +2 SP", en: "Requires 💪Lv.6. ¥34,000+ pay & +2 SP" }
+  },
+
+  // RAMEN DINER (Only Meal Spot + Market Coffee!)
+  {
+    id: "soup_meal", loc: "town", icon: "🍜", anim: "eat", hours: 1, cost: 1200, isLivingCost: true, dailyKey: "meals",
+    energy: +12, hunger: +72, mood: +16,
     earnXp: 0, investXp: 0, holdXp: 0, cashGain: 0, spGain: 0,
-    name: { ja: "食堂でラーメン定食", th: "กินราเมงร้อนๆ", en: "Diner Ramen Set" },
-    desc: { ja: "満腹+76＆メンタル+22。コスパ抜群の回復飯", th: "อิ่มจุใจ +76 และอารมณ์ดี +22", en: "+76 Hunger & +22 Mood in 1h" }
+    name: { ja: "ラーメン定食", th: "กินราเมงร้อนๆ", en: "Diner Ramen Set" },
+    desc: { ja: "食事枠1消費。¥1,200で食事+72＆メンタル+16（即回復）", th: "ใช้โควต้าอาหาร 1 มื้อ ¥1,200 อิ่ม +72 อารมณ์ +16", en: "Uses 1 meal slot: ¥1,200 (+72 Food & +16 Mood)" }
   },
   {
-    id: "investor_coffee", loc: "town", icon: "☕", anim: "eat", hours: 2, cost: 65, isLivingCost: true,
-    energy: +28, hunger: +22, mood: +30,
-    earnXp: 15, investXp: 52, holdXp: 0, cashGain: 0, spGain: 1,
-    name: { ja: "カフェで情報交換", th: "คาเฟ่นักลงทุน", en: "Investor Coffee" },
-    desc: { ja: "リラックスしながら🧠投資眼UP＆+1 SP", th: "พักผ่อนพร้อมเพิ่ม 🧠สายตาลงทุน +1 SP", en: "Restores mood & boosts 🧠 Invest XP +1 SP" }
+    id: "investor_coffee", loc: "town", icon: "☕", anim: "eat", hours: 2, cost: 2500, isLivingCost: true, dailyKey: "cafes",
+    energy: +18, hunger: +18, mood: +22,
+    earnXp: 0, investXp: 32, holdXp: 0, cashGain: 0, spGain: 1,
+    name: { ja: "食後のコーヒー＆相場トーク", th: "กาแฟแลกเปลี่ยนข่าวตลาด", en: "Coffee & Market Talk" },
+    desc: { ja: "1日1回限定。¥2,500でメンタル回復＋🧠投資眼UP＆+1 SP", th: "จำกัดวันละ 1 ครั้ง ¥2,500 ฟื้นอารมณ์ + 🧠XP +1 SP", en: "1x/day: ¥2,500 mood recovery + 🧠 Invest XP +1 SP" }
+  },
+
+  // DEDICATED SAUNA SPOT (1x/day Sauna Recovery OR Cold-Plunge Hold Grit!)
+  {
+    id: "sauna_bath", loc: "sauna", icon: "🧖", anim: "rest", hours: 2, cost: 3000, isLivingCost: true, dailyKey: "saunas",
+    energy: +55, hunger: -8, mood: +50,
+    earnXp: 0, investXp: 0, holdXp: 0, cashGain: 0, spGain: 0,
+    name: { ja: "サウナ＆露天風呂", th: "ซาวน่า & บ่อน้ำร้อน", en: "Sauna & Hot Bath" },
+    desc: { ja: "サウナ枠1日1回。¥3,000で体力+55＆メンタル+50を一気に回復", th: "วันละ 1 ครั้ง ¥3,000 ฟื้นพลัง +55 และอารมณ์ +50", en: "1x/day: ¥3,000 (+55 Energy & +50 Mood)" }
   },
   {
-    id: "onsen_bath", loc: "town", icon: "♨️", anim: "rest", hours: 2, cost: 90, isLivingCost: true,
-    energy: +62, hunger: -6, mood: +62,
-    earnXp: 0, investXp: 0, holdXp: 30, cashGain: 0, spGain: 0,
-    name: { ja: "銭湯＆サウナ", th: "ออนเซ็น & ซาวน่า", en: "Bath & Sauna" },
-    desc: { ja: "体力+62＆メンタル+62を一気に全快リフレッシュ", th: "ฟื้นพลังกาย +62 และอารมณ์ +62 ทันที", en: "Restores +62 Energy & +62 Mood" }
+    id: "sauna_cold", loc: "sauna", icon: "🧊", anim: "rest", hours: 1, cost: 1800, isLivingCost: true, dailyKey: "saunas",
+    energy: +22, hunger: -4, mood: +36,
+    earnXp: 0, investXp: 0, holdXp: 32, cashGain: 0, spGain: 0,
+    name: { ja: "水風呂＆ととのい瞑想", th: "แช่น้ำเย็น & ทำสมาธิ", en: "Cold Plunge Meditation" },
+    desc: { ja: "サウナ枠1日1回。¥1,800でメンタル+36＆🛡️握力XP（暴落耐性UP）", th: "วันละ 1 ครั้ง ¥1,800 อารมณ์ +36 + ฝึก 🛡️มือเพชร", en: "1x/day: ¥1,800 (+36 Mood & 🛡️ Hold Grit XP)" }
   }
 ];
 
@@ -842,29 +892,68 @@ export const HOME_UPGRADES = [
   {
     tier: 0,
     cost: 0,
+    dailyUtil: 800,
+    cycleRent: 12000,
     sleepBonus: 0,
     moodBonus: 0,
     tradeBonusPct: 0,
     name: { ja: "築40年 ボロ1ルーム", th: "ห้องเช่าเก่า 1 ห้อง", en: "Shabby 1-Room Studio" },
-    perk: { ja: "ここから成り上がりスタート！", th: "จุดเริ่มต้นสู่ความมั่งคั่ง!", en: "Start from zero & climb to FIRE!" }
+    perk: { ja: "家賃 ¥12,000/5日・光熱費 ¥800/日 · 成り上がり開始！", th: "ค่าเช่า ¥12,000/5วัน · ค่าน้ำไฟ ¥800/วัน", en: "Rent ¥12,000/5d · Util ¥800/d" }
   },
   {
     tier: 1,
-    cost: 4000,
-    sleepBonus: 18,
-    moodBonus: 10,
-    tradeBonusPct: 6,
-    name: { ja: "夜景1LDK書斎", th: "คอนโด 1LDK วิวยามค่ำคืน", en: "Skyline 1LDK Study" },
-    perk: { ja: "睡眠回復+18 / 自宅メンタル+10 / デイトレ利益+6%", th: "นอนฟื้น+18 / อารมณ์+10 / กำไรเทรด+6%", en: "Sleep +18 / Mood +10 / Trade Profit +6%" }
+    cost: 300000,
+    dailyUtil: 1200,
+    cycleRent: 22000,
+    sleepBonus: 8,
+    moodBonus: 4,
+    tradeBonusPct: 3,
+    name: { ja: "暖炉つき木目ロフト", th: "ห้องลอฟท์ไม้เตาผิงอุ่น", en: "Cozy Timber Fireplace Loft" },
+    perk: { ja: "家賃 ¥22,000/5日・睡眠+8 / メンタル+4 / トレード益+3%", th: "ค่าเช่า ¥22,000/5วัน · นอน+8 / อารมณ์+4 / เทรด+3%", en: "Rent ¥22,000/5d · Sleep +8 / Mood +4 / Trade +3%" }
   },
   {
     tier: 2,
-    cost: 20000,
-    sleepBonus: 40,
-    moodBonus: 20,
-    tradeBonusPct: 14,
+    cost: 1000000,
+    dailyUtil: 1800,
+    cycleRent: 36000,
+    sleepBonus: 15,
+    moodBonus: 8,
+    tradeBonusPct: 6,
+    name: { ja: "レンガ調 夜景1LDK書斎", th: "คอนโด 1LDK อิฐแดงวิวเมือง", en: "Brick Skyline 1LDK Study" },
+    perk: { ja: "家賃 ¥36,000/5日・睡眠+15 / メンタル+8 / トレード益+6%", th: "ค่าเช่า ¥36,000/5วัน · นอน+15 / อารมณ์+8 / เทรด+6%", en: "Rent ¥36,000/5d · Sleep +15 / Mood +8 / Trade +6%" }
+  },
+  {
+    tier: 3,
+    cost: 3000000,
+    dailyUtil: 2800,
+    cycleRent: 60000,
+    sleepBonus: 22,
+    moodBonus: 12,
+    tradeBonusPct: 10,
+    name: { ja: "タワマン高層 2LDK", th: "คอนโดหรูชั้นสูง 2LDK", en: "High-Rise Tower 2LDK" },
+    perk: { ja: "家賃 ¥60,000/5日・睡眠+22 / メンタル+12 / トレード益+10%", th: "ค่าเช่า ¥60,000/5วัน · นอน+22 / อารมณ์+12 / เทรด+10%", en: "Rent ¥60,000/5d · Sleep +22 / Mood +12 / Trade +10%" }
+  },
+  {
+    tier: 4,
+    cost: 10000000,
+    dailyUtil: 4500,
+    cycleRent: 100000,
+    sleepBonus: 32,
+    moodBonus: 16,
+    tradeBonusPct: 15,
     name: { ja: "最上階 FIREペントハウス", th: "เพนท์เฮาส์ FIRE ชั้นบนสุด", en: "Top-Floor FIRE Penthouse" },
-    perk: { ja: "睡眠全回復 / 自宅メンタル+20 / デイトレ利益+14%", th: "นอนฟื้นเต็ม / อารมณ์+20 / กำไรเทรด+14%", en: "Full Sleep / Mood +20 / Trade Profit +14%" }
+    perk: { ja: "家賃 ¥100,000/5日・睡眠+32 / メンタル+16 / トレード益+15%", th: "ค่าเช่า ¥100,000/5วัน · นอน+32 / อารมณ์+16 / เทรด+15%", en: "Rent ¥100,000/5d · Sleep +32 / Mood +16 / Trade +15%" }
+  },
+  {
+    tier: 5,
+    cost: 30000000,
+    dailyUtil: 7500,
+    cycleRent: 160000,
+    sleepBonus: 45,
+    moodBonus: 22,
+    tradeBonusPct: 22,
+    name: { ja: "天空スイート・プライベートヴィラ", th: "สกายวิลล่าส่วนตัวระดับมหาเศรษฐี", en: "Sky Suite Private Villa" },
+    perk: { ja: "家賃 ¥160,000/5日・睡眠全回復 / メンタル+22 / トレード益+22%", th: "ค่าเช่า ¥160,000/5วัน · นอนเต็ม / อารมณ์+22 / เทรด+22%", en: "Rent ¥160,000/5d · Full Sleep / Mood +22 / Trade +22%" }
   }
 ];
 
@@ -1008,7 +1097,7 @@ export const CLUB_SKILLS = [
   {
     id: "sk_share_disc", branch: "income", icon: "🏦", spCost: 4,
     name: { ja: "NISA優遇・配当株20%OFF", th: "ส่วนลดซื้อหุ้นปันผล -20%", en: "Tax-Free Share Discount" },
-    desc: { ja: "自宅の「配当株買い増し」費用が常時 200G → 160G", th: "ลดราคาซื้อหุ้นปันผลจาก 200G เหลือ 160G", en: "Cuts Dividend Stock purchase cost from 200G to 160G" }
+    desc: { ja: "自宅の「高配当株を1単元買う」費用が常時 ¥100,000 → ¥80,000", th: "ลดราคาซื้อหุ้นปันผลจาก ¥100,000 เหลือ ¥80,000", en: "Cuts Dividend Stock cost from ¥100,000 to ¥80,000" }
   },
   {
     id: "sk_snowball", branch: "income", icon: "❄️", spCost: 5,
@@ -1052,7 +1141,7 @@ export const CLUB_SKILLS = [
   {
     id: "sk_frugal_life", branch: "growth", icon: "🍜", spCost: 4,
     name: { ja: "最強の節約術 (-25%)", th: "สุดยอดวิชาประหยัด (-25%)", en: "Master Frugality (-25%)" },
-    desc: { ja: "食堂・カフェ・銭湯スパの生活費がすべて常時 25% OFF！", th: "ลดค่าอาหาร คาเฟ่ และออนเซ็นถาวร -25%!", en: "Permanent 25% discount on all Diner, Cafe & Spa costs!" }
+    desc: { ja: "ラーメン屋・カフェ・サウナの料金がすべて常時 25% OFF！", th: "ลดค่าราเมง คาเฟ่ และซาวน่าถาวร -25%!", en: "Permanent 25% discount on all Diner, Coffee & Sauna costs!" }
   },
   {
     id: "sk_whale_lot", branch: "growth", icon: "👑", spCost: 5,
@@ -1061,16 +1150,16 @@ export const CLUB_SKILLS = [
   }
 ];
 
-// 8 Pure Wealth & Investor Career Ranks (Zero Combat — Earned by Capital, Trade Profit & Real Assets!)
+// 8 Pure Mini-Game Investor Career Ranks (Realistic Japanese Yen Investment Milestones!)
 export const INVESTOR_RANKS = [
   { tier: 1, reqScore: 0, icon: "🌱", name: { ja: "ボロ1ルーム見習い投資家", th: "มือใหม่ห้องเช่า", en: "Studio Rookie Investor" } },
-  { tier: 2, reqScore: 600, icon: "📒", name: { ja: "コツコツ種銭ビルダー", th: "นักสะสมทุนตั้งต้น", en: "Capital Builder" } },
-  { tier: 3, reqScore: 1500, icon: "💻", name: { ja: "在宅兼業デイトレーダー", th: "เดย์เทรดเดอร์สายข้างบ้าน", en: "Home-PC Day Trader" } },
-  { tier: 4, reqScore: 3200, icon: "📊", name: { ja: "勝ち越しスイング投資家", th: "นักเทรดกำไรสม่ำเสมอ", en: "Profitable Swing Trader" } },
-  { tier: 5, reqScore: 6500, icon: "💰", name: { ja: "高配当＆デイトレ二刀流", th: "สายผสมปันผลและเทรด", en: "Dual Income & Trade Pro" } },
-  { tier: 6, reqScore: 12000, icon: "🌆", name: { ja: "夜景書斎の専業トレーダー", th: "เทรดเดอร์ฟูลไทม์", en: "Full-Time Pro Trader" } },
-  { tier: 7, reqScore: 25000, icon: "💎", name: { ja: "億り人ファンドオーナー", th: "เจ้าของพอร์ตร้อยล้าน", en: "Elite Portfolio Owner" } },
-  { tier: 8, reqScore: 50000, icon: "👑", name: { ja: "完全FIREペントハウス王", th: "ราชา FIRE เพนท์เฮาส์", en: "FIRE Penthouse Sovereign" } }
+  { tier: 2, reqScore: 200000, icon: "📒", name: { ja: "コツコツ種銭ビルダー", th: "นักสะสมทุนตั้งต้น", en: "Capital Builder" } },
+  { tier: 3, reqScore: 600000, icon: "💻", name: { ja: "在宅兼業デイトレーダー", th: "เดย์เทรดเดอร์สายข้างบ้าน", en: "Home-PC Day Trader" } },
+  { tier: 4, reqScore: 1500000, icon: "📊", name: { ja: "勝ち越しスイング投資家", th: "นักเทรดกำไรสม่ำเสมอ", en: "Profitable Swing Trader" } },
+  { tier: 5, reqScore: 4000000, icon: "💰", name: { ja: "高配当＆デイトレ二刀流", th: "สายผสมปันผลและเทรด", en: "Dual Income & Trade Pro" } },
+  { tier: 6, reqScore: 10000000, icon: "🌆", name: { ja: "夜景書斎の専業トレーダー", th: "เทรดเดอร์ฟูลไทม์", en: "Full-Time Pro Trader" } },
+  { tier: 7, reqScore: 30000000, icon: "💎", name: { ja: "億り人ファンドオーナー", th: "เจ้าของพอร์ตร้อยล้าน", en: "Elite Portfolio Owner" } },
+  { tier: 8, reqScore: 100000000, icon: "👑", name: { ja: "完全FIREペントハウス王", th: "ราชา FIRE เพนท์เฮาส์", en: "FIRE Penthouse Sovereign" } }
 ];
 
 // Legacy empty alias to avoid any import breaks

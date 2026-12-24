@@ -113,11 +113,13 @@ function showToast(msg, icon = "✨") {
   el._t = setTimeout(() => el.classList.add("hidden"), 2800);
 }
 
-function openConfirm(body, cb) {
-  document.getElementById("confirmTitle").textContent = t("common.confirmTitle");
+function openConfirm(body, cb, opts = {}) {
+  document.getElementById("confirmTitle").textContent = opts.title || t("common.confirmTitle");
   document.getElementById("confirmBody").textContent = body;
-  document.getElementById("btnConfirmCancel").textContent = t("common.cancel");
-  document.getElementById("btnConfirmOk").textContent = t("common.ok");
+  document.getElementById("btnConfirmCancel").textContent = opts.cancelLabel || t("common.cancel");
+  const okBtn = document.getElementById("btnConfirmOk");
+  okBtn.textContent = opts.okLabel || t("common.ok");
+  okBtn.className = `rpg-btn px-4 py-2 rounded-lg text-xs font-semibold text-white ${opts.okClass || "bg-rose-600 hover:bg-rose-500"}`;
   pendingConfirm = cb;
   const m = document.getElementById("confirmModal");
   m.classList.remove("hidden");
@@ -231,9 +233,22 @@ function switchTab(tab) {
 
 function awardInvestCoins(amount) {
   const streak = getBudgetStreakBonus();
-  const base = Math.max(10, Math.floor(amount / 1000) * 10);
-  const g = Math.round(base * streak.goldMult);
-  store.state.adventure.gold += g;
+  const adv = store.state.adventure;
+  const today = getLocalDateStr(0);
+  if (adv.budgetBonusDate !== today) {
+    adv.budgetBonusDate = today;
+    adv.budgetBonusToday = 0;
+  }
+  const DAILY_CAP = 30000;
+  const remaining = Math.max(0, DAILY_CAP - (adv.budgetBonusToday || 0));
+  if (remaining <= 0) return 0;
+
+  // Realistic Yen mini-game seed capital bonus: ¥1,000 per ¥10,000 real saving/investment (capped at ¥20,000/entry & ¥30,000/real day)
+  const base = Math.min(20000, Math.max(500, Math.floor(amount / 10000) * 1000));
+  const g = Math.min(remaining, Math.round(base * streak.goldMult));
+  if (g <= 0) return 0;
+  adv.budgetBonusToday = (adv.budgetBonusToday || 0) + g;
+  adv.gold += g;
   return g;
 }
 
@@ -511,7 +526,7 @@ function renderLoginBonusModalBody() {
           }
         </div>
         <div class="${isDay7 ? "text-2xl" : "text-xl"}">${isDay7 ? "👑" : d.claimed ? "✨" : "🪙"}</div>
-        <div class="font-rpg text-xs sm:text-sm font-bold ${d.claimed ? "text-emerald-300" : d.isToday ? "text-amber-200" : "text-slate-200"}">+${d.reward.toLocaleString()}G</div>
+        <div class="font-rpg text-xs sm:text-sm font-bold ${d.claimed ? "text-emerald-300" : d.isToday ? "text-amber-200" : "text-slate-200"}">+¥${d.reward.toLocaleString()}</div>
       </div>`;
     })
     .join("");
@@ -712,7 +727,7 @@ window.AQ = {
       if (p.type === "invest" || p.type === "saving") {
         const g = awardInvestCoins(p.amount);
         SFX.play("coin");
-        showToast(t("budget.goldEarned", { g }), "🪙");
+        showToast(g > 0 ? t("budget.goldEarned", { g: g.toLocaleString() }) : `${p.icon || "⚡"} ${p.label} ${t("common.saved")}`, g > 0 ? "💴" : "⚡");
       } else {
         SFX.play("coin");
         showToast(`${p.icon || "⚡"} ${p.label} ${t("common.saved")}`, "⚡");
@@ -777,7 +792,7 @@ window.AQ = {
     if (type === "invest" || type === "saving") {
       const g = awardInvestCoins(amount);
       SFX.play("coin");
-      showToast(t("budget.goldEarned", { g }), "🪙");
+      showToast(g > 0 ? t("budget.goldEarned", { g: g.toLocaleString() }) : t("common.saved"), g > 0 ? "💴" : "✅");
     } else {
       SFX.play("click");
       showToast(t("common.saved"));
@@ -909,7 +924,7 @@ window.AQ = {
     if (type === "invest" || type === "saving") {
       const g = awardInvestCoins(amount);
       SFX.play("coin");
-      showToast(t("budget.goldEarned", { g }), "🪙");
+      showToast(g > 0 ? t("budget.goldEarned", { g: g.toLocaleString() }) : t("common.saved"), g > 0 ? "💴" : "✅");
     } else {
       SFX.play("click");
       showToast(t("common.saved"));
@@ -959,12 +974,11 @@ window.AQ = {
         memo: tp.memo,
         payer: tp.payer || "shared"
       });
-      if (tp.type === "invest" || tp.type === "saving") g += Math.floor(tp.amount / 1000) * 10;
+      if (tp.type === "invest" || tp.type === "saving") g += awardInvestCoins(tp.amount);
     });
     if (g > 0) {
-      store.state.adventure.gold += g;
       SFX.play("coin");
-      showToast(t("budget.goldEarned", { g }), "🪙");
+      showToast(t("budget.goldEarned", { g: g.toLocaleString() }), "💴");
     } else {
       SFX.play("click");
       showToast(t("common.saved"));
@@ -1218,6 +1232,24 @@ window.AQ = {
     unlockClubSkill(skillId);
   },
 
+  resetMiniGame() {
+    if (!confirm(t("club.resetMiniConfirm"))) return;
+    const fresh = makeFreshState(store.state.lang || "ja");
+    store.state.club = fresh.club;
+    store.state.adventure.gold = 50000;
+    store.state.adventure.maxFloor = 1;
+    clubSim.busyAction = null;
+    clubSim.sceneKey = "";
+    tradeSim.running = false;
+    tradeSim.side = null;
+    tradeSim.shares = 0;
+    tradeSim.margin = 0;
+    saveState();
+    SFX.play("click");
+    showToast(t("club.resetMiniDone"), "🔄");
+    renderAdventure();
+  },
+
   selectTradeStock(stockId) {
     selectTradeStock(stockId);
   },
@@ -1396,6 +1428,7 @@ initClubDeps({
   SFX,
   showToast,
   launchConfetti,
+  openConfirm,
   onOpenDayTrade: () => {
     store.advSubTab = "trade";
     renderAdventure();
@@ -1473,7 +1506,7 @@ window.addEventListener("load", async () => {
       window.location.reload();
     });
     navigator.serviceWorker
-      .register("./sw.js?v=29", { updateViaCache: "none" })
+      .register("./sw.js?v=43", { updateViaCache: "none" })
       .then((reg) => reg.update().catch(() => {}))
       .catch((e) => console.info("SW register skipped:", e));
   }

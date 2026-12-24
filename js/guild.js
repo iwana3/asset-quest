@@ -105,11 +105,11 @@ export function removeGuildFriend(idx) {
 // =========================================================================
 const LOUNGE_ART = {};
 [
-  ["bg", "./assets/art/pc_home_lv3.png?v=29"],
-  ["h0", "./assets/art/pc_hero.png?v=29"],
-  ["h1", "./assets/art/pc_hero.png?v=29"],
-  ["h2", "./assets/art/pc_hero.png?v=29"],
-  ["shiba", "./assets/art/pc_shiba.png?v=29"]
+  ["bg", "./assets/art/pc_home_lv5.png?v=32"],
+  ["h0", "./assets/art/pc_hero.png?v=32"],
+  ["h1", "./assets/art/pc_hero.png?v=32"],
+  ["h2", "./assets/art/pc_hero.png?v=32"],
+  ["shiba", "./assets/art/pc_shiba.png?v=32"]
 ].forEach(([k, src]) => {
   const im = new Image();
   im.src = src;

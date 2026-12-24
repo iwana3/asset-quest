@@ -3,6 +3,8 @@
 // =========================================================================
 
 import {
+  CLUB_DAILY_EVENTS,
+  CLUB_DAILY_LIMITS,
   CLUB_SKILLS,
   DAILY_ISLAND_WISHES,
   DEFAULT_QUICK_PRESETS,
@@ -59,7 +61,7 @@ export function makeFreshState(lang = "ja") {
       reinvest: true
     },
     adventure: {
-      gold: 300,
+      gold: 50000,
       maxFloor: 0,
       monsters: [],
       party: [],
@@ -69,6 +71,8 @@ export function makeFreshState(lang = "ja") {
       farmMode: false,
       loginStreak: 0,
       lastLoginDate: "",
+      budgetBonusDate: "",
+      budgetBonusToday: 0,
       lastClaimAt: Date.now()
     },
     town: {
@@ -101,13 +105,18 @@ export function makeFreshState(lang = "ja") {
       unlockedSkills: [],
       equippedSkills: [],
       divShares: 0, // In-game dividend machine units (+35G/day each)
-      homeLv: 0, // 0: ボロ1ルーム -> 1: 夜景1LDK書斎 -> 2: FIREペントハウス (purchased with in-game G!)
+      homeLv: 0, // 0..5 (6-stage Home Evolution purchased with in-game G!)
       tradeProfit: 0,
       tradeWins: 0,
       tradeCount: 0,
       bestTrade: 0,
       selectedStock: "jp_auto",
-      totalEarned: 0
+      totalEarned: 0,
+      yenMigrated: true,
+      daily: { meals: 0, workShifts: 0, cafes: 0, saunas: 0, trades: 0 },
+      dailyEvent: "normal",
+      rentArrears: false,
+      overworked: false
     }
   };
 }
@@ -205,7 +214,7 @@ export function normalizeState(raw) {
       energy: Math.max(0, Math.min(100, Math.round(raw.club?.energy ?? 100))),
       hunger: Math.max(0, Math.min(100, Math.round(raw.club?.hunger ?? 90))),
       mood: Math.max(0, Math.min(100, Math.round(raw.club?.mood ?? 85))),
-      location: ["home", "work", "town"].includes(raw.club?.location)
+      location: ["home", "work", "town", "sauna"].includes(raw.club?.location)
         ? raw.club.location
         : "home",
       earnLv: Math.max(1, Math.min(99, Math.floor(raw.club?.earnLv || 1))),
@@ -222,15 +231,35 @@ export function normalizeState(raw) {
         ? [...new Set(raw.club.equippedSkills)].filter((id) => CLUB_SKILLS.some((s) => s.id === id)).slice(0, 4)
         : [],
       divShares: Math.max(0, Math.floor(raw.club?.divShares || 0)),
-      homeLv: Math.max(0, Math.min(2, Math.floor(raw.club?.homeLv || 0))),
+      homeLv: Math.max(0, Math.min(HOME_UPGRADES.length - 1, Math.floor(raw.club?.homeLv || 0))),
       tradeProfit: Math.round(Number(raw.club?.tradeProfit) || 0),
       tradeWins: Math.max(0, Math.floor(raw.club?.tradeWins || 0)),
       tradeCount: Math.max(0, Math.floor(raw.club?.tradeCount || 0)),
       bestTrade: Math.max(0, Math.round(Number(raw.club?.bestTrade) || 0)),
       selectedStock: typeof raw.club?.selectedStock === "string" ? raw.club.selectedStock : "jp_auto",
-      totalEarned: Math.max(0, Math.floor(raw.club?.totalEarned || 0))
+      totalEarned: Math.max(0, Math.floor(raw.club?.totalEarned || 0)),
+      yenMigrated: true,
+      daily: {
+        meals: Math.max(0, Math.floor(raw.club?.daily?.meals || 0)),
+        workShifts: Math.max(0, Math.floor(raw.club?.daily?.workShifts || 0)),
+        cafes: Math.max(0, Math.floor(raw.club?.daily?.cafes || 0)),
+        saunas: Math.max(0, Math.floor(raw.club?.daily?.saunas || 0)),
+        trades: Math.max(0, Math.floor(raw.club?.daily?.trades || 0))
+      },
+      dailyEvent: CLUB_DAILY_EVENTS.some((e) => e.id === raw.club?.dailyEvent) ? raw.club.dailyEvent : "normal",
+      rentArrears: Boolean(raw.club?.rentArrears),
+      overworked: Boolean(raw.club?.overworked)
     }
   };
+
+  // Seamless one-time migration from legacy fake "G" currency to realistic Japanese Yen (¥)
+  if (!raw.club?.yenMigrated) {
+    const oldG = Math.max(0, Number(raw.adventure?.gold || 300));
+    merged.adventure.gold = Math.max(50000, Math.round(oldG * 100));
+    merged.club.totalEarned = merged.club.totalEarned < 5000 ? 0 : Math.round(merged.club.totalEarned * 100);
+    merged.club.tradeProfit = Math.abs(merged.club.tradeProfit) < 5000 ? 0 : Math.round(merged.club.tradeProfit * 100);
+    merged.club.bestTrade = merged.club.bestTrade < 5000 ? 0 : Math.round(merged.club.bestTrade * 100);
+  }
 
   // Auto-migrate legacy grids (6x6 / 10x6) into 4x3 underground cross-section bays (B1F..B4F x 3)
   const validKey = (k) => {
@@ -772,7 +801,7 @@ export function calcOfflineChestReward() {
 // =========================================================================
 // DAILY CONSECUTIVE LOGIN BONUS, BUDGET STREAK BLESSING & WARP CHECKPOINTS
 // =========================================================================
-export const LOGIN_BONUS_REWARDS = [150, 250, 400, 550, 750, 1000, 1500];
+export const LOGIN_BONUS_REWARDS = [5000, 8000, 12000, 15000, 20000, 30000, 50000];
 
 export function getLocalDateStr(offsetDays = 0) {
   const d = new Date();
@@ -1225,7 +1254,8 @@ export function getTownSummary() {
 }
 
 export function getClubXpNeeded(lv) {
-  return Math.round(80 + (lv - 1) * 38 + Math.pow(Math.max(0, lv - 1), 1.35) * 14);
+  // Punch Club-style meaningful progression curve — no accidental spam leveling!
+  return Math.round(260 + (lv - 1) * 180 + Math.pow(Math.max(0, lv - 1), 1.65) * 85);
 }
 
 export function getClubStats() {
@@ -1244,19 +1274,31 @@ export function getClubStats() {
   const effHold = c.holdLv;
   const totalPower = effEarn + effInvest + effHold;
 
-  // 3-Stage Home Evolution purchased ONLY with in-game earned G (starts at 0: ボロ1ルーム!)
+  // 6-Stage Home Evolution purchased ONLY with in-game Yen (starts at 0: ボロ1ルーム!)
   const homeTier = Math.max(0, Math.min(HOME_UPGRADES.length - 1, Math.floor(c.homeLv || 0)));
   const homeInfo = HOME_UPGRADES[homeTier] || HOME_UPGRADES[0];
   const nextHomeUpgrade = HOME_UPGRADES[homeTier + 1] || null;
+  const dailyUtil = homeInfo.dailyUtil || 800;
+  const cycleRent = homeInfo.cycleRent || 12000;
+  const rentCycle = CLUB_DAILY_LIMITS.rentCycleDays || 5;
+  const daysUntilRent = rentCycle - (((c.day || 1) - 1) % rentCycle);
+  const dailyRent = dailyUtil;
+  const avgDailyCost = dailyUtil + Math.round(cycleRent / rentCycle);
 
-  // Daily passive dividend cash paid every morning (pure in-game dividend holdings)
+  // Daily counters & daily macro/town event
+  const daily = c.daily || { meals: 0, workShifts: 0, cafes: 0, saunas: 0, trades: 0 };
+  const dailyEventObj = CLUB_DAILY_EVENTS.find((e) => e.id === c.dailyEvent) || CLUB_DAILY_EVENTS[0];
+
+  // Daily passive dividend cash paid every morning (¥2,500 per dividend stock unit)
   const realDivBonus = 0;
-  const rawDailyDiv = (c.divShares || 0) * 35;
+  const rawDailyDiv = (c.divShares || 0) * 2500;
   const divMult =
     1 +
     (unlocked.has("sk_morning_boost") ? 0.4 : 0) +
     (unlocked.has("sk_snowball") ? 0.35 : 0);
   const dailyPassive = Math.round(rawDailyDiv * divMult);
+  const netDailyCashflow = dailyPassive - dailyUtil;
+  const isFireCovered = dailyPassive >= avgDailyCost;
 
   // Day-Trading Edge metrics (driven by 🧠 Invest Eye, 🛡️ Hold Grit, Home Tier & Skills)
   const signalAccuracy = Math.min(
@@ -1273,9 +1315,16 @@ export function getClubStats() {
   );
   const spreadPct = unlocked.has("sk_low_spread") ? 0 : 0.0015;
 
-  // Pure In-Game Investor Career Score (Capital + Realized Profit + Dividend Shares + Home Upgrades)
+  // Pure Mini-Game Investment Track Record (in ¥) — driven by real investment milestones, NOT spam work/eating!
+  let homeEquity = 0;
+  for (let i = 1; i <= homeTier; i++) {
+    homeEquity += HOME_UPGRADES[i]?.cost || 0;
+  }
   const careerScore = Math.round(
-    cash + Math.max(0, c.tradeProfit || 0) * 1.5 + (c.divShares || 0) * 250 + homeTier * 2500
+    Math.max(0, c.tradeProfit || 0) +
+      (c.divShares || 0) * 100000 +
+      homeEquity +
+      Math.round(Math.max(0, c.totalEarned || 0) * 0.25)
   );
   let investorRank = INVESTOR_RANKS[0];
   let nextRank = INVESTOR_RANKS[1] || null;
@@ -1286,10 +1335,11 @@ export function getClubStats() {
     }
   }
 
-  const surfaceTier = homeTier >= 2 ? 3 : homeTier === 1 ? 2 : careerScore >= 1200 ? 1 : 0;
+  // Strictly mirrors actual 6-Stage Home Evolution (0..5)
+  const surfaceTier = homeTier;
 
   // Sync maxFloor for Friends Club invite code compatibility
-  store.state.adventure.maxFloor = Math.max(store.state.adventure.maxFloor || 0, investorRank.tier);
+  store.state.adventure.maxFloor = investorRank.tier;
 
   return {
     club: c,
@@ -1304,6 +1354,16 @@ export function getClubStats() {
     effHold,
     totalPower,
     dailyPassive,
+    dailyRent,
+    dailyUtil,
+    cycleRent,
+    daysUntilRent,
+    avgDailyCost,
+    isFireCovered,
+    netDailyCashflow,
+    daily,
+    dailyLimits: CLUB_DAILY_LIMITS,
+    dailyEventObj,
     realDivBonus,
     signalAccuracy,
     profitBonusPct,

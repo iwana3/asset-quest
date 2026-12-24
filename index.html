@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <!-- App Stylesheet -->
-  <link rel="stylesheet" href="./css/style.css?v=29" />
+  <link rel="stylesheet" href="./css/style.css?v=43" />
 </head>
 <body class="min-h-screen">
   <canvas id="confettiCanvas"></canvas>
@@ -38,7 +38,7 @@
   <div id="confirmModal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="rpg-card-gold max-w-sm w-full p-5">
       <h3 class="font-rpg text-base font-bold text-white mb-2" id="confirmTitle">Confirm</h3>
-      <p class="text-sm text-slate-300 mb-5 leading-relaxed" id="confirmBody"></p>
+      <p class="text-sm text-slate-300 mb-5 leading-relaxed whitespace-pre-line" id="confirmBody"></p>
       <div class="flex justify-end gap-2">
         <button onclick="AQ.closeConfirm(false)" id="btnConfirmCancel" class="rpg-btn px-4 py-2 rounded-lg bg-white/[0.08] hover:bg-white/[0.12] text-xs font-semibold text-slate-200">Cancel</button>
         <button onclick="AQ.closeConfirm(true)" id="btnConfirmOk" class="rpg-btn px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white">OK</button>
@@ -290,6 +290,6 @@
     <button data-tab="quests" onclick="AQ.switchTab('quests')" class="nav-btn flex flex-col items-center py-1 rounded-lg border border-transparent text-[10px] font-semibold text-slate-400"></button>
   </nav>
 
-  <script type="module" src="./js/app.js?v=29"></script>
+  <script type="module" src="./js/app.js?v=43"></script>
 </body>
 </html>

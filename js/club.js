@@ -5,7 +5,7 @@
 // Layer 3: Foreground Occlusion Overlay (*_fg.png, +parallax)
 // =========================================================================
 
-import { CLUB_ACTIONS, CLUB_LOCATIONS, CLUB_SKILLS, HOME_UPGRADES } from "./data.js";
+import { CLUB_ACTIONS, CLUB_DAILY_EVENTS, CLUB_DAILY_LIMITS, CLUB_LOCATIONS, CLUB_SKILLS, HOME_UPGRADES } from "./data.js";
 import { store, getClubStats, getClubXpNeeded, saveState } from "./state.js";
 import { renderTradeCanvas } from "./daytrade.js";
 
@@ -16,21 +16,28 @@ const CH = 720;
 // 3-LAYER PIXEL ART ASSETS (BG + FOREGROUND OVERLAYS + CRISP CHARACTERS)
 // =========================================================================
 const ART_SRC = {
-  home0: "./assets/art/pc_home_lv1.png?v=29",
-  home1: "./assets/art/pc_home_lv2.png?v=29",
-  home2: "./assets/art/pc_home_lv3.png?v=29",
-  work: "./assets/art/pc_work.png?v=29",
-  cafe: "./assets/art/pc_cafe.png?v=29",
-  onsen: "./assets/art/room_onsen.png?v=29",
-  home0_fg: "./assets/art/pc_home_lv1_fg.png?v=29",
-  home1_fg: "./assets/art/pc_home_lv2_fg.png?v=29",
-  home2_fg: "./assets/art/pc_home_lv3_fg.png?v=29",
-  work_fg: "./assets/art/pc_work_fg.png?v=29",
-  cafe_fg: "./assets/art/pc_cafe_fg.png?v=29",
-  onsen_fg: "./assets/art/room_onsen_fg.png?v=29",
-  hero: "./assets/art/pc_hero.png?v=29",
-  hero_work: "./assets/art/pc_hero_work.png?v=29",
-  shiba: "./assets/art/pc_shiba.png?v=29"
+  home0: "./assets/art/pc_home_lv1.png?v=32",
+  home1: "./assets/art/pc_home_lv2.png?v=32",
+  home2: "./assets/art/pc_home_lv3.png?v=32",
+  home3: "./assets/art/pc_home_lv4.png?v=32",
+  home4: "./assets/art/pc_home_lv5.png?v=32",
+  home5: "./assets/art/pc_home_lv6.png?v=32",
+  work: "./assets/art/pc_work.png?v=43",
+  cafe: "./assets/art/pc_cafe.png?v=32",
+  sauna: "./assets/art/room_onsen.png?v=43",
+  home0_fg: "./assets/art/pc_home_lv1_fg.png?v=32",
+  home1_fg: "./assets/art/pc_home_lv2_fg.png?v=32",
+  home2_fg: "./assets/art/pc_home_lv3_fg.png?v=32",
+  home3_fg: "./assets/art/pc_home_lv4_fg.png?v=32",
+  home4_fg: "./assets/art/pc_home_lv5_fg.png?v=32",
+  home5_fg: "./assets/art/pc_home_lv6_fg.png?v=32",
+  work_fg: "./assets/art/pc_work_fg.png?v=43",
+  cafe_fg: "./assets/art/pc_cafe_fg.png?v=32",
+  sauna_fg: "./assets/art/room_onsen_fg.png?v=43",
+  hero: "./assets/art/pc_hero.png?v=32",
+  hero_work: "./assets/art/pc_hero_work.png?v=43",
+  hero_sauna: "./assets/art/pc_hero_sauna.png?v=43",
+  shiba: "./assets/art/pc_shiba.png?v=32"
 };
 
 const ART = {};
@@ -57,14 +64,17 @@ function drawSceneLayer(ctx, img, offsetX = 0, padX = 16) {
 function getWalkBounds(loc, homeTier, townBg) {
   if (loc === "home") {
     if (homeTier === 0) return { minX: 390, maxX: 1125, minY: 505, maxY: 668, defX: 762, defY: 604, shibaX: 912, shibaY: 618 };
-    if (homeTier === 1) return { minX: 190, maxX: 1105, minY: 468, maxY: 665, defX: 642, defY: 598, shibaX: 808, shibaY: 616 };
-    return { minX: 185, maxX: 1095, minY: 505, maxY: 665, defX: 678, defY: 604, shibaX: 822, shibaY: 620 };
+    if (homeTier === 1) return { minX: 195, maxX: 1095, minY: 478, maxY: 665, defX: 642, defY: 602, shibaX: 796, shibaY: 616 };
+    if (homeTier === 2) return { minX: 190, maxX: 1105, minY: 468, maxY: 665, defX: 642, defY: 598, shibaX: 808, shibaY: 616 };
+    if (homeTier === 3) return { minX: 190, maxX: 1095, minY: 492, maxY: 665, defX: 648, defY: 604, shibaX: 805, shibaY: 618 };
+    if (homeTier === 4) return { minX: 185, maxX: 1095, minY: 505, maxY: 665, defX: 678, defY: 604, shibaX: 822, shibaY: 620 };
+    return { minX: 185, maxX: 1085, minY: 506, maxY: 665, defX: 650, defY: 604, shibaX: 798, shibaY: 618 };
   }
   if (loc === "work") {
-    return { minX: 280, maxX: 1090, minY: 472, maxY: 668, defX: 748, defY: 604, shibaX: -999, shibaY: -999 };
+    return { minX: 245, maxX: 965, minY: 365, maxY: 632, defX: 575, defY: 560, shibaX: -999, shibaY: -999 };
   }
-  if (townBg === "onsen") {
-    return { minX: 430, maxX: 850, minY: 575, maxY: 612, defX: 640, defY: 596, shibaX: -999, shibaY: -999 };
+  if (loc === "sauna") {
+    return { minX: 355, maxX: 930, minY: 432, maxY: 622, defX: 575, defY: 560, shibaX: -999, shibaY: -999 };
   }
   return { minX: 155, maxX: 1125, minY: 486, maxY: 665, defX: 645, defY: 598, shibaX: -999, shibaY: -999 };
 }
@@ -76,11 +86,14 @@ function getDepthScale(y, bounds) {
 }
 
 // =========================================================================
-// INTERACTIVE FURNITURE & OBJECT HOTSPOTS (EXACT 2.5D v29 COORDINATES)
+// INTERACTIVE FURNITURE & OBJECT HOTSPOTS (EXACT 6-STAGE 2.5D COORDINATES)
 // =========================================================================
 function getHomePcHotspot(homeTier) {
-  if (homeTier >= 2) return { x: 216, y: 360, w: 306, h: 192, walkX: 468, walkY: 572 };
-  if (homeTier === 1) return { x: 204, y: 246, w: 258, h: 162, walkX: 356, walkY: 492 };
+  if (homeTier >= 5) return { x: 108, y: 240, w: 318, h: 192, walkX: 392, walkY: 545 };
+  if (homeTier === 4) return { x: 216, y: 360, w: 306, h: 192, walkX: 468, walkY: 572 };
+  if (homeTier === 3) return { x: 80, y: 218, w: 318, h: 204, walkX: 365, walkY: 530 };
+  if (homeTier === 2) return { x: 204, y: 246, w: 258, h: 162, walkX: 356, walkY: 492 };
+  if (homeTier === 1) return { x: 912, y: 292, w: 164, h: 132, walkX: 960, walkY: 510 };
   return { x: 584, y: 376, w: 146, h: 98, walkX: 656, walkY: 522 };
 }
 
@@ -97,11 +110,20 @@ function getSceneHotspots(loc, homeTier, townBg) {
         { id: "pc", kind: "pc", ...pc },
         { id: "sleep", kind: "action", actionId: "sleep", x: 342, y: 432, w: 216, h: 96, walkX: 486, walkY: 545 },
         { id: "read", kind: "action", actionId: "read", x: 974, y: 326, w: 130, h: 148, walkX: 1018, walkY: 526 },
-        { id: "cook", kind: "action", actionId: "cook", x: 1108, y: 296, w: 112, h: 176, walkX: 1105, walkY: 538 },
         shibaBox
       ];
     }
     if (homeTier === 1) {
+      // Stage 2: 暖炉つき木目ロフト (PC desk right, leather sofa left, tall bookshelves)
+      return [
+        { id: "pc", kind: "pc", ...pc },
+        { id: "sleep", kind: "action", actionId: "sleep", x: 116, y: 306, w: 340, h: 120, walkX: 305, walkY: 515 },
+        { id: "read", kind: "action", actionId: "read", x: 256, y: 110, w: 186, h: 196, walkX: 370, walkY: 505 },
+        shibaBox
+      ];
+    }
+    if (homeTier === 2) {
+      // Stage 3: レンガ調 夜景1LDK書斎
       return [
         { id: "pc", kind: "pc", ...pc },
         { id: "read", kind: "action", actionId: "read", x: 782, y: 212, w: 116, h: 196, walkX: 836, walkY: 486 },
@@ -109,26 +131,54 @@ function getSceneHotspots(loc, homeTier, townBg) {
         shibaBox
       ];
     }
+    if (homeTier === 3) {
+      // Stage 4: タワマン高層 2LDK (PC left, tall bookshelf right, foreground sofa)
+      return [
+        { id: "pc", kind: "pc", ...pc },
+        { id: "read", kind: "action", actionId: "read", x: 1104, y: 84, w: 168, h: 346, walkX: 1040, walkY: 520 },
+        { id: "sleep", kind: "action", actionId: "sleep", x: 904, y: 586, w: 364, h: 132, walkX: 930, walkY: 618 },
+        shibaBox
+      ];
+    }
+    if (homeTier === 4) {
+      // Stage 5: 最上階 FIREペントハウス
+      return [
+        { id: "pc", kind: "pc", ...pc },
+        { id: "sleep", kind: "action", actionId: "sleep", x: 882, y: 582, w: 384, h: 136, walkX: 920, walkY: 622 },
+        { id: "buy_share", kind: "action", actionId: "buy_share", x: 666, y: 262, w: 396, h: 186, walkX: 862, walkY: 520 },
+        shibaBox
+      ];
+    }
+    // Stage 6: 天空スイート・プライベートヴィラ
     return [
       { id: "pc", kind: "pc", ...pc },
-      { id: "sleep", kind: "action", actionId: "sleep", x: 882, y: 582, w: 384, h: 136, walkX: 920, walkY: 622 },
-      { id: "cook", kind: "action", actionId: "cook", x: 666, y: 262, w: 396, h: 186, walkX: 862, walkY: 520 },
+      { id: "sleep", kind: "action", actionId: "sleep", x: 778, y: 328, w: 468, h: 128, walkX: 960, walkY: 530 },
+      { id: "buy_share", kind: "action", actionId: "buy_share", x: 12, y: 112, w: 158, h: 286, walkX: 245, walkY: 540 },
       shibaBox
     ];
   }
   if (loc === "work") {
+    // Unified Punch Club 2 Konbini: Drink Fridges & Snack Aisles (Lv.1), Checkout Counter (Lv.3), Menu/Order Boards (Lv.6)
     return [
-      { id: "parttime", kind: "action", actionId: "parttime", x: 264, y: 372, w: 408, h: 186, walkX: 635, walkY: 572 },
-      { id: "sidejob", kind: "action", actionId: "sidejob", x: 852, y: 192, w: 390, h: 216, walkX: 982, walkY: 492 }
+      { id: "parttime_f", kind: "action", actionId: "parttime", x: 408, y: 80, w: 232, h: 192, walkX: 520, walkY: 392 },
+      { id: "parttime_s", kind: "action", actionId: "parttime", x: 912, y: 178, w: 350, h: 365, walkX: 845, walkY: 485 },
+      { id: "sidejob", kind: "action", actionId: "sidejob", x: 642, y: 138, w: 298, h: 174, walkX: 765, walkY: 388 },
+      { id: "biz", kind: "action", actionId: "biz", x: 698, y: 40, w: 248, h: 82, walkX: 810, walkY: 376 }
     ];
   }
   if (loc === "town") {
-    if (townBg === "onsen") {
-      return [{ id: "onsen_bath", kind: "action", actionId: "onsen_bath", x: 312, y: 468, w: 654, h: 210, walkX: 640, walkY: 596 }];
-    }
     return [
       { id: "soup_meal", kind: "action", actionId: "soup_meal", x: 378, y: 264, w: 534, h: 174, walkX: 638, walkY: 506 },
       { id: "investor_coffee", kind: "action", actionId: "investor_coffee", x: 972, y: 246, w: 282, h: 186, walkX: 1018, walkY: 506 }
+    ];
+  }
+  if (loc === "sauna") {
+    // Unified Punch Club 2 Sauna: Cedar Sauna Room & Hot Bath (sauna_bath), Totonoi Chairs & Cold Plunge (sauna_cold)
+    return [
+      { id: "sauna_room", kind: "action", actionId: "sauna_bath", x: 16, y: 98, w: 482, h: 356, walkX: 470, walkY: 492 },
+      { id: "sauna_tub", kind: "action", actionId: "sauna_bath", x: 836, y: 266, w: 424, h: 178, walkX: 790, walkY: 472 },
+      { id: "sauna_cold", kind: "action", actionId: "sauna_cold", x: 706, y: 284, w: 254, h: 194, walkX: 690, walkY: 505 },
+      { id: "sauna_plunge", kind: "action", actionId: "sauna_cold", x: 1044, y: 386, w: 228, h: 146, walkX: 905, walkY: 540 }
     ];
   }
   return [];
@@ -184,6 +234,9 @@ let deps = {
   SFX: { play: () => {} },
   showToast: () => {},
   launchConfetti: () => {},
+  openConfirm: (body, cb) => {
+    if (confirm(body)) cb();
+  },
   onOpenDayTrade: () => {},
   onStateChanged: () => {}
 };
@@ -227,15 +280,21 @@ function getAmbientQuote(loc, c, lang) {
   const pool =
     loc === "work"
       ? {
-          ja: ["現場で種銭しっかり稼ぐぞ！", "安全第一、今日もヨシ！", "稼いだ金は全部投資元本だ！"],
-          th: ["ลุยงานไซต์เก็บทุนลงทุน!", "ปลอดภัยไว้ก่อน ลุยเลย!", "เงินวันนี้คือทุนเทรดพรุ่งนี้!"],
-          en: ["Time to earn seed capital!", "Safety first, hustle hard!", "Every yen goes to the portfolio!"]
+          ja: ["いらっしゃいませ〜！種銭稼ぐぞ！", "レジ＆品出し、手際よくこなそう！", "バイト代は全部投資元本にするぞ！"],
+          th: ["ยินดีต้อนรับครับ! ลุยงานเก็บทุนลงทุน!", "เติมของไวๆ เก็บเงินซื้อหุ้น!", "ค่าแรงวันนี้คือทุนเทรดพรุ่งนี้!"],
+          en: ["Welcome in! Earning seed capital!", "Stock the shelves, stack the cash!", "Every yen goes straight to the portfolio!"]
+        }
+      : loc === "sauna"
+      ? {
+          ja: ["ふぅ…サウナでととのってきた！", "水風呂のあとは頭が冴えるな", "冷静なメンタルこそ投資家の武器だ"],
+          th: ["ซาวน่าฟินสุดๆ สมองโล่งเลย!", "แช่น้ำเย็นแล้วใจนิ่งพร้อมเทรด!", "จิตใจสงบคืออาวุธของนักลงทุน"],
+          en: ["Nothing clears the mind like a hot sauna!", "Cold plunge for diamond-hand grit!", "Calm mind, sharp trades!"]
         }
       : loc === "town"
       ? {
-          ja: ["息抜きも投資のうちだな", "ラーメン食べて回復しよう", "銭湯で頭をスッキリさせるか"],
-          th: ["พักผ่อนก็สำคัญต่อการลงทุน", "กินราเมงเติมพลังกัน!", "แช่ออนเซ็นให้สมองโล่ง"],
-          en: ["Rest is part of investing.", "Nothing beats hot ramen!", "Time to recharge!"]
+          ja: ["息抜きも投資のうちだな", "熱々のラーメン最高だな！", "カフェで相場情報を集めるか"],
+          th: ["พักผ่อนก็สำคัญต่อการลงทุน", "กินราเมงเติมพลังกัน!", "แวะคาเฟ่เช็กข่าวตลาดกัน"],
+          en: ["Rest is part of investing.", "Nothing beats hot ramen!", "Time for coffee & market talk!"]
         }
       : {
           ja: ["よし、PCでニュース確認するか", "コツコツ積み上げて成り上がるぞ", "ボロ部屋からFIRE目指すぞ！"],
@@ -383,25 +442,96 @@ function addClubXp(statKey, amount) {
   return leveled;
 }
 
-function advanceDayMorning(exhausted = false) {
+function advanceDayMorning(exhausted = false, sleptWell = false) {
   const c = store.state.club;
   c.day = (c.day || 1) + 1;
   c.hour = 8;
-  if (exhausted) {
-    c.energy = 60;
-    c.mood = Math.max(0, c.mood - 15);
-    c.hunger = Math.max(20, c.hunger - 10);
-  }
+
+  // Reset all daily action limits for the brand-new morning!
+  c.daily = { meals: 0, workShifts: 0, cafes: 0, saunas: 0, trades: 0 };
+
+  // Roll a fresh daily market / town condition (weighted so exciting events happen often!)
+  const eventPool = ["normal", "normal", "bull_market", "vol_storm", "work_boom", "town_sale"];
+  c.dailyEvent = eventPool[Math.floor(Math.random() * eventPool.length)];
+
   const cs = getClubStats();
-  if (cs.dailyPassive > 0) {
-    store.state.adventure.gold = (store.state.adventure.gold || 0) + cs.dailyPassive;
-    c.totalEarned = (c.totalEarned || 0) + cs.dailyPassive;
-    addFloat(CW * 0.5, 190, `🌅 DAY ${c.day} +${cs.dailyPassive}G 配当!`, "#6ee7b7", 28);
-    spawnSparks(CW * 0.5, 220, ["#34d399", "#fbbf24", "#fef08a"], 26);
-    deps.showToast(deps.t("club.newDayToast", { d: c.day, g: cs.dailyPassive.toLocaleString() }), "🌅");
+  if (exhausted) {
+    c.energy = 50;
+    c.mood = Math.max(0, c.mood - 18);
+    c.hunger = Math.max(15, c.hunger - 14);
+    c.overworked = true;
+  } else {
+    c.overworked = false;
+    if (sleptWell) {
+      const sleepBonus = cs.homeInfo?.sleepBonus || 0;
+      const moodBonus = cs.homeInfo?.moodBonus || 0;
+      c.energy = Math.min(100, (c.energy || 0) + 68 + sleepBonus);
+      c.hunger = Math.max(10, (c.hunger || 50) - 18);
+      c.mood = Math.min(100, (c.mood || 60) + 10 + moodBonus);
+    }
+  }
+
+  const util = cs.dailyUtil || 800;
+  const rentCycle = CLUB_DAILY_LIMITS.rentCycleDays || 5;
+  const isRentDay = (c.day - 1) % rentCycle === 0;
+  const rentBill = isRentDay ? cs.cycleRent || 12000 : 0;
+  const totalBill = util + rentBill;
+  const div = cs.dailyPassive || 0;
+  const curCash = store.state.adventure.gold || 0;
+  const afterCash = curCash + div - totalBill;
+  let billShort = false;
+
+  if (div > 0) {
+    c.totalEarned = (c.totalEarned || 0) + div;
+  }
+  if (afterCash < 0) {
+    billShort = true;
+    store.state.adventure.gold = 0;
+    c.rentArrears = isRentDay;
+    c.mood = Math.max(0, c.mood - (isRentDay ? 25 : 10));
+  } else {
+    store.state.adventure.gold = afterCash;
+    c.rentArrears = false;
+  }
+
+  const net = div - totalBill;
+  const netSign = net >= 0 ? "+" : "-";
+  if (isRentDay) {
+    addFloat(
+      CW * 0.5,
+      180,
+      billShort
+        ? `⚠️ DAY ${c.day} 家賃滞納! (-¥${totalBill.toLocaleString()})`
+        : `🏠 DAY ${c.day} 家賃精算 -¥${totalBill.toLocaleString()}`,
+      billShort ? "#fb7185" : "#fbbf24",
+      24
+    );
+    deps.showToast(
+      billShort
+        ? deps.t("club.rentShortToast", { d: c.day, rent: totalBill.toLocaleString() })
+        : deps.t("club.rentPaidToast", { d: c.day, rent: rentBill.toLocaleString(), util: util.toLocaleString(), div: div.toLocaleString() }),
+      billShort ? "⚠️" : "🏠"
+    );
+  } else if (div > 0) {
+    addFloat(CW * 0.5, 190, `🌅 DAY ${c.day} 配当+¥${div.toLocaleString()} / 光熱費-¥${util.toLocaleString()}`, net >= 0 ? "#6ee7b7" : "#fbbf24", 23);
+    if (net >= 0) spawnSparks(CW * 0.5, 220, ["#34d399", "#fbbf24", "#fef08a"], 22);
+    deps.showToast(
+      deps.t("club.newDayRentDivToast", {
+        d: c.day,
+        div: div.toLocaleString(),
+        rent: util.toLocaleString(),
+        net: `${netSign}¥${Math.abs(net).toLocaleString()}`
+      }),
+      net >= 0 ? "🌅" : "🏠"
+    );
   } else if (!exhausted) {
-    addFloat(CW * 0.5, 190, `🌅 DAY ${c.day}`, "#bae6fd", 26);
-    deps.showToast(deps.t("club.newDayNoDivToast", { d: c.day }), "🌅");
+    addFloat(CW * 0.5, 190, `🌅 DAY ${c.day} 光熱費 -¥${util.toLocaleString()}`, billShort ? "#fb7185" : "#bae6fd", 23);
+    deps.showToast(
+      billShort
+        ? deps.t("club.utilShortToast", { d: c.day, rent: util.toLocaleString() })
+        : deps.t("club.newDayNoDivToast", { d: c.day, rent: util.toLocaleString() }),
+      billShort ? "⚠️" : "🌅"
+    );
   }
   if (exhausted) {
     deps.showToast(deps.t("club.exhaustedToast"), "😵");
@@ -411,19 +541,29 @@ function advanceDayMorning(exhausted = false) {
 export function getEffectiveActionCost(act, cs = null) {
   if (!act || !act.cost) return 0;
   const stats = cs || getClubStats();
+  let cost = act.cost;
   if (act.isBuyShare && stats.unlocked.has("sk_share_disc")) {
-    return Math.round(act.cost * 0.8);
+    cost = Math.round(cost * 0.8);
   }
-  if (act.isLivingCost && stats.unlocked.has("sk_frugal_life")) {
-    return Math.round(act.cost * 0.75);
+  if (act.isLivingCost) {
+    if (stats.unlocked.has("sk_frugal_life")) cost = Math.round(cost * 0.75);
+    if (stats.dailyEventObj?.id === "town_sale") cost = Math.round(cost * 0.7);
   }
-  return act.cost;
+  return cost;
+}
+
+export function getActionDailyRemaining(act, cs = null) {
+  if (!act || !act.dailyKey) return null;
+  const stats = cs || getClubStats();
+  const limit = stats.dailyLimits[act.dailyKey] || 1;
+  const used = stats.daily[act.dailyKey] || 0;
+  return { used, limit, rem: Math.max(0, limit - used) };
 }
 
 // =========================================================================
-// EXECUTE LIFE / WORK ACTION (WALK TO FURNITURE + LIVE PROGRESS ANIMATION)
+// EXECUTE LIFE / WORK ACTION (DAILY LIMITS + OVERTIME + END-OF-DAY SLEEP)
 // =========================================================================
-export function runClubAction(actionId) {
+export function runClubAction(actionId, skipEndDayConfirm = false) {
   if (clubSim.busyAction) return;
   const act = CLUB_ACTIONS.find((a) => a.id === actionId);
   if (!act) return;
@@ -432,6 +572,56 @@ export function runClubAction(actionId) {
   const c = store.state.club;
   const lang = store.state.lang || "ja";
   const streak = cs.streak;
+
+  // Confirm before ending the day early if the player still has meaningful actions left today!
+  if (act.isEndDay && !skipEndDayConfirm) {
+    const hints = [];
+    const remWork = Math.max(0, (cs.dailyLimits.workShifts || 2) - (cs.daily.workShifts || 0));
+    if (remWork > 0 && (c.energy || 0) >= 24 && (c.hunger || 0) >= 18) {
+      hints.push(deps.t("club.earlyHintWork", { r: remWork, m: cs.dailyLimits.workShifts }));
+    }
+    const remTrades = Math.max(0, (cs.dailyLimits.trades || 5) - (cs.daily.trades || 0));
+    if (remTrades > 0 && !c.rentArrears && cs.cash >= 5000 && (c.energy || 0) >= 8 && (c.hour || 8) < 23) {
+      hints.push(deps.t("club.earlyHintTrade", { r: remTrades, m: cs.dailyLimits.trades }));
+    }
+    if ((c.energy || 0) >= 22 && (c.hunger || 0) >= 14 && (c.hour || 8) <= 21) {
+      hints.push(deps.t("club.earlyHintStudy"));
+    }
+    const remMeals = Math.max(0, (cs.dailyLimits.meals || 3) - (cs.daily.meals || 0));
+    if (remMeals > 0 && (c.hunger || 0) < 60 && cs.cash >= 1200) {
+      hints.push(deps.t("club.earlyHintMeal", { r: remMeals, m: cs.dailyLimits.meals }));
+    }
+
+    if (hints.length > 0) {
+      const billNote =
+        cs.daysUntilRent <= 1
+          ? deps.t("club.earlyBillRent", { rent: cs.cycleRent.toLocaleString(), util: cs.dailyUtil.toLocaleString() })
+          : deps.t("club.earlyBillUtil", { util: cs.dailyUtil.toLocaleString() });
+      const msg = deps.t("club.earlySleepBody", {
+        d: c.day,
+        nextD: (c.day || 1) + 1,
+        h: `${String(c.hour || 8).padStart(2, "0")}:00`,
+        en: c.energy,
+        hu: c.hunger,
+        list: hints.join("\n"),
+        bill: billNote
+      });
+      deps.SFX.play("click");
+      deps.openConfirm(msg, () => runClubAction(actionId, true), {
+        title: deps.t("club.earlySleepTitle"),
+        okLabel: deps.t("club.earlySleepOk"),
+        okClass: "bg-indigo-600 hover:bg-indigo-500"
+      });
+      return;
+    }
+  }
+
+  // 1) Enforce daily action limit (meals 3/d, work 2/d, nap 1/d, cafe 1/d, onsen 1/d)
+  const lim = getActionDailyRemaining(act, cs);
+  if (lim && lim.rem <= 0) {
+    deps.showToast(deps.t("club.dailyLimitReached", { name: act.name[lang], max: lim.limit }), "⏳");
+    return;
+  }
 
   if (act.reqStat) {
     const curVal =
@@ -448,24 +638,30 @@ export function runClubAction(actionId) {
           ? "club.statInvest"
           : "club.statHold"
       );
+      deps.SFX.play("hit");
       deps.showToast(deps.t("club.needStat", { stat: sLbl, lv: act.reqStat.lv }), "🔒");
       return;
     }
   }
 
+  // Overtime penalty on 2nd work shift of the day (+20% stamina & mood drain!)
+  const isOvertime = act.dailyKey === "workShifts" && (cs.daily.workShifts || 0) >= 1;
+  let baseEnergy = act.energy;
+  if (isOvertime && baseEnergy < 0) baseEnergy = Math.round(baseEnergy * 1.2);
   const energyDelta =
-    act.energy < 0 && streak.activeToday ? Math.round(act.energy * 0.85) : act.energy;
-  if (energyDelta < 0 && c.energy < Math.abs(energyDelta) * 0.65) {
+    baseEnergy < 0 && streak.activeToday ? Math.round(baseEnergy * 0.85) : baseEnergy;
+
+  if (!act.isEndDay && energyDelta < 0 && c.energy < Math.abs(energyDelta) * 0.7) {
     deps.showToast(deps.t("club.needEnergy"), "😴");
     return;
   }
-  if (act.hunger < 0 && c.hunger < 10) {
+  if (!act.isEndDay && act.hunger < 0 && c.hunger < 12) {
     deps.showToast(deps.t("club.needHunger"), "🍜");
     return;
   }
   const cashCost = getEffectiveActionCost(act, cs);
   if (cashCost > 0 && (store.state.adventure.gold || 0) < cashCost) {
-    deps.showToast(deps.t("club.needCash"), "💵");
+    deps.showToast(deps.t("club.needCash"), "💴");
     return;
   }
 
@@ -473,13 +669,12 @@ export function runClubAction(actionId) {
   const prevTown = clubSim.townBg;
   c.location = act.loc;
   if (act.loc === "town") {
-    clubSim.townBg = act.id === "onsen_bath" ? "onsen" : "cafe";
+    clubSim.townBg = "cafe";
   }
   if (prevLoc !== c.location || prevTown !== clubSim.townBg) {
     syncHeroToScene(c.location, cs.homeTier, clubSim.townBg, true);
   }
 
-  // Walk protagonist toward the corresponding furniture hotspot!
   const hs = getSceneHotspots(c.location, cs.homeTier, clubSim.townBg).find((h) => h.actionId === act.id);
   if (hs && hs.walkX && hs.walkY) {
     clubSim.targetX = hs.walkX;
@@ -492,9 +687,10 @@ export function runClubAction(actionId) {
   clubSim.busyAction = {
     action: act,
     startedAt: performance.now(),
-    durationMs: 920,
-    label: `${act.icon} ${act.name[lang]}`,
+    durationMs: 880,
+    label: `${act.icon} ${act.name[lang]}${isOvertime ? " (残業)" : ""}`,
     energyDelta,
+    isOvertime,
     cashCost
   };
   deps.onStateChanged();
@@ -511,24 +707,51 @@ function completeBusyAction() {
   const unlocked = cs.unlocked;
   const streak = cs.streak;
 
+  // End-of-day full sleep: advance straight to tomorrow morning 08:00!
+  if (act.isEndDay) {
+    advanceDayMorning(false, true);
+    deps.SFX.play("build");
+    saveState();
+    deps.onStateChanged();
+    return;
+  }
+
+  // Increment today's daily usage counter
+  if (act.dailyKey) {
+    if (!c.daily) c.daily = { meals: 0, workShifts: 0, cafes: 0, saunas: 0, trades: 0 };
+    c.daily[act.dailyKey] = (c.daily[act.dailyKey] || 0) + 1;
+  }
+
   if (b.cashCost > 0) {
     store.state.adventure.gold = Math.max(0, (store.state.adventure.gold || 0) - b.cashCost);
   }
 
-  const sleepHomeBonus = act.id === "sleep" ? (cs.homeInfo?.sleepBonus || 0) : 0;
+  const overtimeMoodExtra = b.isOvertime ? -4 : 0;
   const moodHomeBonus =
-    act.loc === "home"
+    act.loc === "home" && (act.mood || 0) > 0
       ? (cs.homeInfo?.moodBonus || 0) + (unlocked.has("sk_snowball") ? 8 : 0)
       : 0;
-  c.energy = Math.max(0, Math.min(100, c.energy + b.energyDelta + sleepHomeBonus));
+  c.energy = Math.max(0, Math.min(100, c.energy + b.energyDelta));
   c.hunger = Math.max(0, Math.min(100, c.hunger + (act.hunger || 0)));
-  c.mood = Math.max(0, Math.min(100, c.mood + (act.mood || 0) + moodHomeBonus));
+  c.mood = Math.max(0, Math.min(100, c.mood + (act.mood || 0) + overtimeMoodExtra + moodHomeBonus));
 
   let xpMult = 1.0;
-  if (c.mood >= 75) xpMult += 0.15;
-  if (c.hunger < 25) xpMult -= 0.2;
-  if (streak.activeToday) xpMult += 0.25;
+  let payPenalty = 1.0;
+  if (c.mood >= 80) xpMult += 0.12;
+  if (c.mood < 35) {
+    xpMult -= 0.4;
+    payPenalty *= 0.8;
+  }
+  if (c.hunger < 25) {
+    xpMult -= 0.35;
+    payPenalty *= 0.85;
+  }
+  if (c.overworked) payPenalty *= 0.85;
+  if (c.rentArrears) payPenalty *= 0.85;
+  if (cs.dailyEventObj?.id === "work_boom") payPenalty *= 1.25;
+  if (streak.activeToday) xpMult += 0.2;
   if (unlocked.has("sk_fast_learn")) xpMult += 0.35;
+  xpMult = Math.max(0.25, xpMult);
 
   const earnLvUp = addClubXp("earn", (act.earnXp || 0) * xpMult);
   const investLvUp = addClubXp("invest", (act.investXp || 0) * xpMult);
@@ -539,7 +762,7 @@ function completeBusyAction() {
     const statScale = 1 + (cs.effEarn - 1) * 0.08;
     const skillMult = unlocked.has("sk_hustle_pay") ? 1.3 : 1.0;
     const streakMult = streak.activeToday ? streak.goldMult : 1.0;
-    earnedCash = Math.round(act.cashGain * statScale * skillMult * streakMult);
+    earnedCash = Math.round(act.cashGain * statScale * skillMult * streakMult * payPenalty);
     store.state.adventure.gold = (store.state.adventure.gold || 0) + earnedCash;
     c.totalEarned = (c.totalEarned || 0) + earnedCash;
   }
@@ -560,7 +783,7 @@ function completeBusyAction() {
   const hy = clubSim.heroY - 175;
   let fy = hy;
   if (earnedCash > 0) {
-    addFloat(hx, fy, `💵 +${earnedCash}G`, "#fbbf24", 24);
+    addFloat(hx, fy, `💴 +¥${earnedCash.toLocaleString()}`, "#fbbf24", 24);
     fy -= 32;
   }
   if (act.earnXp > 0) {
@@ -579,7 +802,7 @@ function completeBusyAction() {
     addFloat(hx + 68, hy - 18, `✨ +${act.spGain} SP`, "#e879f9", 20);
   }
   if (act.energy > 0) {
-    addFloat(hx - 50, hy - 10, `⚡ +${act.energy + sleepHomeBonus}`, "#fde047", 20);
+    addFloat(hx - 50, hy - 10, `⚡ +${act.energy}`, "#fde047", 20);
   }
   if (act.hunger > 0) {
     addFloat(hx + 20, hy - 10, `🍜 +${act.hunger}`, "#fb923c", 20);
@@ -608,9 +831,9 @@ function completeBusyAction() {
 
   c.hour = (c.hour || 8) + (act.hours || 2);
   if (c.energy <= 0) {
-    advanceDayMorning(true);
+    advanceDayMorning(true, false);
   } else if (c.hour >= 24) {
-    advanceDayMorning(false);
+    advanceDayMorning(false, true);
   }
 
   saveState();
@@ -699,12 +922,11 @@ function updateAndDrawCharacters(ctx, loc, homeTier, townBg, bounds, tick, midOf
     kind: "hero",
     y: clubSim.heroY,
     draw: () => {
-      const isOnsen = loc === "town" && townBg === "onsen";
-      const img = loc === "work" ? ART.hero_work : ART.hero;
+      const img = loc === "sauna" ? ART.hero_sauna : loc === "work" ? ART.hero_work : ART.hero;
       if (!isImgReady(img)) return;
 
-      const dScale = isOnsen ? 0.96 : getDepthScale(clubSim.heroY, bounds);
-      const baseH = loc === "work" ? 192 : 182;
+      const dScale = getDepthScale(clubSim.heroY, bounds);
+      const baseH = 184;
       const drawH = Math.round(baseH * dScale);
       const drawW = Math.round((img.naturalWidth / img.naturalHeight) * drawH);
       const bob = isWalking
@@ -714,35 +936,15 @@ function updateAndDrawCharacters(ctx, loc, homeTier, townBg, bounds, tick, midOf
       const footY = Math.round(clubSim.heroY);
 
       ctx.save();
-      // Grounded 2.5D perspective oval shadow (skip underwater in onsen)
-      if (!isOnsen) {
-        ctx.fillStyle = "rgba(8, 10, 16, 0.44)";
-        ctx.beginPath();
-        ctx.ellipse(cx, footY - 2, Math.round(30 * dScale), Math.round(10 * dScale), 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.fillStyle = "rgba(8, 10, 16, 0.36)";
+      ctx.beginPath();
+      ctx.ellipse(cx, footY - 2, Math.round(28 * dScale), Math.round(9 * dScale), 0, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Draw crisp nearest-neighbor pixel sprite (facing left/right)
       ctx.imageSmoothingEnabled = false;
       ctx.translate(cx, footY - bob);
       if (clubSim.facing < 0) ctx.scale(-1, 1);
-
-      if (isOnsen) {
-        // In Onsen: crop upper body/head naturally emerging above turquoise water lip!
-        const cropH = Math.round(img.naturalHeight * 0.48);
-        const visH = Math.round(drawH * 0.48);
-        ctx.drawImage(img, 0, 0, img.naturalWidth, cropH, -Math.round(drawW * 0.5), -visH + 14, drawW, visH);
-        // Cute folded white pixel onsen towel balanced on his head!
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillRect(-16, -visH + 9, 32, 9);
-        ctx.fillStyle = "#cbd5e1";
-        ctx.fillRect(-16, -visH + 15, 32, 3);
-        ctx.strokeStyle = "#1e293b";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(-16, -visH + 9, 32, 9);
-      } else {
-        ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, -Math.round(drawW * 0.5), -drawH, drawW, drawH);
-      }
+      ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, -Math.round(drawW * 0.5), -drawH, drawW, drawH);
       ctx.restore();
     }
   });
@@ -806,24 +1008,15 @@ function drawAmbientAtmosphere(ctx, bgKey, tick, bgOffsetX) {
     ctx.fillRect(gx - 230, 0, 460, 380);
   }
 
-  // Blinking red crane aviation beacon + warm tripod work floodlight at Construction Site!
+  // Soft cyan cooler glow at the 24h Konbini!
   if (bgKey === "work") {
-    const blink = Math.sin(tick * 0.09) > 0.1;
-    if (blink) {
-      const bx = 1026 + bgOffsetX;
-      const rg = ctx.createRadialGradient(bx, 33, 2, bx, 33, 28);
-      rg.addColorStop(0, "rgba(244, 63, 94, 0.85)");
-      rg.addColorStop(1, "rgba(244, 63, 94, 0)");
-      ctx.fillStyle = rg;
-      ctx.fillRect(bx - 30, 3, 60, 60);
-    }
-    const fl = 0.08 + Math.sin(tick * 0.05) * 0.025;
-    const fx = 858 + bgOffsetX;
-    const fg = ctx.createRadialGradient(fx, 396, 6, fx, 396, 165);
-    fg.addColorStop(0, `rgba(255, 232, 152, ${fl.toFixed(3)})`);
-    fg.addColorStop(1, "rgba(255, 232, 152, 0)");
+    const glow = 0.07 + Math.sin(tick * 0.05) * 0.02;
+    const fx = 505 + bgOffsetX;
+    const fg = ctx.createRadialGradient(fx, 185, 10, fx, 185, 220);
+    fg.addColorStop(0, `rgba(56, 189, 248, ${glow.toFixed(3)})`);
+    fg.addColorStop(1, "rgba(56, 189, 248, 0)");
     ctx.fillStyle = fg;
-    ctx.fillRect(fx - 170, 230, 340, 340);
+    ctx.fillRect(fx - 220, 0, 440, 400);
   }
 
   // Gentle warm dust motes in Home & Work
@@ -838,9 +1031,21 @@ function drawAmbientAtmosphere(ctx, bgKey, tick, bgOffsetX) {
     }
   }
 
-  // Soft monitor screen glow pulse on Home trading PCs
+  // Warm fireplace crackling glow in Home Lv2 (暖炉つき木目ロフト)
+  if (bgKey === "home1") {
+    const fire = 0.14 + Math.sin(tick * 0.15) * 0.04 + Math.cos(tick * 0.23) * 0.02;
+    const gx = 639 + bgOffsetX;
+    const g = ctx.createRadialGradient(gx, 355, 10, gx, 355, 240);
+    g.addColorStop(0, `rgba(255, 148, 56, ${Math.max(0.06, fire).toFixed(3)})`);
+    g.addColorStop(1, "rgba(255, 148, 56, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(gx - 240, 120, 480, 440);
+  }
+
+  // Soft monitor screen glow pulse on all 6 Home trading PCs
   if (bgKey.startsWith("home")) {
-    const hs = getHomePcHotspot(bgKey === "home2" ? 2 : bgKey === "home1" ? 1 : 0);
+    const tIdx = Math.max(0, Math.min(5, Number(bgKey.slice(4)) || 0));
+    const hs = getHomePcHotspot(tIdx);
     const pulse = 0.055 + Math.sin(tick * 0.045) * 0.025;
     const gx = hs.x + hs.w * 0.5 + bgOffsetX;
     const gy = hs.y + hs.h * 0.5;
@@ -851,13 +1056,13 @@ function drawAmbientAtmosphere(ctx, bgKey, tick, bgOffsetX) {
     ctx.fillRect(gx - hs.w, gy - hs.w, hs.w * 2, hs.w * 2);
   }
 
-  // Rising warm steam wisps for Ramen Diner, Onsen Bath & Home Lv1 Cup Ramen
-  if (bgKey === "cafe" || bgKey === "onsen" || bgKey === "home0") {
+  // Rising warm steam wisps for Ramen Diner, Sauna & Home Lv1 Cup Ramen
+  if (bgKey === "cafe" || bgKey === "sauna" || bgKey === "home0") {
     const steamSpots =
-      bgKey === "onsen"
+      bgKey === "sauna"
         ? [
-            { x: 520, y: 540, w: 300, h: 150, n: 8 },
-            { x: 800, y: 530, w: 240, h: 140, n: 6 }
+            { x: 418, y: 295, w: 65, h: 120, n: 6 },
+            { x: 1030, y: 315, w: 220, h: 115, n: 7 }
           ]
         : bgKey === "cafe"
         ? [
@@ -873,7 +1078,7 @@ function drawAmbientAtmosphere(ctx, bgKey, tick, bgOffsetX) {
         const sx = sp.x + bgOffsetX + Math.sin(i * 2.4 + phase * 5) * sp.w * 0.45;
         const sy = sp.y - phase * sp.h;
         const rad = 14 + phase * 26;
-        const alpha = Math.sin(phase * Math.PI) * (bgKey === "onsen" ? 0.11 : 0.08);
+        const alpha = Math.sin(phase * Math.PI) * (bgKey === "sauna" ? 0.12 : 0.08);
         const grad = ctx.createRadialGradient(sx, sy, 2, sx, sy, rad);
         grad.addColorStop(0, `rgba(255,255,255,${alpha.toFixed(3)})`);
         grad.addColorStop(1, "rgba(255,255,255,0)");
@@ -905,15 +1110,34 @@ function drawHotspotTooltip(ctx, hs, cs, lang) {
   } else if (hs.actionId) {
     const act = CLUB_ACTIONS.find((a) => a.id === hs.actionId);
     if (!act) return;
-    title = `${act.icon} ${act.name[lang]}`;
-    const effCost = getEffectiveActionCost(act, cs);
-    const parts = [`${act.hours}h`];
-    if (effCost > 0) parts.push(`-${effCost}G`);
-    if (act.cashGain > 0) parts.push(`+${Math.round(act.cashGain * (1 + (cs.effEarn - 1) * 0.08))}G+`);
-    if (act.energy > 0) parts.push(`⚡+${act.energy + (act.id === "sleep" ? (cs.homeInfo?.sleepBonus || 0) : 0)}`);
-    if (act.hunger > 0) parts.push(`🍜+${act.hunger}`);
-    if (act.investXp > 0) parts.push(`🧠XP`);
-    sub = parts.join(" · ");
+    const reqLv = act.reqStat ? act.reqStat.lv : 0;
+    const curStat =
+      act.reqStat?.stat === "earn"
+        ? cs.effEarn
+        : act.reqStat?.stat === "invest"
+        ? cs.effInvest
+        : cs.effHold;
+    if (reqLv > 0 && curStat < reqLv) {
+      const sLbl = deps.t(
+        act.reqStat.stat === "earn"
+          ? "club.statEarn"
+          : act.reqStat.stat === "invest"
+          ? "club.statInvest"
+          : "club.statHold"
+      );
+      title = `🔒 ${act.icon} ${act.name[lang]}`;
+      sub = deps.t("club.needStat", { stat: sLbl, lv: reqLv });
+    } else {
+      title = `${act.icon} ${act.name[lang]}`;
+      const effCost = getEffectiveActionCost(act, cs);
+      const parts = [act.isEndDay ? deps.t("club.endDayTag") : `${act.hours}h`];
+      if (effCost > 0) parts.push(`-¥${effCost.toLocaleString()}`);
+      if (act.cashGain > 0) parts.push(`+¥${Math.round(act.cashGain * (1 + (cs.effEarn - 1) * 0.08)).toLocaleString()}+`);
+      if (act.energy > 0) parts.push(`⚡+${act.energy + (act.isEndDay ? (cs.homeInfo?.sleepBonus || 0) : 0)}`);
+      if (act.hunger > 0) parts.push(`🍙+${act.hunger}`);
+      if (act.investXp > 0) parts.push(`🧠XP`);
+      sub = parts.join(" · ");
+    }
   }
 
   ctx.save();
@@ -1021,11 +1245,11 @@ function renderClubFrame(now) {
 
   const bgKey =
     loc === "home"
-      ? `home${Math.min(2, cs.homeTier)}`
+      ? `home${Math.min(5, cs.homeTier)}`
       : loc === "town"
-      ? clubSim.townBg === "onsen"
-        ? "onsen"
-        : "cafe"
+      ? "cafe"
+      : loc === "sauna"
+      ? "sauna"
       : "work";
   const fgKey = `${bgKey}_fg`;
   const bounds = getWalkBounds(loc, cs.homeTier, clubSim.townBg);
@@ -1143,7 +1367,9 @@ function renderClubFrame(now) {
           : actAnim === "study"
           ? "💡"
           : actAnim === "work"
-          ? "⛏️"
+          ? "🏪"
+          : actAnim === "rest"
+          ? "🧖"
           : "📈";
       addFloat(clubSim.heroX + (Math.random() - 0.5) * 90, clubSim.heroY - 170, icon, "#e2e8f0", 20);
     }
@@ -1152,7 +1378,7 @@ function renderClubFrame(now) {
   // Top Location & Clock Minimalist Frosted Glass Pills
   const locObj = CLUB_LOCATIONS.find((l) => l.id === loc) || CLUB_LOCATIONS[0];
   const homeTiers = deps.t("club.homeTiers");
-  const homeStageLabel = Array.isArray(homeTiers) ? ` · ${homeTiers[Math.min(2, cs.homeTier)]}` : "";
+  const homeStageLabel = Array.isArray(homeTiers) ? ` · ${homeTiers[Math.min(homeTiers.length - 1, cs.homeTier)]}` : "";
   const locTxt = `${locObj.icon} ${locObj.name[lang]}${loc === "home" ? homeStageLabel : ""}`;
   ctx.font = '700 14px "Plus Jakarta Sans", "Noto Sans JP", sans-serif';
   const lw = ctx.measureText(locTxt).width + 28;

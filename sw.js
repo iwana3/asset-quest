@@ -1,4 +1,4 @@
-const CACHE_NAME = "asset-quest-v29-cache";
+const CACHE_NAME = "asset-quest-v43-cache";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -9,17 +9,24 @@ const CORE_ASSETS = [
   "./assets/art/pc_home_lv1.png",
   "./assets/art/pc_home_lv2.png",
   "./assets/art/pc_home_lv3.png",
+  "./assets/art/pc_home_lv4.png",
+  "./assets/art/pc_home_lv5.png",
+  "./assets/art/pc_home_lv6.png",
   "./assets/art/pc_work.png",
   "./assets/art/pc_cafe.png",
   "./assets/art/room_onsen.png",
   "./assets/art/pc_home_lv1_fg.png",
   "./assets/art/pc_home_lv2_fg.png",
   "./assets/art/pc_home_lv3_fg.png",
+  "./assets/art/pc_home_lv4_fg.png",
+  "./assets/art/pc_home_lv5_fg.png",
+  "./assets/art/pc_home_lv6_fg.png",
   "./assets/art/pc_work_fg.png",
   "./assets/art/pc_cafe_fg.png",
   "./assets/art/room_onsen_fg.png",
   "./assets/art/pc_hero.png",
   "./assets/art/pc_hero_work.png",
+  "./assets/art/pc_hero_sauna.png",
   "./assets/art/pc_shiba.png"
 ];
 
