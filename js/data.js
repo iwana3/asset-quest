@@ -194,6 +194,401 @@ export const ROGUE_CARDS = [
 
 export const HERO_STAGE_THRESHOLDS = [0, 1000000, 5000000, 10000000, 30000000, 50000000];
 
+// =========================================================================
+// FROST FIRE SURVIVAL CITY BUILDER DATA (4 ZONES, 12 FACILITIES, 6 LAWS)
+// =========================================================================
+export const TOWN_AREAS = [
+  {
+    id: "cove",
+    icon: "🔥",
+    reqAssets: 0,
+    reqDiv: 0,
+    name: { ja: "炉心サバイバル区（第1圏）", th: "เขตเตาปฏิกรณ์ (วงใน)", en: "Core Generator Zone" },
+    desc: { ja: "極寒の貧乏スタート地点。まずは炉を焚き、食料と断熱を確保しよう", th: "จุดเริ่มต้นท่ามกลางหิมะ จุดเตาให้ความร้อนและหาเสบียงก่อน!", en: "Freezing humble start. Fire up the generator & secure shelter!" }
+  },
+  {
+    id: "hill",
+    icon: "⚙️",
+    reqAssets: 3000000,
+    reqDiv: 10000,
+    name: { ja: "スチーム居住区（第2圏）", th: "เขตที่พักไอน้ำ (วงที่ 2)", en: "Steam Living Ring" },
+    desc: { ja: "総資産300万円 または 月間配当1万円で除雪・解放される居住＆研究エリア", th: "ปลดล็อกเมื่อสินทรัพย์ ≥ 3 ล้าน หรือ ปันผล ≥ 1 หมื่น/ด.", en: "Unlocks at ¥3M assets or ¥10k/mo dividends" }
+  },
+  {
+    id: "harbor",
+    icon: "🚢",
+    reqAssets: 10000000,
+    reqDiv: 50000,
+    name: { ja: "砕氷ロジスティクス区（第3圏）", th: "เขตท่าเรือตัดน้ำแข็ง (วงที่ 3)", en: "Icebreaker Logistics Ring" },
+    desc: { ja: "総資産1,000万円 または 月間配当5万円で開かれる補給＆観測拠点", th: "ปลดล็อกเมื่อสินทรัพย์ ≥ 10 ล้าน หรือ ปันผล ≥ 5 หมื่น/ด.", en: "Unlocks at ¥10M assets or ¥50k/mo dividends" }
+  },
+  {
+    id: "cape",
+    icon: "☀️",
+    reqAssets: 30000000,
+    reqDiv: 150000,
+    name: { ja: "永遠の春・シタデル区（最外圏）", th: "เขตป้อมปราการฤดูใบไม้ผลิ", en: "Eternal Spring Citadel" },
+    desc: { ja: "総資産3,000万円 または 月間配当15万円で氷河期を克服する究極エリア", th: "ปลดล็อกเมื่อสินทรัพย์ ≥ 30 ล้าน หรือ ปันผล ≥ 1.5 แสน/ด.", en: "Unlocks at ¥30M assets or ¥150k/mo dividends" }
+  }
+];
+
+export const TOWN_BUILDINGS = [
+  {
+    id: "home", area: "cove", icon: "🔥", baseCost: 120, score: 22, pop: 2, heat: 8, hope: 5,
+    name: { ja: "中央ジェネレーター（配当炉心）", th: "เตาปฏิกรณ์กลาง (แกนปันผล)", en: "Central Generator Core" },
+    desc: { ja: "街の心臓部！強化するほどヒートゾーンが広がり極寒を吹き飛ばす", th: "หัวใจของเมือง! ยิ่งอัปเกรด วงความร้อนยิ่งขยายละลายหิมะได้ไกลขึ้น", en: "Heart of the city! Expands the radiant Heat Zone as it upgrades" },
+    tiers: {
+      ja: ["ドラム缶ストーブ", "蒸気ボイラー炉", "タービン配当炉", "プラズマ熱核炉", "太陽のコア・シタデル"],
+      th: ["เตาถังน้ำมันเก่า", "เตาต้มไอน้ำ", "เตากังหันปันผล", "เตาพลาสมาความร้อนสูง", "แกนสุริยะซิทาเดล"],
+      en: ["Barrel Stove", "Steam Boiler", "Turbine Core", "Plasma Reactor", "Solar Core Citadel"]
+    }
+  },
+  {
+    id: "cafe", area: "cove", icon: "🍲", baseCost: 150, score: 16, pop: 2, heat: 3, hope: 6,
+    name: { ja: "ホットスープ炊き出し＆カフェ", th: "โรงครัวซุปร้อน & คาเฟ่", en: "Hot Soup Mess & Cafe" },
+    desc: { ja: "温かいスープと配当コーヒーで市民の不満を抑え、希望を高める", th: "เสิร์ฟซุปร้อนและกาแฟอุ่นๆ ลดความไม่พอใจและเพิ่มความหวัง", en: "Warm soup & dividend coffee that soothe discontent and lift hope" },
+    tiers: {
+      ja: ["炊き出しテント", "鉄板ホットスタンド", "蒸気ダイナー", "暖炉ビストロ", "黄金グランドカフェ"],
+      th: ["เต็นท์แจกซุป", "ร้านซุปเหล็ก", "ไดเนอร์ไอน้ำ", "บิสโทรเตาผิง", "แกรนด์คาเฟ่ทองคำ"],
+      en: ["Soup Tent", "Steel Diner", "Steam Bistro", "Hearth Tavern", "Grand Warmth Cafe"]
+    }
+  },
+  {
+    id: "farm", area: "cove", icon: "🌿", baseCost: 160, score: 16, pop: 2, heat: 2, hope: 4,
+    name: { ja: "スチーム温室ドーム", th: "โดมเรือนกระจกไอน้ำ", en: "Steam Hothouse Dome" },
+    desc: { ja: "蒸気の熱で極寒でも新鮮な食料を自給自足するガラス温室", th: "ปลูกผักผลไม้สดท่ามกลางพายุหิมะด้วยระบบไอน้ำอุ่น", en: "Pressurized glass greenhouse growing fresh crops in sub-zero snow" },
+    tiers: {
+      ja: ["ビニール栽培小屋", "蒸気フレーム温室", "ガラスドーム農園", "水耕バイオ温室", "常春の楽園バイオーム"],
+      th: ["โรงปลูกพลาสติก", "เรือนกระจกไอน้ำ", "ฟาร์มโดมแก้ว", "ไบโอไฮโดรโปนิกส์", "ไบโอมฤดูใบไม้ผลิ"],
+      en: ["Tarp Plot", "Steam Frame", "Glass Hothouse", "Bio Hydroponics", "Perpetual Spring Dome"]
+    }
+  },
+  {
+    id: "park", area: "hill", icon: "⛺", baseCost: 240, score: 24, pop: 4, heat: 4, hope: 5,
+    name: { ja: "断熱ドーム住宅区", th: "ย่านโดมที่พักกันหนาว", en: "Insulated Dome Housing" },
+    desc: { ja: "吹雪を完全にシャットアウトするカラフルで頑丈なスチーム住宅", th: "บ้านโดมสีสันสดใสกันลมหนาว เพิ่มประชากรและความอบอุ่น", en: "Vibrant heavy-insulated modular shelters protecting citizens from blizzards" },
+    tiers: {
+      ja: ["防寒テント村", "断熱バンカーハウス", "スチームテラス住宅", "暖房アーチ居住区", "極楽サーマルビレッジ"],
+      th: ["หมู่บ้านเต็นท์กันหนาว", "บ้านบังเกอร์", "บ้านไอน้ำ", "ย่านที่พักระบบอุ่น", "หมู่บ้านสวรรค์อุ่นสบาย"],
+      en: ["Frost Tents", "Bunker Cabins", "Steam Terraces", "Thermal Arches", "Haven District"]
+    }
+  },
+  {
+    id: "onsen", area: "hill", icon: "♨️", baseCost: 320, score: 30, pop: 3, heat: 6, hope: 8,
+    name: { ja: "地熱スチーム大浴場", th: "โรงอาบน้ำพุร้อนไอน้ำ", en: "Geothermal Steam Bath" },
+    desc: { ja: "地下マグマの熱を汲み上げる大浴場！体感温度と希望が大幅UP", th: "ดึงความร้อนใต้พิภพมาทำออนเซ็น เพิ่มความอบอุ่นและความหวังมหาศาล!", en: "Taps volcanic heat underground—massive temperature & hope boost!" },
+    tiers: {
+      ja: ["露天の湯だまり", "蒸気ひのき風呂", "大浴場ボイラー館", "極上スチームスパ", "黄金インフィニティ湯殿"],
+      th: ["บ่อน้ำร้อนธรรมชาติ", "บ่อไม้ไอน้ำ", "โรงอาบน้ำบอยเลอร์", "สปาไอน้ำสุดหรู", "มหาวิหารออนเซ็นทองคำ"],
+      en: ["Hot Spring Pit", "Steam Tub", "Boiler Bathhouse", "Grand Steam Spa", "Golden Thermal Palace"]
+    }
+  },
+  {
+    id: "library", area: "hill", icon: "⚙️", baseCost: 280, score: 26, pop: 2, heat: 2, hope: 5,
+    name: { ja: "蒸気工学＆投資研究所", th: "สถาบันวิจัยไอน้ำและการลงทุน", en: "Steam Tech & Yield Lab" },
+    desc: { ja: "高効率タービンと資産運用を研究し、街の生産力を引き上げる", th: "วิจัยเทคโนโลยีไอน้ำและพอร์ตปันผล เพิ่มประสิทธิภาพทั้งเมือง", en: "Researches high-yield turbines & compounding tech for the city" },
+    tiers: {
+      ja: ["小さな作業小屋", "歯車ワークショップ", "スチーム工学ラボ", "配当アルゴリズム局", "未来叡智アカデミー"],
+      th: ["โรงช่างเล็ก", "เวิร์กชอปเฟือง", "แล็บวิศวกรรมไอน้ำ", "ศูนย์อัลกอริทึมปันผล", "สถาบันปัญญาแห่งอนาคต"],
+      en: ["Tool Shed", "Gear Workshop", "Steam Lab", "Yield Institute", "Future Academy"]
+    }
+  },
+  {
+    id: "bakery", area: "harbor", icon: "🥖", baseCost: 380, score: 32, pop: 3, heat: 4, hope: 6,
+    name: { ja: "蒸気オーブン食料工場", th: "โรงอบขนมปังพลังไอน้ำ", en: "Steam Oven Bakery Works" },
+    desc: { ja: "巨大な蒸気窯で焼きたてパンを量産！街中に甘い香りと活気が広がる", th: "อบขนมปังร้อนๆ ด้วยเตาไอน้ำยักษ์ สร้างรอยยิ้มและพลังงานให้ชาวเมือง", en: "Giant steam kilns baking warm loaves—filling the frost with joy" },
+    tiers: {
+      ja: ["小型オーブン小屋", "レンガ蒸気窯", "自動ベーカリー工場", "グルメ配給プラント", "王立スチームマルシェ"],
+      th: ["เตาอบเล็ก", "เตาอิฐไอน้ำ", "โรงงานเบเกอรี่อัตโนมัติ", "โรงงานอาหารอุ่น", "ตลาดไอน้ำระดับหรู"],
+      en: ["Small Kiln", "Brick Steam Oven", "Auto Bakery", "Warm Provisions Plant", "Grand Steam Market"]
+    }
+  },
+  {
+    id: "harbor", area: "harbor", icon: "🚢", baseCost: 480, score: 40, pop: 4, heat: 3, hope: 5,
+    name: { ja: "砕氷貿易ドック", th: "ท่าเรือตัดน้ำแข็งการค้า", en: "Icebreaker Trade Dock" },
+    desc: { ja: "ビビッドな大型砕氷船が物資と配当資源を運んでくる戦略港！", th: "เรือตัดน้ำแข็งลำยักษ์นำเข้าเสบียงและทรัพยากรปันผลสู่เมือง!", en: "Vivid heavy icebreakers hauling dividend supplies across frozen seas!" },
+    tiers: {
+      ja: ["氷上の小型桟橋", "蒸気タグボート港", "砕氷補給ドック", "大型貿易ターミナル", "黄金オーシャンポート"],
+      th: ["ท่าไม้บนน้ำแข็ง", "ท่าเรือลากจูง", "อู่เรือตัดน้ำแข็ง", "เทอร์มินัลการค้า", "ท่าเรือทองคำระดับโลก"],
+      en: ["Ice Pier", "Steam Tug Dock", "Icebreaker Bay", "Trade Terminal", "Golden Grand Port"]
+    }
+  },
+  {
+    id: "lighthouse", area: "harbor", icon: "📡", baseCost: 440, score: 36, pop: 2, heat: 3, hope: 9,
+    name: { ja: "希望のサーチライト塔", th: "หอคอยไฟฉายแห่งความหวัง", en: "Beacon Watchtower" },
+    desc: { ja: "猛吹雪を貫く黄金の光線で迷える人々を導き、希望を大きく高める", th: "ส่องลำแสงสีทองทะลุพายุหิมะ นำทางผู้คนและเติมความหวังเต็มเปี่ยม", en: "Pierces blizzards with a golden searchlight, rallying city hope" },
+    tiers: {
+      ja: ["木製見張り台", "鉄骨サーチライト", "赤白スチーム灯台", "オーロラ観測タワー", "希望のグランドビーコン"],
+      th: ["หอสังเกตการณ์ไม้", "หอไฟฉายเหล็ก", "ประภาคารไอน้ำ", "หอสังเกตแสงเหนือ", "มหาหอคอยแห่งความหวัง"],
+      en: ["Timber Lookout", "Steel Searchlight", "Steam Lighthouse", "Aurora Spire", "Grand Hope Beacon"]
+    }
+  },
+  {
+    id: "resort", area: "cape", icon: "🏢", baseCost: 680, score: 54, pop: 6, heat: 7, hope: 8,
+    name: { ja: "温水スカイタワー居住棟", th: "ตึกสกายทาวเวอร์ระบบน้ำอุ่น", en: "Thermal Sky Tower" },
+    desc: { ja: "全館セントラルヒーティング完備の超高層ビビッド・レジデンス", th: "คอนโดสูงระบบทำความร้อนทั้งอาคาร สะดวกสบายแม้นอกหน้าต่างมีพายุ", en: "High-rise vivid residence with full central thermal heating" },
+    tiers: {
+      ja: ["鉄骨アパートメント", "スチームマンション", "温水リゾートタワー", "スカイガラス居住棟", "極上グランドタワー"],
+      th: ["อพาร์ตเมนต์เหล็ก", "แมนชั่นไอน้ำ", "รีสอร์ตทาวเวอร์", "สกายทาวเวอร์กระจก", "แกรนด์ทาวเวอร์หรู"],
+      en: ["Steel Block", "Steam Flats", "Thermal Tower", "Sky Glass Residence", "Grand Oasis Tower"]
+    }
+  },
+  {
+    id: "tower", area: "cape", icon: "⚡", baseCost: 850, score: 70, pop: 4, heat: 12, hope: 10,
+    name: { ja: "巨大サーマル放熱タワー", th: "หอคอยกระจายความร้อนยักษ์", en: "Mega Thermal Spire" },
+    desc: { ja: "配当エネルギーを街全体へ放熱し、オーロラ夜空に祝賀花火を打ち上げる！", th: "กระจายพลังความร้อนทั่วเมือง พร้อมจุดพลุเฉลิมฉลองท่ามกลางแสงเหนือ!", en: "Radiates dividend heat city-wide & launches celebratory aurora fireworks!" },
+    tiers: {
+      ja: ["補助ボイラー塔", "高圧スチーム塔", "黄金サーマルタワー", "プラズマ放熱スパイア", "伝説のFIREサンタワー"],
+      th: ["หอบอยเลอร์เสริม", "หอไอน้ำแรงดันสูง", "หอความร้อนทองคำ", "หอพลาสมา", "หอคอยสุริยะ FIRE"],
+      en: ["Relay Boiler", "High-Pressure Spire", "Gold Thermal Tower", "Plasma Radiator", "Legendary Sun Spire"]
+    }
+  },
+  {
+    id: "villa", area: "cape", icon: "☀️", baseCost: 1100, score: 95, pop: 5, heat: 16, hope: 15,
+    extraReqAssets: 50000000, extraReqDiv: 300000,
+    name: { ja: "永遠の春・サンシャインドーム", th: "โดมสุริยะฤดูใบไม้ผลินิรันดร์", en: "Eternal Sunshine Dome" },
+    desc: { ja: "総資産5,000万円または月間配当30万円で解放！氷河期を完全に克服する究極の楽園ドーム！", th: "ปลดล็อกเมื่อสินทรัพย์ ≥ 50 ล้าน หรือ ปันผล ≥ 3 แสน/ด. พิชิตยุคน้ำแข็งอย่างสมบูรณ์!", en: "Unlocked at ¥50M assets or ¥300k/mo dividends—conquers the eternal frost forever!" },
+    tiers: {
+      ja: ["試作サンシェード", "ソーラーグラスドーム", "常春パレスドーム", "天空インフィニティ庭園", "完全FIREユートピア"],
+      th: ["โดมต้นแบบ", "โดมกระจกสุริยะ", "วังฤดูใบไม้ผลิ", "สวนลอยฟ้า", "ยูโทเปีย FIRE สมบูรณ์แบบ"],
+      en: ["Solar Canopy", "Crystal Sun Dome", "Spring Palace Dome", "Sky Utopia Garden", "Absolute FIRE Eden"]
+    }
+  }
+];
+
+export const TOWN_DECOS = [
+  {
+    id: "path", icon: "🛤️", cost: 20, score: 3, heat: 1,
+    name: { ja: "加熱スチーム舗装路", th: "ถนนไอน้ำละลายหิมะ", en: "Heated Steam Road" },
+    desc: { ja: "配管が通った雪を溶かす鉄板＆石畳の道（+1℃）", th: "ถนนท่อไอน้ำละลายหิมะเชื่อมทั่วเมือง (+1℃)", en: "Pipe-heated steel walkway melting snow (+1°C)" }
+  },
+  {
+    id: "palm", icon: "🔥", cost: 35, score: 5, heat: 3,
+    name: { ja: "街角スチームヒーター", th: "ฮีตเตอร์ไอน้ำริมทาง", en: "Street Steam Hub" },
+    desc: { ja: "周囲を赤々と照らし街を暖める小型ボイラー（+3℃）", th: "เตาให้ความร้อนขนาดเล็กช่วยเพิ่มอุณหภูมิเมือง (+3℃)", en: "Compact glowing brass heater warming nearby blocks (+3°C)" }
+  },
+  {
+    id: "flower", icon: "🌲", cost: 45, score: 7, heat: 1,
+    name: { ja: "雪国のモミの木＆ランタン", th: "ต้นสนหิมะ & โคมไฟอุ่น", en: "Frost Pine & Lanterns" },
+    desc: { ja: "温かいランタンが灯る希望のシンボル並木（希望UP）", th: "ต้นสนประดับโคมไฟสีทอง เติมความหวังให้ชาวเมือง", en: "Snow-dusted evergreen hung with warm hopeful lanterns" }
+  },
+  {
+    id: "pond", icon: "♨️", cost: 75, score: 12, heat: 4,
+    name: { ja: "凍らない地熱湯池", th: "บ่อน้ำพุร้อนใต้พิภพ", en: "Geothermal Hot Pool" },
+    desc: { ja: "エメラルドの湯気が立つ癒やしの地熱プール（+4℃）", th: "สระน้ำแร่สีมรกตมีไอน้ำลอยกรุ่น เพิ่มความอุ่น (+4℃)", en: "Steaming turquoise thermal pool (+4°C)" }
+  }
+];
+
+export const TOWN_SYNERGIES = [
+  {
+    id: "slow_life", pair: ["home", "farm"], icon: "🌿", scoreBonus: 35, harvestPct: 15,
+    name: { ja: "炉心直結・自給自足ライン", th: "สายส่งไอน้ำเรือนกระจก", en: "Core-Fed Hothouse Link" },
+    desc: { ja: "中央ジェネレーター ＋ 温室ドームを隣接配置", th: "วางเตาปฏิกรณ์กลางติดกับโดมเรือนกระจก", en: "Place Central Generator next to Steam Hothouse" }
+  },
+  {
+    id: "morning_st", pair: ["cafe", "bakery"], icon: "🥖", scoreBonus: 45, harvestPct: 20,
+    name: { ja: "ポカポカ配給ストリート", th: "ถนนอาหารอุ่นใจ", en: "Warm Rations Boulevard" },
+    desc: { ja: "ホットスープ＆カフェ ＋ 蒸気オーブン工場を隣接", th: "วางโรงครัวซุปร้อนติดกับโรงอบขนมปัง", en: "Place Hot Soup Cafe next to Steam Bakery" }
+  },
+  {
+    id: "culture_park", pair: ["park", "library"], icon: "⚙️", scoreBonus: 55, harvestPct: 20,
+    name: { ja: "断熱インテリジェンス区", th: "โซนที่พักและศูนย์วิจัย", en: "Insulated Tech District" },
+    desc: { ja: "断熱ドーム住宅 ＋ 蒸気工学ラボを隣接", th: "วางโดมที่พักติดกับสถาบันวิจัยไอน้ำ", en: "Place Dome Housing next to Steam Tech Lab" }
+  },
+  {
+    id: "marina_view", pair: ["harbor", "lighthouse"], icon: "🚢", scoreBonus: 75, harvestPct: 25,
+    name: { ja: "極海・砕氷ロジスティクス網", th: "เครือข่ายท่าเรือตัดน้ำแข็ง", en: "Arctic Supply Lifeline" },
+    desc: { ja: "砕氷貿易ドック ＋ 希望のサーチライト塔を隣接", th: "วางท่าเรือตัดน้ำแข็งติดกับหอคอยไฟฉาย", en: "Place Icebreaker Dock next to Beacon Tower" }
+  },
+  {
+    id: "spa_resort", pair: ["onsen", "resort"], icon: "♨️", scoreBonus: 90, harvestPct: 30,
+    name: { ja: "極上サーマル・レジデンス街", th: "ย่านสปาและตึกน้ำอุ่นหรู", en: "Grand Thermal Residence" },
+    desc: { ja: "地熱スチーム大浴場 ＋ 温水スカイタワーを隣接", th: "วางโรงอาบน้ำพุร้อนติดกับสกายทาวเวอร์", en: "Place Geothermal Bath next to Sky Tower" }
+  },
+  {
+    id: "fire_crown", pair: ["tower", "villa"], icon: "☀️", scoreBonus: 140, harvestPct: 40,
+    name: { ja: "氷河期完全克服モニュメント", th: "อนุสรณ์พิชิตยุคน้ำแข็ง", en: "Frost-Breaker Utopia" },
+    desc: { ja: "巨大サーマル塔 ＋ サンシャインドームを隣接", th: "วางหอคอยความร้อนยักษ์ติดกับโดมสุริยะ", en: "Place Mega Thermal Spire next to Sunshine Dome" }
+  }
+];
+
+export const TOWN_LAWS = [
+  {
+    id: "law_soup", icon: "🍲", cost: 120, reqRank: 1,
+    discountPct: 8, harvestPct: 0, heatBonus: 2, hopeBonus: 0, discontentMod: 0,
+    name: { ja: "節約スープ配給法", th: "กฎหมายซุปประหยัดพลังงาน", en: "Frugal Soup Act" },
+    desc: { ja: "ムダを削ぎ落とし全建設・開拓コスト常時 -8% ＆ +2℃", th: "ลดค่าก่อสร้างและบุกเบิกถาวร -8% และเพิ่มอุณหภูมิ +2℃", en: "Permanent -8% build & clear cost + 2°C warmth" }
+  },
+  {
+    id: "law_shift", icon: "⚙️", cost: 200, reqRank: 2,
+    discountPct: 0, harvestPct: 22, heatBonus: 0, hopeBonus: 2, discontentMod: 0,
+    name: { ja: "自動積立＆高効率シフト法", th: "กฎหมายกะงานอัตโนมัติ", en: "Auto-DCA Efficiency Act" },
+    desc: { ja: "蒸気タービンを最適化し、毎時の資源コイン収穫 +22%", th: "เพิ่มอัตราผลิตเหรียญทรัพยากรต่อชั่วโมง +22%", en: "Optimizes steam turbines for +22% hourly coin harvest" }
+  },
+  {
+    id: "law_shelter", icon: "🛡️", cost: 280, reqRank: 3,
+    discountPct: 0, harvestPct: 0, heatBonus: 7, hopeBonus: 4, discontentMod: -12,
+    name: { ja: "生活防衛シェルター法", th: "กฎหมายหลุมหลบภัยฉุกเฉิน", en: "Emergency Buffer Law" },
+    desc: { ja: "街の断熱を大幅強化！体感温度 +7℃・不満 -12%", th: "เสริมฉนวนทั้งเมือง! อุณหภูมิ +7℃ และลดความไม่พอใจ -12%", en: "Heavy city insulation: +7°C temperature & -12% discontent" }
+  },
+  {
+    id: "law_cafe", icon: "☕", cost: 360, reqRank: 4,
+    discountPct: 0, harvestPct: 12, heatBonus: 3, hopeBonus: 12, discontentMod: -8,
+    name: { ja: "配当ホットドリンク配給法", th: "กฎหมายเครื่องดื่มอุ่นปันผล", en: "Dividend Warmth Decree" },
+    desc: { ja: "市民へ温かい飲み物を毎日支給！希望 +12%・収穫 +12%", th: "แจกเครื่องดื่มอุ่นทุกวัน! ความหวัง +12% และผลิตเหรียญ +12%", en: "Daily warm drinks for all! +12% Hope & +12% Harvest" }
+  },
+  {
+    id: "law_nisa", icon: "💎", cost: 480, reqRank: 5,
+    discountPct: 12, harvestPct: 15, heatBonus: 2, hopeBonus: 6, discontentMod: -5,
+    name: { ja: "非課税スチーム特区法", th: "กฎหมายเขตเศรษฐกิจปลอดภาษี", en: "Tax-Free Steam Zone" },
+    desc: { ja: "特区認定で建設＆招待コストさらに -12%・収穫 +15%", th: "ลดค่าก่อสร้าง/เชิญเพิ่มอีก -12% และผลิตเหรียญ +15%", en: "Extra -12% build & invite cost + 15% harvest boost" }
+  },
+  {
+    id: "law_festival", icon: "🎆", cost: 680, reqRank: 7,
+    discountPct: 0, harvestPct: 30, heatBonus: 6, hopeBonus: 18, discontentMod: -15,
+    name: { ja: "自由の灯火フェスティバル法", th: "กฎหมายเทศกาลแสงแห่งอิสรภาพ", en: "Beacon of Freedom Festival" },
+    desc: { ja: "希望 +18%・収穫 +30%・+6℃！毎晩オーロラに花火が舞う！", th: "ความหวัง +18%・ผลิต +30%・+6℃ พร้อมจุดพลุเฉลิมฉลอง!", en: "+18% Hope, +30% Harvest, +6°C & nightly celebration fireworks!" }
+  }
+];
+
+export const DAILY_ISLAND_WISHES = [
+  {
+    id: "daily_tx", icon: "📝", reward: 60, target: 1,
+    title: { ja: "今日の家計簿を1件記帳しよう", th: "จดบัญชีรายรับ-รายจ่ายวันนี้ 1 รายการ", en: "Log 1 budget entry today" }
+  },
+  {
+    id: "daily_greet", icon: "💬", reward: 50, target: 2,
+    title: { ja: "島の住民・ペットを2回タップして交流しよう", th: "แตะคุยกับชาวเกาะหรือสัตว์เลี้ยง 2 ครั้ง", en: "Tap island residents or pets 2 times" }
+  },
+  {
+    id: "daily_build", icon: "🏗️", reward: 80, target: 1,
+    title: { ja: "施設を建設・強化、またはデコを1回配置しよう", th: "สร้าง/อัปเกรดอาคาร หรือวางของตกแต่ง 1 ครั้ง", en: "Build, upgrade, or place 1 decoration" }
+  }
+];
+
+export const TOWN_RESIDENTS = [
+  {
+    id: "hero", icon: "🧑", cost: 0, kind: "hero", c1: "#fbbf24", c2: "#38bdf8",
+    name: { ja: "あなた（島長）", th: "คุณ (เจ้าเมือง)", en: "You (Mayor)" },
+    role: { ja: "FIREアイランド開拓者", th: "ผู้บุกเบิกเกาะ FIRE", en: "FIRE Island Pioneer" },
+    lines: {
+      ja: ["今日もコツコツ積立！理想の島に一歩近づいたね！", "配当がチャリンと増えるたび、潮風が気持ちいいなぁ〜", "自分の時間を自分で選べる暮らし、最高だ！"],
+      th: ["ออมและลงทุนวันละนิด เข้าใกล้ชีวิต FIRE อีกก้าวแล้ว!", "ยิ่งเงินปันผลโต ลมทะเลก็ยิ่งเย็นสบาย!", "ชีวิตที่เลือกเวลาของตัวเองได้ ช่างวิเศษจริงๆ!"],
+      en: ["Steady investing every day brings our dream island closer!", "Every dividend payout makes the ocean breeze sweeter!", "Owning your own time is the ultimate luxury!"]
+    }
+  },
+  {
+    id: "shiba", icon: "🐶", cost: 0, kind: "shiba", c1: "#f59e0b", c2: "#fef3c7",
+    name: { ja: "ぽち（節約シバイヌ）", th: "โปจิ (ชิบะประหยัด)", en: "Pochi (Frugal Shiba)" },
+    role: { ja: "ムダ遣い見守り犬", th: "น้องหมาเฝ้ากระเป๋าตังค์", en: "Budget Watchdog" },
+    lines: {
+      ja: ["ワン！今日も固定費チェックバッチリだワン！", "お散歩してたら海辺でコイン見つけたワン！🪙", "無理なく続けるのが一番長続きするワン！"],
+      th: ["โฮ่ง! วันนี้คุมค่าใช้จ่ายได้เยี่ยมมากเลย!", "เดินเล่นริมหาดแล้วเจอเหรียญทองด้วยล่ะ โฮ่ง! 🪙", "ค่อยๆ ทำอย่างสม่ำเสมอคือดีที่สุด โฮ่ง!"],
+      en: ["Woof! Great job keeping expenses in check today!", "Found a shiny coin while sniffing the beach! 🪙", "Slow and steady wins the FIRE race, woof!"]
+    }
+  },
+  {
+    id: "partner", icon: "💑", cost: 140, kind: "partner", c1: "#f472b6", c2: "#fde68a",
+    name: { ja: "パートナー", th: "คู่ชีวิต", en: "Partner" },
+    role: { ja: "一緒にFIREを目指す相棒", th: "คู่หูร่วมทางสู่ FIRE", en: "FIRE Journey Partner" },
+    lines: {
+      ja: ["ふたりで協力すると資産の増えるスピードが2倍だね✨", "今週末は海辺のカフェでのんびり作戦会議しよう！", "NISA枠も一緒にコツコツ埋めていこうね！"],
+      th: ["พอช่วยกันสองคน สินทรัพย์โตไวขึ้นเป็นสองเท่าเลย✨", "สุดสัปดาห์นี้ไปนั่งคาเฟ่ริมทะเลวางแผนกันนะ!", "ค่อยๆ เติมโควตา NISA ไปด้วยกันนะ!"],
+      en: ["Teaming up together doubles our momentum toward FIRE! ✨", "Let's plan our future over coffee at the seaside cafe!", "Step by step, we're building our dream life together!"]
+    }
+  },
+  {
+    id: "cat", icon: "🐱", cost: 160, kind: "cat", c1: "#fb923c", c2: "#ffffff",
+    name: { ja: "みけ（配当三毛猫）", th: "มิเกะ (แมวสามสีปันผล)", en: "Mike (Dividend Cat)" },
+    role: { ja: "ひなたぼっこ達人", th: "ผู้เชี่ยวชาญการอาบแดด", en: "Sunbathing Master" },
+    lines: {
+      ja: ["にゃ〜ん、寝てる間も配当が働いてくれるなんて最高にゃ…", "日向ぼっこしながら複利が育つのを待つにゃ〜", "暴落が来ても慌てず毛づくろいにゃ！"],
+      th: ["เมี้ยว~ เงินปันผลทำงานให้ตอนเรานอนนี่มันฟินสุดๆ...", "นอนอาบแดดรอดอกเบี้ยทบต้นโตไปเรื่อยๆ เมี้ยว~", "ตลาดตกก็ไม่ต้องตกใจ ถือยาวสบายๆ เมี้ยว!"],
+      en: ["Meow~ Earning dividends while napping in the sun is purrfect...", "Just lounging while compound interest does the heavy lifting~", "Market dip? Stay calm and groom your paws, meow!"]
+    }
+  },
+  {
+    id: "barista", icon: "☕", cost: 220, kind: "person", reqBld: "cafe", c1: "#92400e", c2: "#fef3c7",
+    name: { ja: "ケンジ（バリスタ）", th: "เคนจิ (บาริสต้า)", en: "Kenji (Barista)" },
+    role: { ja: "海辺カフェのマスター", th: "เจ้าของคาเฟ่ริมทะเล", en: "Seaside Cafe Master" },
+    lines: {
+      ja: ["挽きたての配当ブレンド、お待たせしました！☕", "月1万円の配当があれば毎日カフェが無料になりますよ！", "いい朝ですね、今日も素敵な一日を！"],
+      th: ["กาแฟปันผลคั่วสดพร้อมเสิร์ฟแล้วครับ! ☕", "แค่มีปันผลเดือนละหมื่น ก็ดื่มกาแฟฟรีได้ทุกวันเลยนะ!", "เช้านี้บรรยากาศดีมาก ขอให้เป็นวันที่ยอดเยี่ยมครับ!"],
+      en: ["Freshly brewed Dividend Blend, coming right up! ☕", "Just ¥10k/mo in dividends covers daily cafe visits!", "What a gorgeous morning on the island!"]
+    }
+  },
+  {
+    id: "parrot", icon: "🦜", cost: 240, kind: "bird", c1: "#10b981", c2: "#facc15",
+    name: { ja: "リターン（南国オウム）", th: "รีเทิร์น (นกแก้วเมืองร้อน)", en: "Return (Island Parrot)" },
+    role: { ja: "複利を叫ぶ鳥", th: "นกแก้วผู้รักดอกเบี้ยทบต้น", en: "Compound Cheerleader" },
+    lines: {
+      ja: ["フクリ！フクリ！長期保有ガチホだピヨ！🦜", "配当再投資で雪だるまが大きくなるピヨ〜！", "島がどんどん豪華になってきたピヨ！"],
+      th: ["ทบต้น! ทบต้น! ถือยาวไม่ขาย จิ๊บๆ! 🦜", "นำปันผลไปลงทุนซ้ำให้พอร์ตโตเป็นสโนว์บอล!", "เกาะของเราสวยอลังการขึ้นทุกวันเลย!"],
+      en: ["COMPOUND! HOLD LONG TERM! Squawk! 🦜", "Reinvest those dividends and watch the snowball roll!", "Our island paradise is looking brighter every day!"]
+    }
+  },
+  {
+    id: "capybara", icon: "🦫", cost: 320, kind: "capybara", reqBld: "onsen", c1: "#b45309", c2: "#fde68a",
+    name: { ja: "ゆず（温泉カピバラ）", th: "ยูซุ (คาปิบาร่าออนเซ็น)", en: "Yuzu (Onsen Capybara)" },
+    role: { ja: "露天風呂の主", th: "เจ้าประจำบ่อออนเซ็น", en: "Hot Spring Regular" },
+    lines: {
+      ja: ["ふぅ〜…ゆず湯に浸かると相場の上下なんてどうでもよくなるね♨️", "心と資産にゆとりがあると、毎日が温泉旅行だよ〜", "のんびりいこう、焦らなくてもちゃんと着くよ。"],
+      th: ["ฟู่ว~ แช่น้ำร้อนส้มยูซุแล้วลืมความผันผวนของหุ้นไปเลย♨️", "พอมีเงินสำรองและใจที่สงบ ทุกวันก็เหมือนวันพักร้อน", "ค่อยเป็นค่อยไป ไม่ต้องรีบ เดี๋ยวก็ถึงเป้าหมายเอง"],
+      en: ["Ahh~ Soaking in yuzu hot springs melts all market stress away ♨️", "Peace of mind is the richest dividend of all~", "Take it slow; steady steps always reach the summit."]
+    }
+  },
+  {
+    id: "baker", icon: "🥐", cost: 360, kind: "person", reqBld: "bakery", c1: "#ec4899", c2: "#fef9c3",
+    name: { ja: "ハナ（パン職人）", th: "ฮานะ (ช่างทำขนมปัง)", en: "Hana (Artisan Baker)" },
+    role: { ja: "マルシェの看板娘", th: "ดาวเด่นตลาดเช้า", en: "Market Star Baker" },
+    lines: {
+      ja: ["焼きたてクロワッサンどうぞ！家計簿おつかれさま🥐", "毎日ちょっとずつの積み重ねが、一番おいしい秘訣よ！", "マルシェも住民が増えて大にぎわいね！"],
+      th: ["ครัวซองต์อบใหม่ร้อนๆ ค่ะ! เก่งมากที่จดบัญชีสม่ำเสมอ🥐", "ความสม่ำเสมอวันละนิดคือเคล็ดลับความสำเร็จเลยนะ!", "ตลาดของเราคึกคักขึ้นเยอะเลย!"],
+      en: ["Fresh warm croissants for our hardworking mayor! 🥐", "A little care every day makes the sweetest recipe!", "The harbor market is thriving with happy smiles!"]
+    }
+  },
+  {
+    id: "guitarist", icon: "🎸", cost: 400, kind: "person", reqBld: "park", c1: "#6366f1", c2: "#38bdf8",
+    name: { ja: "レオ（浜辺のギタリスト）", th: "เลโอ (นักกีตาร์ริมหาด)", en: "Leo (Beach Guitarist)" },
+    role: { ja: "スローライフ音楽家", th: "นักดนตรีสโลว์ไลฟ์", en: "Slow-Life Musician" },
+    lines: {
+      ja: ["サイドFIREしたら好きな音楽を毎日弾くんだ〜♪🎸", "夕暮れの海を見ながら奏でるコードは最高さ！", "働くのも休むのも、自分で決められるってロックだよね！"],
+      th: ["พอถึง Side-FIRE จะเล่นดนตรีที่รักทุกวันเลย~ ♪🎸", "ดีดกีตาร์ชมพระอาทิตย์ตกริมทะเลคือที่สุดแล้ว!", "การเลือกเวลาทำงานและพักผ่อนเองได้นี่แหละเท่สุดๆ!"],
+      en: ["With Side-FIRE, every sunset calls for an acoustic jam ♪🎸", "The rhythm of ocean waves beats any alarm clock!", "Choosing how to spend your days is true freedom!"]
+    }
+  },
+  {
+    id: "captain", icon: "⛵", cost: 480, kind: "person", reqBld: "harbor", c1: "#0284c7", c2: "#f8fafc",
+    name: { ja: "船長ジロウ", th: "กัปตันจิโร่", en: "Captain Jiro" },
+    role: { ja: "サンセット号の船長", th: "กัปตันเรือซันเซ็ต", en: "Harbor Master" },
+    lines: {
+      ja: ["順風満帆！資産という名の帆がしっかり風を受けてるぞ！⛵", "荒波（暴落）の日も羅針盤（長期計画）があれば怖くない！", "次はどの島へクルーズに出かけようか！"],
+      th: ["ลมส่งเต็มใบ! พอร์ตการลงทุนกำลังแล่นฉิวเลย! ⛵", "แม้เจอคลื่นลมแรง แค่มีแผนระยะยาวก็ไม่ต้องกลัว!", "รอบหน้าจะล่องเรือไปเที่ยวเกาะไหนดีล่ะ!"],
+      en: ["Fair winds and smooth sailing on your FIRE voyage! ⛵", "Even in stormy markets, a steady compass keeps us on course!", "Ready to set sail from Sunset Harbor anytime!"]
+    }
+  },
+  {
+    id: "turtle", icon: "🐢", cost: 420, kind: "turtle", c1: "#14b8a6", c2: "#fde047",
+    name: { ja: "カメ吉（黄金ウミガメ）", th: "คาเมะคิจิ (เต่าทะเลทอง)", en: "Kame (Golden Sea Turtle)" },
+    role: { ja: "長期投資の賢者", th: "ปราชญ์แห่งการลงทุนระยะยาว", en: "Long-Term Sage" },
+    lines: {
+      ja: ["急がば回れ…10年、20年と続ける者が最後に笑うのじゃ🐢", "一歩は小さくても、止まらねば必ず海を渡れるぞい。", "甲羅のように堅い生活防衛資金が安心を生むのじゃ！"],
+      th: ["ช้าๆ ได้พร้าเล่มงาม... ผู้ที่อดทน 10-20 ปีคือผู้ชนะตัวจริง🐢", "ก้าวเล็กๆ ที่ไม่หยุดเดิน ย่อมข้ามมหาสมุทรได้เสมอ", "เงินสำรองฉุกเฉินที่แข็งแกร่งคือเกราะคุ้มกันชีวิต!"],
+      en: ["Slow and steady... 10 to 20 years of patience wins the sea 🐢", "Tiny steps taken consistently cross entire oceans.", "A strong emergency fund is your sturdiest shell!"]
+    }
+  },
+  {
+    id: "dolphin", icon: "🐬", cost: 620, kind: "dolphin", reqBld: "harbor", c1: "#38bdf8", c2: "#e0f2fe",
+    name: { ja: "ルナ（幸運のイルカ）", th: "ลูน่า (โลมานำโชค)", en: "Luna (Lucky Dolphin)" },
+    role: { ja: "入江を跳ねる守護神", th: "โลมาผู้พิทักษ์อ่าว", en: "Bay Guardian" },
+    lines: {
+      ja: ["キュイッ！島の海がキラキラ輝いてるよ！🐬✨", "FIREまであと少し！波に乗ってジャンプしよう！", "満月の夜に海辺を見に来てね！"],
+      th: ["กิ๊ว! ทะเลรอบเกาะเปล่งประกายสวยงามมาก! 🐬✨", "ใกล้ถึงเป้าหมาย FIRE แล้ว กระโดดโต้คลื่นไปด้วยกัน!", "คืนพระจันทร์เต็มดวงแวะมาดูทะเลด้วยนะ!"],
+      en: ["Eee! The waters around our island are sparkling bright! 🐬✨", "Ride the wave of financial freedom—splash!", "Check out the moonlight shimmering on the bay tonight!"]
+    }
+  }
+];
+
 export const DIVIDEND_MILESTONES = [
   { id: "dm1", monthly: 1000, icon: "☕", label: { ja: "カフェ・サブスク無料", th: "ค่ากาแฟ/สตรีมมิ่งฟรี", en: "Free Coffee & Sub" } },
   { id: "dm2", monthly: 5000, icon: "📱", label: { ja: "スマホ通信費カバー", th: "คลุมค่าเน็ตมือถือ", en: "Mobile Bill Covered" } },
@@ -219,18 +614,18 @@ export const ETF_PRESETS = [
 ];
 
 export const TROPHIES = [
-  { id: "first_tx", icon: "📝", name: { ja: "冒険の第一歩", th: "ก้าวแรก", en: "First Step" }, desc: { ja: "家計簿を1件記録", th: "บันทึกรายการแรก", en: "Record 1 entry" } },
-  { id: "asset_100", icon: "🥉", name: { ja: "資産100万円", th: "สินทรัพย์ 1 ล้าน", en: "¥1M Club" }, desc: { ja: "総資産100万円到達", th: "ถึง 1 ล้านเยน", en: "Reach ¥1M assets" } },
-  { id: "asset_500", icon: "🥈", name: { ja: "資産500万円", th: "สินทรัพย์ 5 ล้าน", en: "¥5M Club" }, desc: { ja: "総資産500万円到達", th: "ถึง 5 ล้านเยน", en: "Reach ¥5M assets" } },
-  { id: "asset_1000", icon: "🥇", name: { ja: "大台1,000万円", th: "สินทรัพย์ 10 ล้าน", en: "¥10M Club" }, desc: { ja: "総資産1,000万円突破", th: "ทะลุ 10 ล้านเยน", en: "Reach ¥10M assets" } },
-  { id: "asset_3000", icon: "💎", name: { ja: "黄金の聖騎士 (3,000万)", th: "พาลาดินทองคำ (30 ล้าน)", en: "Golden Paladin (¥30M)" }, desc: { ja: "総資産3,000万円突破", th: "ทะลุ 30 ล้านเยน", en: "Reach ¥30M assets" } },
-  { id: "asset_5000", icon: "👑", name: { ja: "伝説のFIRE王 (5,000万)", th: "ราชา FIRE ในตำนาน (50 ล้าน)", en: "Legendary FIRE King (¥50M)" }, desc: { ja: "総資産5,000万円突破", th: "ทะลุ 50 ล้านเยน", en: "Reach ¥50M assets" } },
+  { id: "first_tx", icon: "📝", name: { ja: "節約・資産形成の第一歩", th: "ก้าวแรกสู่ FIRE", en: "First Step" }, desc: { ja: "家計簿を1件記録", th: "บันทึกรายการแรก", en: "Record 1 entry" } },
+  { id: "asset_100", icon: "🥉", name: { ja: "資産100万円（生活防衛クリア）", th: "สินทรัพย์ 1 ล้าน", en: "¥1M Emergency Buffer" }, desc: { ja: "総資産100万円到達", th: "ถึง 1 ล้านเยน", en: "Reach ¥1M assets" } },
+  { id: "asset_500", icon: "🥈", name: { ja: "資産500万円（ゆとり暮らし）", th: "สินทรัพย์ 5 ล้าน", en: "¥5M Comfort Tier" }, desc: { ja: "総資産500万円到達", th: "ถึง 5 ล้านเยน", en: "Reach ¥5M assets" } },
+  { id: "asset_1000", icon: "🥇", name: { ja: "大台1,000万円（自由人）", th: "สินทรัพย์ 10 ล้าน", en: "¥10M Freedom Club" }, desc: { ja: "総資産1,000万円突破", th: "ทะลุ 10 ล้านเยน", en: "Reach ¥10M assets" } },
+  { id: "asset_3000", icon: "💎", name: { ja: "資産3,000万円（準富裕層）", th: "สินทรัพย์ 30 ล้าน", en: "¥30M Semi-FIRE Tier" }, desc: { ja: "総資産3,000万円突破", th: "ทะลุ 30 ล้านเยน", en: "Reach ¥30M assets" } },
+  { id: "asset_5000", icon: "👑", name: { ja: "資産5,000万円（FIREオーナー）", th: "สินทรัพย์ 50 ล้าน (เจ้าของเกาะ FIRE)", en: "¥50M FIRE Owner" }, desc: { ja: "総資産5,000万円突破", th: "ทะลุ 50 ล้านเยน", en: "Reach ¥50M assets" } },
   { id: "div_10k", icon: "🌱", name: { ja: "配当 月1万円", th: "ปันผล 1 หมื่น/ด.", en: "¥10k/mo Div" }, desc: { ja: "予想月間配当1万円以上", th: "ปันผล ≥ 1 หมื่น/ด.", en: "Monthly div ≥ ¥10k" } },
   { id: "div_50k", icon: "🌳", name: { ja: "配当 月5万円", th: "ปันผล 5 หมื่น/ด.", en: "¥50k/mo Div" }, desc: { ja: "予想月間配当5万円以上", th: "ปันผล ≥ 5 หมื่น/ด.", en: "Monthly div ≥ ¥50k" } },
-  { id: "hatch_1", icon: "🥚", name: { ja: "タマゴ孵化師", th: "นักฟักไข่", en: "Egg Hatcher" }, desc: { ja: "タマゴを1回孵化", th: "ฟักไข่ 1 ครั้ง", en: "Hatch 1 egg" } },
-  { id: "evo_1", icon: "✨", name: { ja: "覚醒の導き手", th: "ผู้ปลุกพลังวิวัฒนาการ", en: "Evolution Master" }, desc: { ja: "仲間モンスターを進化させる", th: "วิวัฒนาการมอนสเตอร์ 1 ตัว", en: "Evolve a companion monster" } },
-  { id: "boss_5f", icon: "🐉", name: { ja: "5Fボス撃破", th: "พิชิตบอส 5F", en: "5F Boss Slayer" }, desc: { ja: "ダンジョン5F突破", th: "ผ่านชั้น 5F", en: "Clear Floor 5" } },
-  { id: "guild_1", icon: "🍺", name: { ja: "ギルドの絆", th: "มิตรภาพกิลด์", en: "Guild Bond" }, desc: { ja: "酒場に仲間を1人招待", th: "เชิญเพื่อนเข้าโรงเตี๊ยม 1 คน", en: "Invite 1 friend to Guild Tavern" } },
+  { id: "town_build_1", icon: "📈", name: { ja: "デイトレ初利確", th: "ทำกำไรเดย์เทรดครั้งแรก", en: "First Winning Trade" }, desc: { ja: "自宅PCデイトレードで初利確を達成", th: "ปิดกำไรจากหน้าจอเดย์เทรด PC ที่บ้าน", en: "Close your first profitable Home PC day-trade" } },
+  { id: "town_lv_10", icon: "🧠", name: { ja: "成長する投資家", th: "นักลงทุนสายพัฒนา", en: "Rising Investor" }, desc: { ja: "投資ライフの合計能力Lv（稼ぐ・投資眼・握力）が10に到達", th: "เลเวลสกิลรวม (หาเงิน/สายตา/มือเพชร) ถึง 10", en: "Reach 10 combined investor stat levels" } },
+  { id: "town_residents_5", icon: "🌳", name: { ja: "投資スキル達人", th: "เซียนสกิลการลงทุน", en: "Investor Skill Master" }, desc: { ja: "投資パッシブスキルを3つ以上習得", th: "ปลดล็อกสกิลการลงทุน 3 อย่างขึ้นไป", en: "Unlock 3+ passive investor skills" } },
+  { id: "guild_1", icon: "☕", name: { ja: "投資家仲間の絆", th: "มิตรภาพนักลงทุน", en: "Lounge Connection" }, desc: { ja: "投資家ラウンジに仲間を1人招待", th: "เชิญเพื่อนเข้าเลานจ์นักลงทุน 1 คน", en: "Invite 1 friend to the Investors Lounge" } },
   { id: "fire_100", icon: "🌟", name: { ja: "完全FIRE達成", th: "อิสรภาพ 100%", en: "Full FIRE" }, desc: { ja: "生活費カバー率100%", th: "ปันผลคลุม 100%", en: "100% expense cover" } }
 ];
 
@@ -249,3 +644,434 @@ export const DEFAULT_QUICK_PRESETS = [
   { id: "qp5", icon: "💎", label: "NISAつみたて", type: "invest", category: "新NISAつみたて枠", amount: 30000, payer: "shared" },
   { id: "qp6", icon: "☕", label: "カフェ・趣味", type: "expense", category: "趣味 / Hobby", amount: 600, payer: "self" }
 ];
+
+// =========================================================================
+// INVEST LIFE (PUNCH CLUB-STYLE INVESTOR LIFE & DAY-TRADE PC SIMULATION)
+// Pure Investment Rags-to-Riches — Zero Boxing / Zero Combat
+// =========================================================================
+export const CLUB_LOCATIONS = [
+  {
+    id: "home",
+    icon: "🏠",
+    name: { ja: "自宅", th: "บ้าน", en: "Home" },
+    sub: { ja: "PCデイトレ・睡眠・自炊・投資の勉強", th: "เทรด PC・นอนพัก・ทำอาหาร・อ่านหนังสือ", en: "PC Day-Trade, sleep, cook & study" }
+  },
+  {
+    id: "work",
+    icon: "👷",
+    name: { ja: "仕事・現場", th: "งานไซต์ก่อสร้าง", en: "Work Site" },
+    sub: { ja: "土木工事・重機・施工管理で投資元本を稼ぐ", th: "ทำงานก่อสร้างและคุมไซต์เพื่อสะสมทุนลงทุน", en: "Construction labor & site ops to grow capital" }
+  },
+  {
+    id: "town",
+    icon: "🍜",
+    name: { ja: "街・回復", th: "เมือง & พักผ่อน", en: "Town & Rest" },
+    sub: { ja: "食堂・カフェ・銭湯サウナで体力とメンタルを回復", th: "ร้านอาหาร คาเฟ่ และออนเซ็นฟื้นพลัง", en: "Diner, coffee & bathhouse recovery" }
+  }
+];
+
+export const CLUB_ACTIONS = [
+  // HOME
+  {
+    id: "sleep", loc: "home", icon: "😴", anim: "sleep", hours: 4, cost: 0,
+    energy: +68, hunger: -12, mood: +14,
+    earnXp: 0, investXp: 0, holdXp: 0, cashGain: 0, spGain: 0,
+    name: { ja: "睡眠", th: "นอนหลับ", en: "Sleep" },
+    desc: { ja: "体力を大幅回復。自宅グレードが上がると回復量UP", th: "ฟื้นพลังกายมาก ยิ่งบ้านดีขึ้นยิ่งฟื้นเยอะ", en: "Restores energy (scales with home tier)" }
+  },
+  {
+    id: "cook", loc: "home", icon: "🥬", anim: "eat", hours: 2, cost: 15,
+    energy: +6, hunger: +50, mood: +2,
+    earnXp: 0, investXp: 0, holdXp: 40, cashGain: 0, spGain: 0,
+    name: { ja: "節約自炊", th: "ทำอาหารเอง", en: "Home Cook" },
+    desc: { ja: "15Gで満腹回復＆🛡️握力（節約耐性）UP", th: "อิ่มคุ้ม 15G พร้อมฝึก 🛡️มือเพชร", en: "Cheap meal (+50 Hunger) & 🛡️ Hold XP" }
+  },
+  {
+    id: "read", loc: "home", icon: "📖", anim: "study", hours: 3, cost: 0,
+    energy: -18, hunger: -10, mood: 0,
+    earnXp: 0, investXp: 85, holdXp: 24, cashGain: 0, spGain: 1,
+    name: { ja: "投資＆チャート勉強", th: "ศึกษาการลงทุนและกราฟ", en: "Study Markets" },
+    desc: { ja: "🧠投資眼UP（デイトレ予測精度UP）＆ +1 SP", th: "ฝึก 🧠สายตาลงทุน (เดากราฟแม่นขึ้น) +1 SP", en: "Boosts 🧠 Invest Eye accuracy & +1 SP" }
+  },
+  {
+    id: "buy_share", loc: "home", icon: "🏦", anim: "invest", hours: 1, cost: 200, isBuyShare: true,
+    energy: -4, hunger: -2, mood: +10,
+    earnXp: 0, investXp: 35, holdXp: 45, cashGain: 0, spGain: 1,
+    name: { ja: "配当株を1口買い増し", th: "ซื้อหุ้นปันผลเพิ่ม 1 หน่วย", en: "Buy Dividend Stock" },
+    desc: { ja: "毎朝の自動不労所得が永久に +35G/日 UP", th: "เพิ่มปันผลอัตโนมัติทุกเช้า +35G/วัน ถาวร", en: "Permanently adds +35G/day morning dividend" }
+  },
+
+  // WORK (Construction Site / Civil Engineering)
+  {
+    id: "parttime", loc: "work", icon: "⛏️", anim: "work", hours: 4, cost: 0,
+    energy: -26, hunger: -18, mood: -8,
+    earnXp: 58, investXp: 0, holdXp: 14, cashGain: 135, spGain: 0,
+    name: { ja: "土木・資材運び", th: "งานขนวัสดุก่อสร้าง", en: "Site Labor Shift" },
+    desc: { ja: "現場作業で安定して種銭を稼ぐ（💪稼ぐ力UP）", th: "รับเงินชัวร์ 135G+ เป็นทุนลงทุน + 💪XP", en: "Steady 135G+ capital & 💪 Earn XP" }
+  },
+  {
+    id: "sidejob", loc: "work", icon: "🚜", anim: "work", hours: 4, cost: 0, reqStat: { stat: "earn", lv: 3 },
+    energy: -34, hunger: -20, mood: -10,
+    earnXp: 88, investXp: 22, holdXp: 0, cashGain: 240, spGain: 1,
+    name: { ja: "重機オペ・現場班長", th: "ขับรถขุด & หัวหน้าช่าง", en: "Excavator Operator" },
+    desc: { ja: "💪Lv.3〜解放。高日当240G+＆+1 SP", th: "ปลดล็อก 💪Lv.3 รับ 240G+ และ +1 SP", en: "Requires 💪Lv.3. 240G+ capital & +1 SP" }
+  },
+  {
+    id: "biz", loc: "work", icon: "🏗️", anim: "work", hours: 4, cost: 0, reqStat: { stat: "earn", lv: 6 },
+    energy: -38, hunger: -22, mood: -10,
+    earnXp: 120, investXp: 38, holdXp: 18, cashGain: 400, spGain: 2,
+    name: { ja: "現場監督・施工管理", th: "ผู้จัดการโครงการก่อสร้าง", en: "Site Director" },
+    desc: { ja: "💪Lv.6〜解放。超高収入400G+＆+2 SP", th: "ปลดล็อก 💪Lv.6 รับ 400G+ และ +2 SP", en: "Requires 💪Lv.6. 400G+ payout & +2 SP" }
+  },
+
+  // TOWN & REST (Diner + Cafe + Bathhouse combined cleanly!)
+  {
+    id: "soup_meal", loc: "town", icon: "🍜", anim: "eat", hours: 1, cost: 45, isLivingCost: true,
+    energy: +15, hunger: +76, mood: +22,
+    earnXp: 0, investXp: 0, holdXp: 0, cashGain: 0, spGain: 0,
+    name: { ja: "食堂でラーメン定食", th: "กินราเมงร้อนๆ", en: "Diner Ramen Set" },
+    desc: { ja: "満腹+76＆メンタル+22。コスパ抜群の回復飯", th: "อิ่มจุใจ +76 และอารมณ์ดี +22", en: "+76 Hunger & +22 Mood in 1h" }
+  },
+  {
+    id: "investor_coffee", loc: "town", icon: "☕", anim: "eat", hours: 2, cost: 65, isLivingCost: true,
+    energy: +28, hunger: +22, mood: +30,
+    earnXp: 15, investXp: 52, holdXp: 0, cashGain: 0, spGain: 1,
+    name: { ja: "カフェで情報交換", th: "คาเฟ่นักลงทุน", en: "Investor Coffee" },
+    desc: { ja: "リラックスしながら🧠投資眼UP＆+1 SP", th: "พักผ่อนพร้อมเพิ่ม 🧠สายตาลงทุน +1 SP", en: "Restores mood & boosts 🧠 Invest XP +1 SP" }
+  },
+  {
+    id: "onsen_bath", loc: "town", icon: "♨️", anim: "rest", hours: 2, cost: 90, isLivingCost: true,
+    energy: +62, hunger: -6, mood: +62,
+    earnXp: 0, investXp: 0, holdXp: 30, cashGain: 0, spGain: 0,
+    name: { ja: "銭湯＆サウナ", th: "ออนเซ็น & ซาวน่า", en: "Bath & Sauna" },
+    desc: { ja: "体力+62＆メンタル+62を一気に全快リフレッシュ", th: "ฟื้นพลังกาย +62 และอารมณ์ +62 ทันที", en: "Restores +62 Energy & +62 Mood" }
+  }
+];
+
+// 6 Classic Real-World Instruments for the Home PC Day-Trade Minigame!
+// Japanese Blue-Chip Equities, AI Semiconductor, USD/JPY FX, Gold & WTI Crude Oil
+export const TRADE_STOCKS = [
+  {
+    id: "jp_auto",
+    code: "7203",
+    icon: "🚗",
+    unit: "¥",
+    decimals: 0,
+    basePrice: 2850,
+    vol: 0.019,
+    drift: 0.001,
+    divChance: 0.024,
+    riskLevel: 2,
+    name: { ja: "トヨタ自動車", th: "Toyota Motor (7203)", en: "Toyota Motor" },
+    tag: { ja: "日本個別株・輸出主力", th: "หุ้นญี่ปุ่น・ส่งออก", en: "JP Equity · Auto" }
+  },
+  {
+    id: "jp_bank",
+    code: "8306",
+    icon: "🏦",
+    unit: "¥",
+    decimals: 0,
+    basePrice: 1820,
+    vol: 0.022,
+    drift: 0.0012,
+    divChance: 0.032,
+    riskLevel: 2,
+    name: { ja: "三菱UFJ (メガバンク)", th: "MUFG Bank (8306)", en: "MUFG Mega-Bank" },
+    tag: { ja: "日本個別株・利上げ＆配当", th: "หุ้นธนาคาร・รับดอกเบี้ยขึ้น", en: "JP Bank · Yield" }
+  },
+  {
+    id: "jp_semi",
+    code: "8035",
+    icon: "🤖",
+    unit: "¥",
+    decimals: 0,
+    basePrice: 26400,
+    vol: 0.038,
+    drift: 0.0016,
+    divChance: 0.008,
+    riskLevel: 4,
+    name: { ja: "AI・半導体 (東エレク)", th: "หุ้น AI & เซมิคอนดักเตอร์", en: "AI & Semi (8035)" },
+    tag: { ja: "半導体AI・高ボラ成長", th: "ชิป AI ผันผวนแรง", en: "AI Chips · High Vol" }
+  },
+  {
+    id: "usdjpy",
+    code: "USD/JPY",
+    icon: "💱",
+    unit: "¥",
+    decimals: 2,
+    basePrice: 155.0,
+    vol: 0.018,
+    drift: 0.0002,
+    divChance: 0.008,
+    riskLevel: 3,
+    name: { ja: "ドル円 FX", th: "ค่าเงิน USD/JPY", en: "USD/JPY FX" },
+    tag: { ja: "為替王道・日米金利差", th: "เทรดค่าเงิน・ดอกเบี้ย", en: "FX · Rate Spread" }
+  },
+  {
+    id: "xauusd",
+    code: "GOLD",
+    icon: "🥇",
+    unit: "$",
+    decimals: 1,
+    basePrice: 2680.0,
+    vol: 0.025,
+    drift: 0.0012,
+    divChance: 0.0,
+    riskLevel: 3,
+    name: { ja: "ゴールド (金先物)", th: "ทองคำโลก (XAU/USD)", en: "Gold Futures (XAU)" },
+    tag: { ja: "コモディティ・安全資産", th: "ทองคำ・สินทรัพย์ปลอดภัย", en: "Commodity · Safe Haven" }
+  },
+  {
+    id: "wti_oil",
+    code: "WTI",
+    icon: "🛢️",
+    unit: "$",
+    decimals: 2,
+    basePrice: 72.5,
+    vol: 0.036,
+    drift: 0.0004,
+    divChance: 0.0,
+    riskLevel: 4,
+    name: { ja: "WTI 原油先物", th: "น้ำมันดิบ WTI", en: "WTI Crude Oil" },
+    tag: { ja: "コモディティ・資源相場", th: "พลังงาน・ผันผวนสูง", en: "Commodity · Energy" }
+  }
+];
+
+// 3-Tier In-Game Home Upgrade Progression (Start in Shabby 1-Room, Upgrade with Earned G!)
+export const HOME_UPGRADES = [
+  {
+    tier: 0,
+    cost: 0,
+    sleepBonus: 0,
+    moodBonus: 0,
+    tradeBonusPct: 0,
+    name: { ja: "築40年 ボロ1ルーム", th: "ห้องเช่าเก่า 1 ห้อง", en: "Shabby 1-Room Studio" },
+    perk: { ja: "ここから成り上がりスタート！", th: "จุดเริ่มต้นสู่ความมั่งคั่ง!", en: "Start from zero & climb to FIRE!" }
+  },
+  {
+    tier: 1,
+    cost: 4000,
+    sleepBonus: 18,
+    moodBonus: 10,
+    tradeBonusPct: 6,
+    name: { ja: "夜景1LDK書斎", th: "คอนโด 1LDK วิวยามค่ำคืน", en: "Skyline 1LDK Study" },
+    perk: { ja: "睡眠回復+18 / 自宅メンタル+10 / デイトレ利益+6%", th: "นอนฟื้น+18 / อารมณ์+10 / กำไรเทรด+6%", en: "Sleep +18 / Mood +10 / Trade Profit +6%" }
+  },
+  {
+    tier: 2,
+    cost: 20000,
+    sleepBonus: 40,
+    moodBonus: 20,
+    tradeBonusPct: 14,
+    name: { ja: "最上階 FIREペントハウス", th: "เพนท์เฮาส์ FIRE ชั้นบนสุด", en: "Top-Floor FIRE Penthouse" },
+    perk: { ja: "睡眠全回復 / 自宅メンタル+20 / デイトレ利益+14%", th: "นอนฟื้นเต็ม / อารมณ์+20 / กำไรเทรด+14%", en: "Full Sleep / Mood +20 / Trade Profit +14%" }
+  }
+];
+
+// Cross-Market Real-World Macro & Stock Catalysts!
+// `impacts` maps stockId -> +1 (Bullish / LONG) or -1 (Bearish / SHORT)
+export const TRADE_NEWS = [
+  // Cross-Market Macro Events (Real-World Correlations!)
+  {
+    impacts: { jp_bank: +1, usdjpy: -1, jp_auto: -1 },
+    power: 2.2, duration: 4, kind: "policy",
+    ja: "【日銀速報】追加利上げ観測が急浮上！銀行株に買い、ドル円は急激な円高へ",
+    th: "[BOJ ด่วน] ลือขึ้นดอกเบี้ย! หุ้นธนาคาร 8306 พุ่งแรง ส่วน USD/JPY ดิ่งรับเยนแข็ง",
+    en: "[BOJ Alert] Rate-hike signal! MUFG Bank rallies while USD/JPY & exporters drop",
+    tip: { ja: "クロス攻略：8306銀行はLONG、USD/JPY・7203輸出株はSHORTが有利！", th: "กลยุทธ์: LONG 8306 หรือ SHORT USD/JPY & 7203!", en: "Macro Play: LONG 8306 Bank / SHORT USD/JPY & 7203!" }
+  },
+  {
+    impacts: { usdjpy: +1, jp_auto: +1, xauusd: -1 },
+    power: 2.1, duration: 4, kind: "policy",
+    ja: "【米FRB速報】タカ派発言で米金利上昇！ドル円は円安急進、輸出株追い風・金は軟調",
+    th: "[FED ด่วน] ส่งสัญญาณดอกเบี้ยสูง! USD/JPY และ 7203 พุ่ง ส่วนทองคำย่อตัว",
+    en: "[Fed Hawkish] US yields jump! USD/JPY & Toyota rally while Gold pulls back",
+    tip: { ja: "クロス攻略：ドル円＆7203トヨタはLONG、GOLDはSHORTが刺さりやすい！", th: "กลยุทธ์: LONG USD/JPY & 7203 / SHORT GOLD!", en: "Macro Play: LONG USD/JPY & 7203 / SHORT Gold!" }
+  },
+  {
+    impacts: { jp_semi: +1, xauusd: +1, usdjpy: -1 },
+    power: 2.1, duration: 4, kind: "macro",
+    ja: "【米CPI鈍化】インフレ沈静化で利下げ期待！AI半導体＆ゴールドに強い買い資金流入",
+    th: "[CPI สหรัฐชะลอ] ลุ้นลดดอกเบี้ย! หุ้น AI 8035 และทองคำ GOLD พุ่งแรง",
+    en: "[Cool US CPI] Rate-cut bets surge! AI Chips & Gold rally as USD softens",
+    tip: { ja: "クロス攻略：8035 AI半導体＆GOLDはLONG大本命、ドル円はSHORT有利！", th: "กลยุทธ์: LONG 8035 & GOLD / SHORT USD/JPY!", en: "Macro Play: LONG 8035 AI & Gold / SHORT USD/JPY!" }
+  },
+  {
+    impacts: { xauusd: +1, wti_oil: +1, jp_auto: -1 },
+    power: 2.2, duration: 4, kind: "breaking",
+    ja: "【地政学速報】中東情勢が緊迫化！安全資産のゴールド＆原油先物が急騰",
+    th: "[ข่าวด่วนโลก] ตึงเครียดตะวันออกกลาง! ทองคำ GOLD และน้ำมัน WTI พุ่งทะยาน",
+    en: "[Geopolitics] Middle East tensions flare! Safe-haven Gold & WTI Oil spike",
+    tip: { ja: "コモディティ急騰：GOLD＆WTI原油のLONGチャンス！自動車株は警戒", th: "สินค้าโภคภัณฑ์พุ่ง: จังหวะ LONG GOLD & WTI!", en: "Commodity Surge: Prime LONG on Gold & WTI Oil!" }
+  },
+  // 7203 Toyota Motor (JP Blue-Chip Equity)
+  {
+    impacts: { jp_auto: +1 },
+    power: 2.1, duration: 4, kind: "earnings",
+    ja: "【7203 トヨタ】ハイブリッド世界販売が過去最高！上方修正＆大規模自社株買い発表",
+    th: "[7203 Toyota] ยอดขายไฮบริดทำสถิติสูงสุด! ปรับเป้ากำไรขึ้นพร้อมซื้อหุ้นคืน",
+    en: "[7203 Toyota] Record hybrid sales! Guidance hike & massive share buyback",
+    tip: { ja: "7203 強力好材料：王道の上昇トレンド、LONGで素直に乗ろう！", th: "7203 ข่าวดีแรง: เปิด LONG ตามเทรนด์ขาขึ้น!", en: "7203 Strong Bullish: Clean earnings breakout LONG!" }
+  },
+  {
+    impacts: { jp_auto: -1 },
+    power: 1.9, duration: 3, kind: "breaking",
+    ja: "【7203 トヨタ】北米関税引き上げ観測＆部品供給遅延の報道で自動車株に売り圧力",
+    th: "[7203 Toyota] กังวลภาษีนำเข้าสหรัฐและห่วงโซ่อุปทาน แรงขายกดดันหุ้นรถ",
+    en: "[7203 Toyota] US tariff concerns & parts delay weigh on auto shares",
+    tip: { ja: "7203 悪材料：下落トレンド発生、SHORTまたは押し目待ちが有効", th: "7203 ข่าวร้าย: จังหวะ SHORT ระยะสั้น", en: "7203 Bearish: Pullback phase favors SHORT" }
+  },
+  // 8306 MUFG Mega-Bank (JP Equity / Dividend)
+  {
+    impacts: { jp_bank: +1 },
+    power: 2.1, duration: 4, kind: "earnings",
+    ja: "【8306 三菱UFJ】国内金利上昇で利ざや急拡大！過去最高益＆大幅増配サプライズ",
+    th: "[8306 MUFG] กำไรพุ่งทำนิวไฮจากดอกเบี้ยขาขึ้น พร้อมประกาศเพิ่มปันผล!",
+    en: "[8306 MUFG] Record bank profit on rising margins & big dividend hike!",
+    tip: { ja: "8306 強力好材料：株価上昇＋臨時配当チャンス！LONG大本命", th: "8306 ข่าวดีแรง: LONG ลุ้นทั้งราคาและปันผลพิเศษ!", en: "8306 Strong Bullish: Prime LONG & dividend upside!" }
+  },
+  {
+    impacts: { jp_bank: -1 },
+    power: 1.9, duration: 3, kind: "macro",
+    ja: "【8306 三菱UFJ】海外商業用不動産の引当金増加懸念でメガバンクに利益確定売り",
+    th: "[8306 MUFG] แรงขายทำกำไรกลุ่มธนาคารจากความกังวลหนี้เสียต่างประเทศ",
+    en: "[8306 MUFG] Profit-taking hits banks on overseas credit-cost jitters",
+    tip: { ja: "8306 悪材料：短期調整波、SHORTで値幅を狙いやすい局面", th: "8306 ข่าวร้าย: จังหวะ SHORT เก็บกำไรช่วงย่อ", en: "8306 Bearish: Short-term pullback favors SHORT" }
+  },
+  // 8035 AI & Semiconductors
+  {
+    impacts: { jp_semi: +1 },
+    power: 2.4, duration: 4, kind: "earnings",
+    ja: "【8035 AI半導体】米AIデータセンター向け製造装置受注が予想の2倍！買い気配急騰",
+    th: "[8035 AI ชิป] ยอดสั่งซื้อเครื่องจักรผลิตชิป AI พุ่ง 2 เท่า! ราคาพุ่งกระฉูด",
+    en: "[8035 AI Semi] AI data-center equipment orders DOUBLE forecasts! Surge!",
+    tip: { ja: "8035 超好材料：半導体らしい大波！LONGで乗って残り1本で利確しよう", th: "8035 ข่าวดีสุดแรง: เปิด LONG แล้วล็อกกำไรช่วงท้าย!", en: "8035 Mega Bullish: Huge momentum LONG setup!" }
+  },
+  {
+    impacts: { jp_semi: -1 },
+    power: 2.3, duration: 4, kind: "breaking",
+    ja: "【8035 AI半導体】先端半導体製造装置の輸出規制強化が報道！半導体セクター急落",
+    th: "[8035 AI ชิป] ข่าวคุมเข้มส่งออกเทคโนโลยีชิป! แรงเทขายถล่มกลุ่มเซมิ",
+    en: "[8035 AI Semi] Tighter chip-tool export curbs reported! Sharp sell-off",
+    tip: { ja: "8035 超悪材料：ボラ大の急落トレンド、SHORTで大きく獲れる場面", th: "8035 ข่าวร้ายแรง: โอกาส SHORT ทำกำไรก้อนใหญ่!", en: "8035 Strong Bearish: High-momentum SHORT setup!" }
+  },
+  // USD/JPY FX
+  {
+    impacts: { usdjpy: -1 },
+    power: 2.3, duration: 4, kind: "policy",
+    ja: "【USD/JPY】財務省・日銀による為替介入警戒アラート！一気に円高方向へ急落",
+    th: "[USD/JPY] เตือนญี่ปุ่นแทรกแซงค่าเงินเยน! USD/JPY ดิ่งลงอย่างรวดเร็ว",
+    en: "[USD/JPY] Tokyo FX intervention alert! Yen spikes violently lower",
+    tip: { ja: "ドル円急落材料：介入警戒の素直な下落波、SHORT大チャンス！", th: "USD/JPY ขาลงแรง: จังหวะ SHORT ทำกำไรไว!", en: "USD/JPY Bearish: Classic intervention drop — SHORT!" }
+  },
+  // GOLD (Commodity)
+  {
+    impacts: { xauusd: +1 },
+    power: 2.2, duration: 4, kind: "macro",
+    ja: "【GOLD】世界の中央銀行による金準備買い増しが過去最高！金価格が最高値ブレイク",
+    th: "[GOLD] ธนาคารกลางทั่วโลกแห่ซื้อทองคำสะสมทำสถิติใหม่! ทองคำทะลุแนวต้าน",
+    en: "[GOLD] Central banks buy record gold reserves! Bullion breaks all-time high",
+    tip: { ja: "ゴールド好材料：強い上昇ブレイクアウト、LONGでじっくり伸ばそう", th: "GOLD ข่าวดีแรง: ทะลุแนวต้าน เปิด LONG ได้เปรียบ!", en: "Gold Bullish: Clean breakout trend favors LONG!" }
+  },
+  // WTI Crude Oil (Commodity)
+  {
+    impacts: { wti_oil: +1 },
+    power: 2.3, duration: 4, kind: "policy",
+    ja: "【WTI 原油】OPECプラスが協調減産の延長で電撃合意！原油先物が急反発",
+    th: "[WTI น้ำมัน] OPEC+ ตกลงยืดเวลาลดกำลังผลิต! ราคาน้ำมันดิบพุ่งแรง",
+    en: "[WTI Oil] OPEC+ surprises with extended output cuts! Crude rockets higher",
+    tip: { ja: "原油好材料：減産サプライズの上昇波、LONGチャンス！", th: "WTI ข่าวดีแรง: เปิด LONG ตามแรงดีดน้ำมัน!", en: "WTI Bullish: Supply-cut rally favors LONG!" }
+  },
+  {
+    impacts: { wti_oil: -1 },
+    power: 2.2, duration: 4, kind: "macro",
+    ja: "【WTI 原油】米EIA週間原油在庫が予想外の大幅増加！供給過剰懸念で原油急落",
+    th: "[WTI น้ำมัน] สต็อกน้ำมันดิบสหรัฐพุ่งเกินคาดมาก! แรงเทขายกดราคาดิ่ง",
+    en: "[WTI Oil] US EIA crude inventories jump far above forecast! Crude tumbles",
+    tip: { ja: "原油悪材料：在庫増加の教科書的な下落相場、SHORTが有効！", th: "WTI ข่าวร้ายแรง: จังหวะ SHORT ตามตัวเลขสต็อก!", en: "WTI Bearish: Textbook inventory-build SHORT setup!" }
+  }
+];
+
+// 12 Pure Investment & Life Skills (3 Styles x 4 Perks — ZERO Combat!)
+export const CLUB_SKILLS = [
+  // Branch 1: High-Dividend Income Style
+  {
+    id: "sk_morning_boost", branch: "income", icon: "🌅", spCost: 2,
+    name: { ja: "増配サプライズ", th: "โบนัสปันผลเพิ่มขึ้น", en: "Dividend Hike" },
+    desc: { ja: "毎朝の自動不労所得キャッシュが +40% 増量！", th: "เพิ่มรายได้ปันผลทุกเช้าอีก +40%!", en: "Boosts daily morning passive dividend by +40%" }
+  },
+  {
+    id: "sk_div_drop", branch: "income", icon: "💰", spCost: 3,
+    name: { ja: "保有中・臨時配当ボーナス", th: "โบนัสปันผลพิเศษระหว่างถือ", en: "Intraday Dividend Drop" },
+    desc: { ja: "デイトレで株を保有中、高確率で臨時配当キャッシュが入る！", th: "รับโบนัสปันผลพิเศษระหว่างถือหุ้นในหน้าจอเดย์เทรด!", en: "Frequent surprise dividend cash drops while holding positions!" }
+  },
+  {
+    id: "sk_share_disc", branch: "income", icon: "🏦", spCost: 4,
+    name: { ja: "NISA優遇・配当株20%OFF", th: "ส่วนลดซื้อหุ้นปันผล -20%", en: "Tax-Free Share Discount" },
+    desc: { ja: "自宅の「配当株買い増し」費用が常時 200G → 160G", th: "ลดราคาซื้อหุ้นปันผลจาก 200G เหลือ 160G", en: "Cuts Dividend Stock purchase cost from 200G to 160G" }
+  },
+  {
+    id: "sk_snowball", branch: "income", icon: "❄️", spCost: 5,
+    name: { ja: "複利スノーボール極意", th: "เคล็ดลับดอกเบี้ยทบต้น", en: "Compound Snowball" },
+    desc: { ja: "毎朝の配当がさらに +35% ＆ 自宅でのメンタル回復UP！", th: "เพิ่มปันผลเช้าอีก +35% และฟื้นอารมณ์ที่บ้านดีขึ้น!", en: "Extra +35% morning dividends & boosted mood recovery!" }
+  },
+
+  // Branch 2: Day-Trade & Chart Analysis Style
+  {
+    id: "sk_signal_radar", branch: "index", icon: "📡", spCost: 2,
+    name: { ja: "チャート予測レーダー", th: "เรดาร์คาดการณ์กราฟ", en: "Trend Signal Radar" },
+    desc: { ja: "デイトレ画面でニュース＆トレンドの先読み精度が大幅UP！", th: "เพิ่มความแม่นยำสัญญาณคาดการณ์กราฟเดย์เทรดอย่างมาก!", en: "Major boost to Day-Trade trend & news prediction accuracy!" }
+  },
+  {
+    id: "sk_low_spread", branch: "index", icon: "✂️", spCost: 3,
+    name: { ja: "ゼロ手数料プロ口座", th: "บัญชีโปรไร้ค่าธรรมเนียม", en: "Zero-Fee Pro Account" },
+    desc: { ja: "デイトレ売買時のスリッページ・手数料を完全カット！", th: "ตัดค่าธรรมเนียมและสเปรดในการซื้อขายเดย์เทรดเป็น 0!", en: "Eliminates trading slippage & commission fees completely!" }
+  },
+  {
+    id: "sk_trend_bonus", branch: "index", icon: "📈", spCost: 4,
+    name: { ja: "利確マスター (+18%利益)", th: "เซียนทำกำไร (+18%)", en: "Profit-Taking Mastery" },
+    desc: { ja: "プラスで利益確定した際、トレード利益が自動で +18% 増量！", th: "เมื่อขายทำกำไรเป็นบวก รับโบนัสกำไรเพิ่มอีก +18%!", en: "+18% bonus profit every time you close a winning trade!" }
+  },
+  {
+    id: "sk_stop_guard", branch: "index", icon: "🛡️", spCost: 5,
+    name: { ja: "自動逆指値プロテクト", th: "ระบบ Stop-Loss ป้องกันพอร์ต", en: "Auto Stop-Loss Shield" },
+    desc: { ja: "損切り時の損失を自動で -30% 軽減＆暴落メンタル消費ゼロ！", th: "ลดขาดทุนเมื่อคัตลอสลง -30% และไม่เสียอารมณ์!", en: "Reduces realized trade losses by 30% with zero mood drop!" }
+  },
+
+  // Branch 3: Hustle & Wealth Rising Style
+  {
+    id: "sk_hustle_pay", branch: "growth", icon: "💵", spCost: 2,
+    name: { ja: "副業スキル単価UP", th: "อัปค่าตัวงานเสริม", en: "High-Ticket Hustle" },
+    desc: { ja: "仕事＆副業で稼ぐ投資元本が常に +30% アップ！", th: "เพิ่มทุนตั้งต้นที่ได้จากงานและงานเสริม +30% ถาวร!", en: "+30% capital earned from all Work & Side Hustles!" }
+  },
+  {
+    id: "sk_fast_learn", branch: "growth", icon: "🧠", spCost: 3,
+    name: { ja: "超速インプット脳", th: "สมองเรียนรู้ความเร็วสูง", en: "Hyper-Learning Mind" },
+    desc: { ja: "すべての勉強・仕事・街でのステータスXP獲得 +35%！", th: "รับค่าประสบการณ์ฝึกฝนทุกอย่างเพิ่มขึ้น +35%!", en: "+35% XP gain across all study, work & town actions!" }
+  },
+  {
+    id: "sk_frugal_life", branch: "growth", icon: "🍜", spCost: 4,
+    name: { ja: "最強の節約術 (-25%)", th: "สุดยอดวิชาประหยัด (-25%)", en: "Master Frugality (-25%)" },
+    desc: { ja: "食堂・カフェ・銭湯スパの生活費がすべて常時 25% OFF！", th: "ลดค่าอาหาร คาเฟ่ และออนเซ็นถาวร -25%!", en: "Permanent 25% discount on all Diner, Cafe & Spa costs!" }
+  },
+  {
+    id: "sk_whale_lot", branch: "growth", icon: "👑", spCost: 5,
+    name: { ja: "大口機関トレーダー眼", th: "สายตานักลงทุนรายใหญ่", en: "Whale Trader Instinct" },
+    desc: { ja: "トレード利確益さらに +20% ＆ 勝ちトレードごとに +1 SP獲得！", th: "โบนัสกำไรเทรดเพิ่มอีก +20% และรับ +1 SP ทุกครั้งที่เทรดชนะ!", en: "Extra +20% winning trade profit & +1 SP per winning trade!" }
+  }
+];
+
+// 8 Pure Wealth & Investor Career Ranks (Zero Combat — Earned by Capital, Trade Profit & Real Assets!)
+export const INVESTOR_RANKS = [
+  { tier: 1, reqScore: 0, icon: "🌱", name: { ja: "ボロ1ルーム見習い投資家", th: "มือใหม่ห้องเช่า", en: "Studio Rookie Investor" } },
+  { tier: 2, reqScore: 600, icon: "📒", name: { ja: "コツコツ種銭ビルダー", th: "นักสะสมทุนตั้งต้น", en: "Capital Builder" } },
+  { tier: 3, reqScore: 1500, icon: "💻", name: { ja: "在宅兼業デイトレーダー", th: "เดย์เทรดเดอร์สายข้างบ้าน", en: "Home-PC Day Trader" } },
+  { tier: 4, reqScore: 3200, icon: "📊", name: { ja: "勝ち越しスイング投資家", th: "นักเทรดกำไรสม่ำเสมอ", en: "Profitable Swing Trader" } },
+  { tier: 5, reqScore: 6500, icon: "💰", name: { ja: "高配当＆デイトレ二刀流", th: "สายผสมปันผลและเทรด", en: "Dual Income & Trade Pro" } },
+  { tier: 6, reqScore: 12000, icon: "🌆", name: { ja: "夜景書斎の専業トレーダー", th: "เทรดเดอร์ฟูลไทม์", en: "Full-Time Pro Trader" } },
+  { tier: 7, reqScore: 25000, icon: "💎", name: { ja: "億り人ファンドオーナー", th: "เจ้าของพอร์ตร้อยล้าน", en: "Elite Portfolio Owner" } },
+  { tier: 8, reqScore: 50000, icon: "👑", name: { ja: "完全FIREペントハウス王", th: "ราชา FIRE เพนท์เฮาส์", en: "FIRE Penthouse Sovereign" } }
+];
+
+// Legacy empty alias to avoid any import breaks
+export const CLUB_LEAGUES = INVESTOR_RANKS;

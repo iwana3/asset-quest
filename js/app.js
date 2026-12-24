@@ -3,11 +3,12 @@
 // =========================================================================
 
 import { createTranslator } from "./i18n.js";
-import { EGGS, EVO_THRESHOLDS, MONSTERS, RARITY_META, TROPHIES, TX_CATS } from "./data.js";
+import { TROPHIES, TX_CATS } from "./data.js";
 import {
   store,
   uid,
   getMonthStr,
+  getLocalDateStr,
   makeFreshState,
   saveState,
   setSaveHook,
@@ -19,9 +20,11 @@ import {
   recomputeAssetFromLots,
   getMergedPresets,
   getStats,
-  getMonsterStats,
-  getMonsterEvoStage,
-  getStatPointSummary,
+  getClubStats,
+  getBudgetStreakBonus,
+  getTownSummary,
+  getDailyLoginStatus,
+  claimDailyLoginBonus,
   fmtMoney,
   esc
 } from "./state.js";
@@ -39,17 +42,31 @@ import {
   manualLoadCloud
 } from "./firebase.js";
 import { Audio, SFX } from "./audio.js";
-import { drawPixelMonster } from "./sprites.js";
 import {
-  px,
-  initDungeonDeps,
-  pickRogueCard,
-  castPixelSpell,
-  resetPixelRun,
-  startPixelLoop,
-  openOfflineChestModal,
-  claimOfflineChest
-} from "./dungeon.js";
+  clubSim,
+  initClubDeps,
+  handleClubCanvasTap,
+  handleClubCanvasMove,
+  handleClubCanvasLeave,
+  setClubLocation,
+  runClubAction,
+  upgradeHome,
+  unlockClubSkill,
+  startClubLoop
+} from "./club.js";
+import {
+  tradeSim,
+  initTradeDeps,
+  selectTradeStock,
+  setTradeSize,
+  setTradeLeverage,
+  setTradeSpeed,
+  toggleTradeRunning,
+  skipNextCandle,
+  buyTradeStock,
+  shortTradeStock,
+  sellTradeStock
+} from "./daytrade.js";
 import { updateFutureSimulatorLive } from "./simulator.js";
 import {
   buildMyInviteCode,
@@ -66,9 +83,8 @@ import {
   renderBudget,
   renderAssets,
   renderAdventure,
+  updateTownCoinHud,
   renderQuests,
-  renderCardChoiceOverlay,
-  renderDeathOverlay,
   renderQuickTxPresetsUI,
   updateTxCats
 } from "./ui.js";
@@ -167,8 +183,9 @@ function loopC() {
 // =========================================================================
 function evaluateTrophies(notify) {
   const st = getStats();
+  const ts = getTownSummary();
   const state = store.state;
-  const hasEvolved = state.adventure.monsters.some((m) => getMonsterEvoStage(m.lb) >= 1);
+  const cs = store.state.club || {};
   const c = {
     first_tx: state.transactions.length >= 1,
     asset_100: st.totalAssets >= 1000000,
@@ -178,9 +195,9 @@ function evaluateTrophies(notify) {
     asset_5000: st.totalAssets >= 50000000,
     div_10k: st.monthlyDiv >= 10000,
     div_50k: st.monthlyDiv >= 50000,
-    hatch_1: state.adventure.monsters.length >= 1,
-    evo_1: hasEvolved,
-    boss_5f: state.adventure.maxFloor >= 5,
+    town_build_1: (cs.tradeWins || 0) >= 1 || ts.builtCount >= 2,
+    town_lv_10: (cs.earnLv || 1) + (cs.investLv || 1) + (cs.holdLv || 1) >= 10 || ts.totalLv >= 10,
+    town_residents_5: (cs.unlockedSkills?.length || 0) >= 3 || ts.residentCount >= 5,
     guild_1: state.guildFriends.length >= 1,
     fire_100: st.coverRate >= 100
   };
@@ -200,7 +217,7 @@ function evaluateTrophies(notify) {
 }
 
 // =========================================================================
-// NAVIGATION & EGG HATCH + EVOLUTION MODAL
+// NAVIGATION & FIRE ISLAND TOWN ACTIONS
 // =========================================================================
 function switchTab(tab) {
   store.currentTab = tab;
@@ -212,83 +229,12 @@ function switchTab(tab) {
   renderCurrentTab();
 }
 
-function hatchEgg(eggId) {
-  const state = store.state;
-  const egg = EGGS.find((e) => e.id === eggId);
-  if (!egg) return;
-  if (state.adventure.gold < egg.cost) {
-    showToast(t("adv.notEnoughG"), "⚠️");
-    return;
-  }
-  state.adventure.gold -= egg.cost;
-  const r = Math.random();
-  let rar = "C";
-  if (r < egg.rates.L) rar = "L";
-  else if (r < egg.rates.L + egg.rates.E) rar = "E";
-  else if (r < egg.rates.L + egg.rates.E + egg.rates.R) rar = "R";
-
-  const pool = MONSTERS.filter((m) => m.r === rar);
-  const picked = pool[Math.floor(Math.random() * pool.length)];
-  const ex = state.adventure.monsters.find((m) => m.id === picked.id);
-
-  let evolvedNow = false;
-  let newEvoStage = 0;
-  let meta = `[${rar}] HP ${picked.hp} / ATK ${picked.atk}`;
-
-  if (ex) {
-    const prevStage = getMonsterEvoStage(ex.lb);
-    ex.lb++;
-    newEvoStage = getMonsterEvoStage(ex.lb);
-    evolvedNow = newEvoStage > prevStage && EVO_THRESHOLDS.includes(ex.lb);
-    const updatedStats = getMonsterStats(picked.id);
-    meta = `${t("adv.lb")} +${ex.lb} → HP ${updatedStats.hp} / ATK ${updatedStats.atk}`;
-  } else {
-    state.adventure.monsters.push({ id: picked.id, lb: 0 });
-    if (state.adventure.party.length < 3) state.adventure.party.push(picked.id);
-  }
-
-  const mStats = getMonsterStats(picked.id);
-
-  if (evolvedNow) {
-    // Show Evolution Reveal Modal!
-    const rMeta = RARITY_META[mStats.effectiveRarity] || RARITY_META.R;
-    document.getElementById("evoTitle").textContent = t("adv.evoModalTitle");
-    document.getElementById("evoSub").textContent = t("adv.evoModalSub");
-    document.getElementById("evoName").textContent = `${newEvoStage >= 2 ? "👑 " : "✨ "}${picked.name[state.lang]}`;
-    document.getElementById("evoMeta").innerHTML = `<span class="px-2 py-0.5 rounded border text-xs font-bold ${rMeta.cls}">${rMeta.label}</span> <span>HP ${mStats.hp} / ATK ${mStats.atk}</span>`;
-    const cv = document.getElementById("evoPreviewCanvas");
-    const ctx = cv.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    drawPixelMonster(ctx, mStats, 18, 26, 5, performance.now(), false);
-    cv.classList.remove("animate-evo-flash");
-    void cv.offsetWidth;
-    cv.classList.add("animate-evo-flash");
-
-    const em = document.getElementById("evoModal");
-    em.classList.remove("hidden");
-    em.classList.add("flex");
-    SFX.play("evolve");
-    launchConfetti(90);
-  } else {
-    // Regular Hatch Reveal Modal
-    document.getElementById("hatchName").textContent = picked.name[state.lang];
-    document.getElementById("hatchMeta").textContent = meta;
-    const cv = document.getElementById("hatchPreviewCanvas");
-    const ctx = cv.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    drawPixelMonster(ctx, mStats, 18, 26, 5, performance.now(), false);
-    const hm = document.getElementById("hatchModal");
-    hm.classList.remove("hidden");
-    hm.classList.add("flex");
-    SFX.play("hatch");
-    if (rar === "E" || rar === "L") launchConfetti(60);
-  }
-
-  saveState();
-  evaluateTrophies(true);
-  renderAdventure();
+function awardInvestCoins(amount) {
+  const streak = getBudgetStreakBonus();
+  const base = Math.max(10, Math.floor(amount / 1000) * 10);
+  const g = Math.round(base * streak.goldMult);
+  store.state.adventure.gold += g;
+  return g;
 }
 
 // =========================================================================
@@ -524,6 +470,91 @@ function deleteLot(lotId) {
 }
 
 // =========================================================================
+// 7-DAY CONSECUTIVE DAILY LOGIN BONUS MODAL
+// =========================================================================
+function renderLoginBonusModalBody() {
+  const lb = getDailyLoginStatus();
+  document.getElementById("lbTitle").textContent = t("loginBonus.title");
+  document.getElementById("lbDesc").textContent = t("loginBonus.desc");
+  document.getElementById("lbStreakBadge").textContent = t("loginBonus.streakBadge", {
+    days: lb.claimedToday ? lb.currentStreak : lb.nextStreak
+  });
+  const wb = document.getElementById("lbWeekBadge");
+  if (lb.rankMult > 1 || lb.weekMult > 1) {
+    wb.classList.remove("hidden");
+    wb.textContent = `資産Rank ${lb.rankLv} ×${lb.rankMult.toFixed(2)}${lb.weekMult > 1 ? ` · 週×${lb.weekMult.toFixed(2)}` : ""}`;
+  } else {
+    wb.classList.add("hidden");
+  }
+
+  const grid = document.getElementById("loginBonusGrid");
+  grid.innerHTML = lb.days
+    .map((d) => {
+      const isDay7 = d.day === 7;
+      const spanCls = isDay7 ? "col-span-2" : "";
+      const boxCls = d.claimed
+        ? "bg-emerald-950/50 border-emerald-400/60"
+        : d.isToday
+        ? "bg-gradient-to-br from-amber-500/25 via-amber-900/40 to-slate-900 border-amber-300 shadow-lg animate-pulse-gold"
+        : isDay7
+        ? "bg-gradient-to-br from-violet-950/60 to-amber-950/40 border-amber-400/50"
+        : "bg-slate-900/75 border-slate-700/70";
+      return `<div class="${spanCls} relative rounded-xl border p-2.5 flex flex-col items-center justify-between gap-1 ${boxCls}">
+        <div class="flex items-center justify-between w-full text-[10px]">
+          <span class="font-rpg font-bold ${d.isToday ? "text-amber-300" : "text-slate-400"}">${t("loginBonus.dayLabel", { d: d.day })}</span>
+          ${
+            d.claimed
+              ? `<span class="text-emerald-300 font-bold">✅ ${t("loginBonus.claimedBadge")}</span>`
+              : d.isToday
+              ? `<span class="px-1 rounded bg-amber-400 text-slate-950 font-rpg text-[9px] font-bold">${t("loginBonus.todayBadge")}</span>`
+              : ""
+          }
+        </div>
+        <div class="${isDay7 ? "text-2xl" : "text-xl"}">${isDay7 ? "👑" : d.claimed ? "✨" : "🪙"}</div>
+        <div class="font-rpg text-xs sm:text-sm font-bold ${d.claimed ? "text-emerald-300" : d.isToday ? "text-amber-200" : "text-slate-200"}">+${d.reward.toLocaleString()}G</div>
+      </div>`;
+    })
+    .join("");
+
+  const btn = document.getElementById("loginBonusClaimBtn");
+  if (lb.canClaim) {
+    btn.disabled = false;
+    btn.className =
+      "flex-1 rpg-btn py-2.5 rounded-lg bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 font-bold text-xs sm:text-sm shadow-lg";
+    btn.textContent = t("loginBonus.claimBtn", { d: lb.activeDay, g: lb.todayReward.toLocaleString() });
+  } else {
+    btn.disabled = true;
+    btn.className =
+      "flex-1 rpg-btn py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-emerald-300 font-bold text-xs";
+    btn.textContent = t("loginBonus.alreadyClaimedBtn");
+  }
+}
+
+function openLoginBonusModal(autoOnlyIfUnclaimed = false) {
+  const lb = getDailyLoginStatus();
+  if (autoOnlyIfUnclaimed && !lb.canClaim) return false;
+  renderLoginBonusModalBody();
+  const modal = document.getElementById("loginBonusModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  return true;
+}
+
+function claimDailyLogin() {
+  const res = claimDailyLoginBonus();
+  if (!res.ok) return;
+  SFX.play("chest");
+  launchConfetti(65);
+  showToast(
+    t("loginBonus.claimedToast", { d: res.day, g: res.reward.toLocaleString(), streak: res.streak }),
+    "🎁"
+  );
+  renderLoginBonusModalBody();
+  updateTownCoinHud();
+  if (store.currentTab === "adventure") renderAdventure();
+}
+
+// =========================================================================
 // PUBLIC API (window.AQ)
 // =========================================================================
 window.AQ = {
@@ -538,10 +569,6 @@ window.AQ = {
   overwriteCloudWithLocal,
   uploadCloudData,
   manualLoadCloud,
-  pickRogueCard,
-  castPixelSpell,
-  resetPixelRun,
-  hatchEgg,
   updateTxCats,
   openDivScheduleModal,
   updateDivModalPreview,
@@ -551,11 +578,8 @@ window.AQ = {
   openLotModal,
   submitAddLot,
   deleteLot,
-  claimOfflineChest,
-
-  openOfflineChest(force = true) {
-    openOfflineChestModal(force);
-  },
+  openLoginBonusModal,
+  claimDailyLogin,
 
   setLang(l) {
     store.state.lang = l;
@@ -599,54 +623,6 @@ window.AQ = {
     renderCurrentTab();
   },
 
-  allocStat(key, delta) {
-    const valid = ["vit", "str", "agi", "int", "luk"];
-    if (!valid.includes(key)) return;
-    const sp = getStatPointSummary();
-    const add = Math.min(sp.remainSp, Math.max(1, Number(delta) || 1));
-    if (add <= 0) return;
-    if (!store.state.adventure.alloc) {
-      store.state.adventure.alloc = { vit: 0, str: 0, agi: 0, int: 0, luk: 0 };
-    }
-    store.state.adventure.alloc[key] = (store.state.adventure.alloc[key] || 0) + add;
-    if (key === "vit" && !px.dead) {
-      px.hp += add * 18;
-    }
-    saveState();
-    SFX.play("statUp");
-    renderAdventure();
-  },
-
-  resetStatAlloc() {
-    store.state.adventure.alloc = { vit: 0, str: 0, agi: 0, int: 0, luk: 0 };
-    saveState();
-    SFX.play("click");
-    showToast(t("adv.spResetDone"), "🔄");
-    renderAdventure();
-  },
-
-  toggleAutoRetry() {
-    store.state.adventure.autoRetry = !store.state.adventure.autoRetry;
-    if (store.state.adventure.autoRetry && px.dead) {
-      px.autoRetryTimer = 5.0;
-    }
-    saveState();
-    SFX.play("click");
-    renderAdventure();
-  },
-
-  retryAfterDeath() {
-    SFX.play("coin");
-    resetPixelRun();
-    renderAdventure();
-  },
-
-  openStatusFromDeath() {
-    store.advSubTab = "status";
-    SFX.play("click");
-    renderAdventure();
-  },
-
   dismissTutorial() {
     store.state.tutorialDone = true;
     saveState();
@@ -655,7 +631,7 @@ window.AQ = {
 
   finishTutorial(e) {
     e.preventDefault();
-    store.state.heroName = document.getElementById("tutName").value.trim() || "冒険者";
+    store.state.heroName = document.getElementById("tutName").value.trim() || "FIRE投資家";
     store.state.monthlyBudgetTarget = Number(document.getElementById("tutExpense").value) || 200000;
     const initA = Number(document.getElementById("tutAsset").value) || 0;
     store.state.assets =
@@ -734,8 +710,7 @@ window.AQ = {
         payer: p.payer || "shared"
       });
       if (p.type === "invest" || p.type === "saving") {
-        const g = Math.max(10, Math.floor(p.amount / 1000) * 10);
-        store.state.adventure.gold += g;
+        const g = awardInvestCoins(p.amount);
         SFX.play("coin");
         showToast(t("budget.goldEarned", { g }), "🪙");
       } else {
@@ -800,8 +775,7 @@ window.AQ = {
       payer: store.quickTxPayer || "shared"
     });
     if (type === "invest" || type === "saving") {
-      const g = Math.max(10, Math.floor(amount / 1000) * 10);
-      store.state.adventure.gold += g;
+      const g = awardInvestCoins(amount);
       SFX.play("coin");
       showToast(t("budget.goldEarned", { g }), "🪙");
     } else {
@@ -933,8 +907,7 @@ window.AQ = {
       payer: store.selectedPayer || "shared"
     });
     if (type === "invest" || type === "saving") {
-      const g = Math.max(10, Math.floor(amount / 1000) * 10);
-      store.state.adventure.gold += g;
+      const g = awardInvestCoins(amount);
       SFX.play("coin");
       showToast(t("budget.goldEarned", { g }), "🪙");
     } else {
@@ -1215,25 +1188,74 @@ window.AQ = {
     renderAdventure();
   },
 
-  toggleSpeed(btn) {
-    px.speed = px.speed === 1 ? 2 : 1;
-    btn.textContent = px.speed + "x";
-    SFX.play("click");
+  onClubTap(ev) {
+    handleClubCanvasTap(ev);
   },
 
-  toggleAutoSpell() {
-    px.autoSpell = !px.autoSpell;
-    SFX.play("click");
+  onClubMove(ev) {
+    handleClubCanvasMove(ev);
+  },
+
+  onClubLeave() {
+    handleClubCanvasLeave();
+  },
+
+  openDayTradePc() {
+    store.advSubTab = "trade";
+    SFX.play("coin");
     renderAdventure();
   },
 
-  togglePartyMon(mId) {
-    const idx = store.state.adventure.party.indexOf(mId);
-    if (idx >= 0) store.state.adventure.party.splice(idx, 1);
-    else if (store.state.adventure.party.length < 3) store.state.adventure.party.push(mId);
-    saveState();
-    SFX.play("click");
-    renderAdventure();
+  setClubLocation(locId) {
+    setClubLocation(locId);
+  },
+
+  runClubAction(actionId) {
+    runClubAction(actionId);
+  },
+
+  unlockClubSkill(skillId) {
+    unlockClubSkill(skillId);
+  },
+
+  selectTradeStock(stockId) {
+    selectTradeStock(stockId);
+  },
+
+  setTradeSize(pct) {
+    setTradeSize(pct);
+  },
+
+  setTradeLeverage(lev) {
+    setTradeLeverage(lev);
+  },
+
+  setTradeSpeed(spd) {
+    setTradeSpeed(spd);
+  },
+
+  toggleTradeRunning() {
+    toggleTradeRunning();
+  },
+
+  buyTradeStock() {
+    buyTradeStock();
+  },
+
+  shortTradeStock() {
+    shortTradeStock();
+  },
+
+  sellTradeStock(frac = 1.0) {
+    sellTradeStock(frac);
+  },
+
+  skipNextCandle() {
+    skipNextCandle();
+  },
+
+  upgradeHome() {
+    upgradeHome();
   },
 
   // --- Guild Tavern ---
@@ -1246,8 +1268,9 @@ window.AQ = {
   async copyMyGuildCode(withShareText = false) {
     const code = buildMyInviteCode();
     const st = getStats();
+    const cs = getClubStats();
     const text = withShareText
-      ? `⚔️ ASSET QUEST ギルド招待！\nLv.${st.lv} ${store.state.heroName} [${t("jobs")[st.stage]}] / 最高${store.state.adventure.maxFloor}F / 貯蓄率${st.savingsRate.toFixed(1)}% / 配当カバー${st.coverRate.toFixed(1)}%\n招待コード: ${code}\n#ASSETQUEST`
+      ? `📈 FIRE LIFE 投資家ラウンジ招待！\nRank ${st.lv} ${store.state.heroName} [${t("jobs")[st.stage]}] / 投資家Rank ${cs.investorRank?.tier || 1} / 貯蓄率${st.savingsRate.toFixed(1)}% / 配当カバー${st.coverRate.toFixed(1)}%\n招待コード: ${code}\n#FIRELIFE`
       : code;
     try {
       await navigator.clipboard.writeText(text);
@@ -1273,7 +1296,7 @@ window.AQ = {
     inp.value = "";
     SFX.play("victory");
     evaluateTrophies(true);
-    showToast(t(res.updated ? "guild.friendUpdated" : "guild.friendAdded", { name: res.friend.name }), "🍺");
+    showToast(t(res.updated ? "guild.friendUpdated" : "guild.friendAdded", { name: res.friend.name }), "☕");
     renderQuests();
   },
 
@@ -1281,7 +1304,7 @@ window.AQ = {
     const f = addSampleGuildFriend();
     SFX.play("coin");
     evaluateTrophies(true);
-    showToast(t("guild.friendAdded", { name: f.name }), "🍺");
+    showToast(t("guild.friendAdded", { name: f.name }), "☕");
     renderQuests();
   },
 
@@ -1293,7 +1316,7 @@ window.AQ = {
 
   saveProfile(e) {
     e.preventDefault();
-    store.state.heroName = document.getElementById("pfName").value.trim() || "冒険者";
+    store.state.heroName = document.getElementById("pfName").value.trim() || "FIRE投資家";
     store.state.monthlyBudgetTarget = Number(document.getElementById("pfExp").value) || 200000;
     saveState();
     SFX.play("coin");
@@ -1306,7 +1329,13 @@ window.AQ = {
       store.state = makeFreshState(store.state.lang);
       store.state.tutorialDone = true;
       saveState();
-      resetPixelRun();
+      clubSim.busyAction = null;
+      tradeSim.side = null;
+      tradeSim.shares = 0;
+      tradeSim.marginLocked = 0;
+      tradeSim.avgCost = 0;
+      tradeSim.candles = [];
+      tradeSim.recentTrades = [];
       updateHeaderAndNav();
       switchTab("dashboard");
     });
@@ -1314,33 +1343,34 @@ window.AQ = {
 
   downloadStatusCard() {
     const st = getStats();
+    const cs = getClubStats();
     const state = store.state;
     const cv = document.createElement("canvas");
     cv.width = 720;
     cv.height = 400;
     const ctx = cv.getContext("2d");
-    ctx.fillStyle = "#0b1020";
+    ctx.fillStyle = "#0a0c10";
     ctx.fillRect(0, 0, 720, 400);
-    ctx.strokeStyle = "#f59e0b";
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = "#10b981";
+    ctx.lineWidth = 4;
     ctx.strokeRect(12, 12, 696, 376);
-    ctx.fillStyle = "#fbbf24";
-    ctx.font = "bold 30px sans-serif";
-    ctx.fillText("⚔️ ASSET QUEST STATUS", 36, 60);
+    ctx.fillStyle = "#34d399";
+    ctx.font = "bold 28px sans-serif";
+    ctx.fillText("FIRE LIFE · INVESTOR CARD", 36, 58);
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 26px sans-serif";
-    ctx.fillText(`Lv.${st.lv} ${state.heroName}  [${t("jobs")[st.stage]}]`, 36, 115);
+    ctx.fillText(`Rank ${st.lv} ${state.heroName}  [${t("jobs")[st.stage]}]`, 36, 115);
     ctx.fillStyle = "#cbd5e1";
     ctx.font = "20px sans-serif";
     ctx.fillText(`${t("dash.kpiAsset")}: ${fmtMoney(st.totalAssets)}`, 36, 175);
     ctx.fillText(`${t("dash.kpiDiv")}: ${fmtMoney(st.annualDiv)}`, 36, 215);
     ctx.fillText(`${t("dash.kpiCover")}: ${st.coverRate.toFixed(1)}%`, 36, 255);
-    ctx.fillText(`${t("adv.maxFloor")}: ${state.adventure.maxFloor}F  |  🏆 ${state.unlockedTrophies.length}/${TROPHIES.length}`, 36, 305);
+    ctx.fillText(`${t("guild.bestFloor")}: Rank ${cs.investorRank?.tier || 1}  |  🏆 ${state.unlockedTrophies.length}/${TROPHIES.length}`, 36, 305);
     ctx.fillStyle = "#64748b";
     ctx.font = "14px sans-serif";
-    ctx.fillText("#ASSETQUEST", 36, 360);
+    ctx.fillText("#FIRELIFE", 36, 360);
     const a = document.createElement("a");
-    a.download = "asset_quest_card.png";
+    a.download = "fire_life_card.png";
     a.href = cv.toDataURL("image/png");
     a.click();
     SFX.play("coin");
@@ -1361,14 +1391,34 @@ initFirebaseBindings({
   closeModal
 });
 
-initDungeonDeps({
+initClubDeps({
   t,
-  evaluateTrophies,
-  launchConfetti,
+  SFX,
   showToast,
-  closeModal,
-  onCardModalReady: renderCardChoiceOverlay,
-  onDeathOverlayReady: renderDeathOverlay
+  launchConfetti,
+  onOpenDayTrade: () => {
+    store.advSubTab = "trade";
+    renderAdventure();
+  },
+  onStateChanged: () => {
+    evaluateTrophies(true);
+    updateTownCoinHud();
+    if (store.currentTab === "adventure") renderAdventure();
+  }
+});
+
+initTradeDeps({
+  t,
+  SFX,
+  showToast,
+  launchConfetti,
+  onCapitalChanged: () => {
+    evaluateTrophies(true);
+    updateTownCoinHud();
+    if (store.currentTab === "adventure" && store.advSubTab === "trade") {
+      renderAdventure();
+    }
+  }
 });
 
 async function fetchAndAutoSyncMarket(silentIfUnchanged = true) {
@@ -1423,7 +1473,7 @@ window.addEventListener("load", async () => {
       window.location.reload();
     });
     navigator.serviceWorker
-      .register("./sw.js?v=11", { updateViaCache: "none" })
+      .register("./sw.js?v=29", { updateViaCache: "none" })
       .then((reg) => reg.update().catch(() => {}))
       .catch((e) => console.info("SW register skipped:", e));
   }
@@ -1444,13 +1494,13 @@ window.addEventListener("load", async () => {
   }
 
   switchTab("dashboard");
-  startPixelLoop();
+  startClubLoop();
 
   // Load daily market data JSON & automatically revalue share-based holdings!
   await fetchAndAutoSyncMarket(true);
 
-  // Show Offline Treasure Chest if returning after >= 5 minutes
+  // Show 7-Day Consecutive Daily Login Bonus if today's reward is unclaimed
   if (!showTutorial) {
-    setTimeout(() => openOfflineChestModal(false), 600);
+    setTimeout(() => openLoginBonusModal(true), 600);
   }
 });

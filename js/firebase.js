@@ -243,19 +243,19 @@ export function updateCloudBadge() {
   if (!cloud.user) {
     b.textContent = "";
     btn.className =
-      "rpg-btn px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 flex items-center gap-1";
+      "rpg-btn px-2 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-[11px] font-semibold text-slate-300 flex items-center gap-1";
   } else if (cloud.syncStatus === "syncing") {
     b.textContent = deps.t("cloud.statusSyncing");
     btn.className =
-      "rpg-btn px-2 py-1.5 rounded-lg bg-sky-900/70 border border-sky-400 text-[11px] font-bold text-sky-200 flex items-center gap-1";
+      "rpg-btn px-2 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/35 text-[11px] font-semibold text-sky-300 flex items-center gap-1";
   } else if (cloud.unlocked) {
     b.textContent = deps.t("cloud.statusSynced");
     btn.className =
-      "rpg-btn px-2 py-1.5 rounded-lg bg-emerald-900/60 border border-emerald-400 text-[11px] font-bold text-emerald-200 flex items-center gap-1";
+      "rpg-btn px-2 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 flex items-center gap-1";
   } else {
     b.textContent = deps.t("cloud.statusLocked");
     btn.className =
-      "rpg-btn px-2 py-1.5 rounded-lg bg-amber-900/60 border border-amber-400 text-[11px] font-bold text-amber-200 flex items-center gap-1";
+      "rpg-btn px-2 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-[11px] font-semibold text-amber-300 flex items-center gap-1";
   }
 }
 
@@ -283,49 +283,49 @@ export function renderCloudModalBody() {
     el.innerHTML = `
       <p class="text-slate-300 leading-relaxed">${t("cloud.desc")}</p>
       <div class="rpg-sub p-3 text-slate-400 text-xs">📍 ${t("cloud.statusLocal")}</div>
-      <button onclick="AQ.loginGoogle()" class="w-full rpg-btn py-2.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold text-xs sm:text-sm">${t("cloud.loginGoogle")}</button>`;
+      <button onclick="AQ.loginGoogle()" class="w-full rpg-btn py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm">${t("cloud.loginGoogle")}</button>`;
     return;
   }
 
   if (!cloud.unlocked) {
     if (cloud.hasCloudDoc) {
       el.innerHTML = `
-        <div class="rpg-sub p-2.5 text-xs text-emerald-300">✅ ${esc(cloud.user.email)}</div>
-        <div class="font-bold text-amber-300">${t("cloud.unlockTitle")}</div>
-        <p class="text-xs text-slate-300">${t("cloud.unlockDesc")}</p>
-        <input id="cmPass" type="password" placeholder="${t("cloud.passPh")}" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
-        <label class="flex items-center gap-2 text-xs text-slate-300"><input id="cmRem" type="checkbox" checked class="accent-amber-500" />${t("cloud.rememberDevice")}</label>
+        <div class="rpg-sub p-2.5 text-xs text-emerald-400">✅ ${esc(cloud.user.email)}</div>
+        <div class="font-bold text-white">${t("cloud.unlockTitle")}</div>
+        <p class="text-xs text-slate-400">${t("cloud.unlockDesc")}</p>
+        <input id="cmPass" type="password" placeholder="${t("cloud.passPh")}" class="w-full rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" />
+        <label class="flex items-center gap-2 text-xs text-slate-300"><input id="cmRem" type="checkbox" checked class="accent-emerald-500" />${t("cloud.rememberDevice")}</label>
         <div id="cmErr" class="text-xs text-rose-400 hidden"></div>
         <div class="space-y-2 pt-1">
-          <button onclick="AQ.unlockAndLoadCloud()" class="w-full rpg-btn py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">${t("cloud.btnDecryptLoad")}</button>
-          <button onclick="AQ.overwriteCloudWithLocal()" class="w-full rpg-btn py-2 rounded-lg bg-amber-600/80 hover:bg-amber-500 text-white font-bold text-xs">${t("cloud.btnOverwriteCloud")}</button>
-          <button onclick="AQ.logoutCloud()" class="w-full rpg-btn py-2 rounded-lg bg-slate-700 text-slate-200 font-bold text-xs">${t("cloud.logout")}</button>
+          <button onclick="AQ.unlockAndLoadCloud()" class="w-full rpg-btn py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">${t("cloud.btnDecryptLoad")}</button>
+          <button onclick="AQ.overwriteCloudWithLocal()" class="w-full rpg-btn py-2 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-white font-semibold text-xs">${t("cloud.btnOverwriteCloud")}</button>
+          <button onclick="AQ.logoutCloud()" class="w-full rpg-btn py-2 rounded-lg bg-white/[0.05] text-slate-300 font-semibold text-xs">${t("cloud.logout")}</button>
         </div>`;
     } else {
       el.innerHTML = `
-        <div class="rpg-sub p-2.5 text-xs text-emerald-300">✅ ${esc(cloud.user.email)}</div>
-        <div class="font-bold text-amber-300">${t("cloud.setPassTitle")}</div>
-        <p class="text-[11px] text-rose-300 bg-rose-950/50 border border-rose-500/40 p-2.5 rounded-lg">${t("cloud.setPassWarn")}</p>
-        <input id="cmPass1" type="password" placeholder="${t("cloud.passPh")}" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
-        <input id="cmPass2" type="password" placeholder="${t("cloud.passConfPh")}" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
-        <label class="flex items-center gap-2 text-xs text-slate-300"><input id="cmRem" type="checkbox" checked class="accent-amber-500" />${t("cloud.rememberDevice")}</label>
+        <div class="rpg-sub p-2.5 text-xs text-emerald-400">✅ ${esc(cloud.user.email)}</div>
+        <div class="font-bold text-white">${t("cloud.setPassTitle")}</div>
+        <p class="text-[11px] text-rose-300 bg-rose-500/10 border border-rose-500/30 p-2.5 rounded-lg">${t("cloud.setPassWarn")}</p>
+        <input id="cmPass1" type="password" placeholder="${t("cloud.passPh")}" class="w-full rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" />
+        <input id="cmPass2" type="password" placeholder="${t("cloud.passConfPh")}" class="w-full rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" />
+        <label class="flex items-center gap-2 text-xs text-slate-300"><input id="cmRem" type="checkbox" checked class="accent-emerald-500" />${t("cloud.rememberDevice")}</label>
         <div id="cmErr" class="text-xs text-rose-400 hidden"></div>
-        <button onclick="AQ.createPassAndUpload()" class="w-full rpg-btn py-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs">${t("cloud.createAndUpload")}</button>
-        <button onclick="AQ.logoutCloud()" class="w-full rpg-btn py-2 rounded-lg bg-slate-700 text-slate-200 font-bold text-xs">${t("cloud.logout")}</button>`;
+        <button onclick="AQ.createPassAndUpload()" class="w-full rpg-btn py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">${t("cloud.createAndUpload")}</button>
+        <button onclick="AQ.logoutCloud()" class="w-full rpg-btn py-2 rounded-lg bg-white/[0.05] text-slate-300 font-semibold text-xs">${t("cloud.logout")}</button>`;
     }
     return;
   }
 
   el.innerHTML = `
     <div class="rpg-sub p-3 space-y-1 text-xs">
-      <div class="text-emerald-300 font-bold">🔓 E2EE Active (${esc(cloud.user.email)})</div>
+      <div class="text-emerald-400 font-bold">🔓 E2EE Active (${esc(cloud.user.email)})</div>
       <div class="text-slate-400">Status: ${cloud.syncStatus === "syncing" ? t("cloud.statusSyncing") : t("cloud.statusSynced")}</div>
     </div>
     <div class="grid grid-cols-2 gap-2">
-      <button onclick="AQ.uploadCloudData(true)" class="rpg-btn py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">${t("cloud.saveNow")}</button>
-      <button onclick="AQ.manualLoadCloud()" class="rpg-btn py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">${t("cloud.loadNow")}</button>
+      <button onclick="AQ.uploadCloudData(true)" class="rpg-btn py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">${t("cloud.saveNow")}</button>
+      <button onclick="AQ.manualLoadCloud()" class="rpg-btn py-2.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-white font-semibold text-xs">${t("cloud.loadNow")}</button>
     </div>
-    <button onclick="AQ.logoutCloud()" class="w-full rpg-btn py-2 rounded-lg bg-rose-900/80 hover:bg-rose-800 text-rose-200 font-bold text-xs">${t("cloud.logout")}</button>`;
+    <button onclick="AQ.logoutCloud()" class="w-full rpg-btn py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-semibold text-xs">${t("cloud.logout")}</button>`;
 }
 
 export async function createPassAndUpload() {

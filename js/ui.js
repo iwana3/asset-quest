@@ -3,36 +3,46 @@
 // =========================================================================
 
 import {
+  CLUB_ACTIONS,
+  CLUB_LOCATIONS,
+  CLUB_SKILLS,
   DIVIDEND_MILESTONES,
-  EGGS,
-  HERO_PASSIVES,
-  HERO_SPELLS,
   HERO_STAGE_THRESHOLDS,
-  MONSTERS,
-  RARITY_META,
-  ROGUE_CARDS,
+  INVESTOR_RANKS,
+  TRADE_STOCKS,
   TROPHIES,
   TX_CATS
 } from "./data.js";
 import {
   store,
   getStats,
+  getClubStats,
   getMergedPresets,
-  getMonsterStats,
   hasRealDivSchedule,
   calcAssetAnnualDividend,
-  calcOfflineChestReward,
+  getDailyLoginStatus,
+  getBudgetStreakBonus,
   findMarketItemForAsset,
   getAssetMetrics,
   isAssetTaxable,
-  getStatPointSummary,
   fmtMoney,
   esc
 } from "./state.js";
 import { cloud, updateCloudBadge } from "./firebase.js";
-import { drawPortraitCanvas, drawPixelMonster } from "./sprites.js";
-import { px, getPartyPower, resetPixelRun, renderBattleLogLive } from "./dungeon.js";
-import { renderFutureSimulator } from "./simulator.js";
+import { drawPortraitCanvas } from "./sprites.js";
+import { clubSim, getEffectiveActionCost } from "./club.js";
+import {
+  tradeSim,
+  ensureTradeInitialized,
+  getStock,
+  fmtStockPrice,
+  calcUnrealizedPnl,
+  calcTechnicals,
+  getActiveNewsForStock,
+  getOtherStockNewsTarget,
+  getSecondsToNextCandle
+} from "./daytrade.js";
+import { renderFutureSimulator, computeFireCountdown } from "./simulator.js";
 import { renderGuildTavern, stopTavernLoop } from "./guild.js";
 
 let tFn = (k) => k;
@@ -43,7 +53,7 @@ const t = (k, p) => tFn(k, p);
 
 export function updateHeaderAndNav() {
   const st = getStats();
-  document.getElementById("hdrLvBadge").textContent = `Lv.${st.lv}`;
+  document.getElementById("hdrLvBadge").textContent = `Rank ${st.lv}`;
   document.getElementById("hdrSubtitle").textContent = t("subtitle");
   document.getElementById("hdrBtnTx").textContent = t("hdrTx");
   document.getElementById("hdrBtnBal").textContent = t("hdrBal");
@@ -57,8 +67,8 @@ export function updateHeaderAndNav() {
     bgmBtn.title = store.state.bgm ? t("audio.bgmOn") : t("audio.bgmOff");
     bgmBtn.className = `rpg-btn px-1.5 py-1.5 rounded-lg border text-xs ${
       store.state.bgm
-        ? "bg-amber-500/25 border-amber-400 text-amber-200"
-        : "bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-400"
+        ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+        : "bg-white/[0.06] hover:bg-white/[0.11] border-white/10 text-slate-400"
     }`;
   }
 
@@ -66,12 +76,12 @@ export function updateHeaderAndNav() {
     const b = document.getElementById(`langBtn-${l}`);
     if (b) {
       b.className = `px-1.5 py-0.5 rounded transition ${
-        store.state.lang === l ? "bg-amber-500 text-slate-950" : "text-slate-400 hover:text-white"
+        store.state.lang === l ? "bg-white text-slate-950 font-bold" : "text-slate-400 hover:text-white"
       }`;
     }
   });
 
-  const icons = { dashboard: "🏰", budget: "📝", assets: "💎", adventure: "⚔️", quests: "🍺" };
+  const icons = { dashboard: "🏠", budget: "📝", assets: "💎", adventure: "📈", quests: "☕" };
   document.querySelectorAll("#desktopNav .nav-btn").forEach((btn) => {
     const k = btn.dataset.tab;
     btn.textContent = `${icons[k]} ${t("nav." + k)}`;
@@ -92,7 +102,7 @@ export function renderTutorialText() {
   document.getElementById("tutLblExp").textContent = t("tut.exp");
   document.getElementById("tutLblAsset").textContent = t("tut.asset");
   document.getElementById("tutBtnStart").textContent = t("tut.start");
-  document.getElementById("tutName").value = store.state.heroName || "冒険者";
+  document.getElementById("tutName").value = store.state.heroName || "FIRE投資家";
 }
 
 export function renderCurrentTab() {
@@ -126,77 +136,130 @@ export function renderDashboard() {
   const nextMilestone = DIVIDEND_MILESTONES[clearedCount] || null;
   const nextMilestoneRem = nextMilestone ? Math.max(0, nextMilestone.monthly - st.monthlyDiv) : 0;
 
+  // C-10: Side-FIRE (50%) & Full-FIRE (100%) Target Date Countdown
+  const fire = computeFireCountdown();
+  const formatEtaMain = (eta) => {
+    if (eta.reached) return t("dash.fireReached");
+    if (eta.over50) return t("dash.fireOver50");
+    return t("dash.fireEta", { y: eta.targetYear, m: eta.targetMonth });
+  };
+  const formatEtaSub = (eta) => {
+    if (eta.reached) return "100% CLEAR!";
+    if (eta.over50) return "50Y+";
+    if (eta.years === 0) return t("dash.fireRemainMonths", { m: eta.remMonths });
+    return t("dash.fireRemain", { y: eta.years, m: eta.remMonths });
+  };
+  const sideProg = Math.min(100, (st.coverRate / 50) * 100);
+  const fullProg = Math.min(100, st.coverRate);
+
   document.getElementById("tab-dashboard").innerHTML = `
     <div class="rpg-card-gold p-4 sm:p-5">
       <div class="flex flex-col md:flex-row items-center gap-5">
         <div class="flex flex-col items-center shrink-0">
-          <canvas id="heroPortraitCanvas" width="96" height="96" class="pixel-art w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-2 border-amber-400/70 shadow-lg"></canvas>
-          <span class="font-rpg text-xs px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-200 mt-2">${t("jobs")[st.stage]}</span>
-          <span class="text-[10px] text-slate-400 mt-1">🗡️ ${t("equips")[st.stage]}</span>
+          <canvas id="heroPortraitCanvas" width="96" height="96" class="pixel-art w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border border-white/15 shadow-lg"></canvas>
+          <span class="font-rpg text-xs px-3 py-1 rounded-full bg-white/[0.07] border border-white/15 text-slate-200 mt-2 font-semibold">${t("jobs")[st.stage]}</span>
+          <span class="text-[10px] text-slate-500 mt-1">🏡 ${t("equips")[st.stage]}</span>
         </div>
         <div class="flex-1 w-full space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <span class="font-rpg text-xl sm:text-2xl font-bold text-amber-300">Lv.${st.lv}</span>
+              <span class="font-rpg text-xl sm:text-2xl font-bold text-emerald-400">Rank ${st.lv}</span>
               <span class="text-lg sm:text-xl font-bold text-white">${esc(state.heroName)}</span>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button onclick="AQ.toggleTaxMode()" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${state.taxMode ? "bg-emerald-900/70 border-emerald-400 text-emerald-200" : "bg-slate-800 border-slate-600 text-slate-300"}">${state.taxMode ? t("tax.net") : t("tax.gross")}</button>
-              <button onclick="AQ.openFuturePreview()" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold">${t("dash.timeMachineJump")}</button>
-              <button onclick="AQ.snapshotAssets(true)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">${t("dash.snapshot")}</button>
-              <button onclick="AQ.downloadStatusCard()" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">${t("dash.cardBtn")}</button>
+              <button onclick="AQ.toggleTaxMode()" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${state.taxMode ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : "bg-white/[0.05] border-white/10 text-slate-300"}">${state.taxMode ? t("tax.net") : t("tax.gross")}</button>
+              <button onclick="AQ.openFuturePreview()" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-slate-200 text-xs font-semibold">${t("dash.timeMachineJump")}</button>
+              <button onclick="AQ.snapshotAssets(true)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-slate-200 text-xs font-semibold">${t("dash.snapshot")}</button>
+              <button onclick="AQ.downloadStatusCard()" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">${t("dash.cardBtn")}</button>
             </div>
           </div>
           <div>
-            <div class="flex justify-between text-xs mb-1"><span class="font-rpg text-amber-300">${t("dash.nextLv")}</span><span class="font-rpg text-slate-300">${fmtMoney(st.nextLvRem)}</span></div>
-            <div class="w-full h-3 bg-slate-900 rounded-full border border-amber-500/40 overflow-hidden p-0.5"><div class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400" style="width:${st.lvProg}%"></div></div>
-            <div class="text-[10px] text-amber-200/80 mt-1 text-right">${nextStageReq ? t("dash.nextStageLbl", { job: t("jobs")[nextStageIdx], rem: fmtMoney(nextStageRem) }) : t("dash.maxStageLbl")}</div>
+            <div class="flex justify-between text-xs mb-1"><span class="font-rpg text-slate-400">${t("dash.nextLv")}</span><span class="font-rpg text-slate-300 font-semibold">${fmtMoney(st.nextLvRem)}</span></div>
+            <div class="w-full h-2 bg-white/[0.07] rounded-full overflow-hidden"><div class="h-full rounded-full bg-emerald-400" style="width:${st.lvProg}%"></div></div>
+            <div class="text-[10px] text-slate-500 mt-1 text-right">${nextStageReq ? t("dash.nextStageLbl", { job: t("jobs")[nextStageIdx], rem: fmtMoney(nextStageRem) }) : t("dash.maxStageLbl")}</div>
           </div>
           <div class="rpg-sub p-3">
             <div class="flex items-center justify-between text-xs mb-1.5">
-              <div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-rpg text-[10px]">BOSS</span><span class="font-bold text-rose-300">${st.coverRate >= 100 ? t("dash.bossDefeated") : t("dash.bossTitle")}</span></div>
-              <span class="font-rpg text-rose-200">${t("dash.bossHp")} ${fmtMoney(remainHp)}</span>
+              <div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-rpg text-[10px] font-bold">FIRE</span><span class="font-semibold text-white">${st.coverRate >= 100 ? t("dash.bossDefeated") : t("dash.bossTitle")}</span></div>
+              <span class="font-rpg text-slate-300 font-semibold">${t("dash.bossHp")} ${fmtMoney(remainHp)}</span>
             </div>
-            <div class="w-full h-3.5 bg-slate-950 rounded-full border border-rose-500/50 overflow-hidden p-0.5"><div class="h-full rounded-full bg-gradient-to-r from-rose-600 via-red-500 to-orange-400" style="width:${hpPct}%"></div></div>
-            <p class="text-[11px] text-slate-300 mt-1.5">${st.coverRate >= 100 ? t("dash.bossClear") : t("dash.bossSub", { div: fmtMoney(st.monthlyDiv), pct: st.coverRate.toFixed(1) })}</p>
+            <div class="w-full h-2 bg-white/[0.07] rounded-full overflow-hidden"><div class="h-full rounded-full bg-emerald-400" style="width:${Math.min(100, st.coverRate)}%"></div></div>
+            <p class="text-[11px] text-slate-400 mt-1.5">${st.coverRate >= 100 ? t("dash.bossClear") : t("dash.bossSub", { div: fmtMoney(st.monthlyDiv), pct: st.coverRate.toFixed(1) })}</p>
           </div>
         </div>
       </div>
     </div>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiAsset")}</span><span>💎</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-amber-300 mt-1">${fmtMoney(st.totalAssets)}</div><div class="text-[11px] text-slate-400 mt-1">${st.hasAnyCostBasis ? `${t("dash.unrealizedLbl")}: <span class="font-bold ${st.totalUnrealizedPL >= 0 ? "text-emerald-400" : "text-rose-400"}">${st.totalUnrealizedPL >= 0 ? "+" : "-"}${fmtMoney(Math.abs(st.totalUnrealizedPL))} (${st.totalUnrealizedPL >= 0 ? "+" : ""}${st.totalUnrealizedPct.toFixed(1)}%)</span>` : t("dash.kpiAssetSub", { n: state.assets.length })}</div></div>
-      <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiMonth")}</span><span>💰</span></div><div class="font-rpg text-lg sm:text-2xl font-bold mt-1 ${st.mCashflow >= 0 ? "text-emerald-400" : "text-rose-400"}">${st.mCashflow >= 0 ? "+" : ""}${fmtMoney(st.mCashflow)}</div><div class="text-[11px] text-sky-300 mt-1">${t("dash.kpiSaveRate", { pct: st.savingsRate.toFixed(1) })}</div></div>
-      <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiDiv")}</span><span>🌱</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-emerald-300 mt-1">${fmtMoney(st.annualDiv)}</div><div class="text-[11px] text-slate-400 mt-1">${t("dash.kpiDivMonth", { div: fmtMoney(st.monthlyDiv) })}</div></div>
-      <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiCover")}</span><span>🛡️</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-sky-300 mt-1">${st.coverRate.toFixed(1)}%</div><div class="text-[11px] text-slate-400 mt-1">${t("dash.kpiCoverSub", { exp: fmtMoney(st.baseExpense) })}</div></div>
+      <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiAsset")}</span><span>💎</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-white mt-1">${fmtMoney(st.totalAssets)}</div><div class="text-[11px] text-slate-500 mt-1">${st.hasAnyCostBasis ? `${t("dash.unrealizedLbl")}: <span class="font-semibold ${st.totalUnrealizedPL >= 0 ? "text-emerald-400" : "text-rose-400"}">${st.totalUnrealizedPL >= 0 ? "+" : "-"}${fmtMoney(Math.abs(st.totalUnrealizedPL))} (${st.totalUnrealizedPL >= 0 ? "+" : ""}${st.totalUnrealizedPct.toFixed(1)}%)</span>` : t("dash.kpiAssetSub", { n: state.assets.length })}</div></div>
+      <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiMonth")}</span><span>💰</span></div><div class="font-rpg text-lg sm:text-2xl font-bold mt-1 ${st.mCashflow >= 0 ? "text-emerald-400" : "text-rose-400"}">${st.mCashflow >= 0 ? "+" : ""}${fmtMoney(st.mCashflow)}</div><div class="text-[11px] text-slate-400 mt-1">${t("dash.kpiSaveRate", { pct: st.savingsRate.toFixed(1) })}</div></div>
+      <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiDiv")}</span><span>🌱</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-emerald-400 mt-1">${fmtMoney(st.annualDiv)}</div><div class="text-[11px] text-slate-500 mt-1">${t("dash.kpiDivMonth", { div: fmtMoney(st.monthlyDiv) })}</div></div>
+      <div class="rpg-card p-3.5"><div class="text-xs text-slate-400 flex justify-between"><span>${t("dash.kpiCover")}</span><span>🛡️</span></div><div class="font-rpg text-lg sm:text-2xl font-bold text-sky-400 mt-1">${st.coverRate.toFixed(1)}%</div><div class="text-[11px] text-slate-500 mt-1">${t("dash.kpiCoverSub", { exp: fmtMoney(st.baseExpense) })}</div></div>
+    </div>
+
+    <!-- Side-FIRE & Full-FIRE Countdown Card -->
+    <div class="rpg-card p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-rpg text-sm sm:text-base font-bold text-white">${t("dash.fireCountdownTitle")}</h3>
+          <p class="text-[10px] text-slate-500 mt-0.5">${t("dash.fireCountdownSub", {
+            inv: fmtMoney(fire.params.monthlyInvest),
+            cap: fire.params.capPct,
+            div: fire.params.divPct
+          })}</p>
+        </div>
+        <button onclick="AQ.openFuturePreview()" class="rpg-btn px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-slate-200 text-[11px] font-semibold">${t("dash.fireEditParams")}</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="rpg-sub p-3.5 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-300">${t("dash.sideFireTitle")}</span>
+            <span class="font-rpg text-[11px] px-2 py-0.5 rounded-md ${fire.side.reached ? "bg-emerald-500/15 text-emerald-400" : "bg-white/[0.06] text-slate-300"}">${formatEtaSub(fire.side)}</span>
+          </div>
+          <div class="font-rpg text-xl sm:text-2xl font-bold ${fire.side.reached ? "text-emerald-400" : "text-white"}">${formatEtaMain(fire.side)}</div>
+          <div class="w-full h-1.5 bg-white/[0.07] rounded-full overflow-hidden">
+            <div class="h-full bg-sky-400 rounded-full" style="width:${sideProg}%"></div>
+          </div>
+        </div>
+        <div class="rpg-sub p-3.5 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-300">${t("dash.fullFireTitle")}</span>
+            <span class="font-rpg text-[11px] px-2 py-0.5 rounded-md ${fire.full.reached ? "bg-emerald-500/15 text-emerald-400" : "bg-white/[0.06] text-slate-300"}">${formatEtaSub(fire.full)}</span>
+          </div>
+          <div class="font-rpg text-xl sm:text-2xl font-bold ${fire.full.reached ? "text-emerald-400" : "text-white"}">${formatEtaMain(fire.full)}</div>
+          <div class="w-full h-1.5 bg-white/[0.07] rounded-full overflow-hidden">
+            <div class="h-full bg-emerald-400 rounded-full" style="width:${fullProg}%"></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="rpg-card p-4"><h3 class="font-rpg text-sm text-amber-300 mb-3">${t("dash.chartAlloc")}</h3><div class="relative h-56 w-full"><canvas id="cAlloc"></canvas></div></div>
-      <div class="rpg-card p-4"><h3 class="font-rpg text-sm text-amber-300 mb-3">${t("dash.chartHist")}</h3><div class="relative h-56 w-full"><canvas id="cHist"></canvas></div></div>
+      <div class="rpg-card p-4"><h3 class="font-rpg text-sm font-bold text-white mb-3">${t("dash.chartAlloc")}</h3><div class="relative h-56 w-full"><canvas id="cAlloc"></canvas></div></div>
+      <div class="rpg-card p-4"><h3 class="font-rpg text-sm font-bold text-white mb-3">${t("dash.chartHist")}</h3><div class="relative h-56 w-full"><canvas id="cHist"></canvas></div></div>
     </div>
 
     <div class="rpg-card p-4">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
-          <h3 class="font-rpg text-sm text-amber-300">${t("dash.chartDivCal")}</h3>
-          <p class="text-[10px] text-slate-400 mt-0.5">${t("dash.divCalSub")}</p>
+          <h3 class="font-rpg text-sm font-bold text-white">${t("dash.chartDivCal")}</h3>
+          <p class="text-[10px] text-slate-500 mt-0.5">${t("dash.divCalSub")}</p>
         </div>
-        <span class="font-rpg text-xs text-emerald-300 font-bold">${fmtMoney(st.annualDiv)} / yr</span>
+        <span class="font-rpg text-xs text-emerald-400 font-bold">${fmtMoney(st.annualDiv)} / yr</span>
       </div>
       <div class="relative h-48 w-full"><canvas id="cDashDivCal"></canvas></div>
     </div>
 
     <!-- Dividend Milestone Stairs -->
-    <div class="rpg-card-gold p-4 sm:p-5 space-y-3">
+    <div class="rpg-card p-4 sm:p-5 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 class="font-rpg text-sm sm:text-base text-amber-300">${t("dash.milestoneTitle")}</h3>
-          <p class="text-[10px] text-slate-400 mt-0.5">${t("dash.milestoneSub")}</p>
+          <h3 class="font-rpg text-sm sm:text-base font-bold text-white">${t("dash.milestoneTitle")}</h3>
+          <p class="text-[10px] text-slate-500 mt-0.5">${t("dash.milestoneSub")}</p>
         </div>
-        <span class="font-rpg text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/60 text-emerald-200">${clearedCount} / ${DIVIDEND_MILESTONES.length} STEP</span>
+        <span class="font-rpg text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-semibold">${clearedCount} / ${DIVIDEND_MILESTONES.length} STEP</span>
       </div>
-      <div class="rpg-sub p-2.5 text-xs text-center ${nextMilestone ? "text-sky-200" : "text-amber-300 font-bold"}">
+      <div class="rpg-sub p-2.5 text-xs text-center ${nextMilestone ? "text-slate-300" : "text-emerald-400 font-bold"}">
         ${
           nextMilestone
             ? t("dash.milestoneNext", {
@@ -216,20 +279,20 @@ export function renderDashboard() {
           const prog = done ? 100 : isNext ? Math.min(99, Math.round((st.monthlyDiv / ms.monthly) * 100)) : 0;
           return `<div class="relative rounded-xl border p-2 flex flex-col justify-between transition ${
             done
-              ? "bg-gradient-to-t from-amber-900/50 via-amber-700/25 to-emerald-900/20 border-amber-400 shadow-lg"
+              ? "bg-emerald-500/[0.08] border-emerald-500/40"
               : isNext
-              ? "bg-slate-900/90 border-dashed border-sky-400/80"
-              : "bg-slate-950/75 border-slate-800 opacity-60"
+              ? "bg-white/[0.04] border-white/25"
+              : "bg-[#0e1118] border-white/[0.05] opacity-50"
           }" style="min-height:${stepH}px">
-            ${isCurrent ? `<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-rpg text-[9px] font-bold whitespace-nowrap shadow">⚔️ ${t("dash.milestoneYou")}</span>` : ""}
+            ${isCurrent ? `<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-rpg text-[9px] font-bold whitespace-nowrap">${t("dash.milestoneYou")}</span>` : ""}
             <div class="flex items-center justify-between">
               <span class="text-base">${ms.icon}</span>
-              <span class="font-rpg text-[10px] ${done ? "text-emerald-300" : "text-slate-500"}">${done ? "✅" : `S${idx + 1}`}</span>
+              <span class="font-rpg text-[10px] ${done ? "text-emerald-400" : "text-slate-500"}">${done ? "✅" : `S${idx + 1}`}</span>
             </div>
             <div class="mt-1">
-              <div class="font-rpg text-xs font-bold ${done ? "text-amber-200" : isNext ? "text-sky-300" : "text-slate-400"}">${state.privacy ? "¥***" : `¥${(ms.monthly >= 10000 ? ms.monthly / 10000 + "万" : ms.monthly.toLocaleString())}`}/m</div>
-              <div class="text-[9px] text-slate-300 leading-tight mt-0.5">${ms.label[state.lang]}</div>
-              ${isNext ? `<div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mt-1.5"><div class="h-full bg-sky-400" style="width:${prog}%"></div></div>` : ""}
+              <div class="font-rpg text-xs font-bold ${done ? "text-white" : isNext ? "text-slate-200" : "text-slate-500"}">${state.privacy ? "¥***" : `¥${(ms.monthly >= 10000 ? ms.monthly / 10000 + "万" : ms.monthly.toLocaleString())}`}/m</div>
+              <div class="text-[9px] text-slate-400 leading-tight mt-0.5">${ms.label[state.lang]}</div>
+              ${isNext ? `<div class="w-full h-1 bg-white/[0.07] rounded-full overflow-hidden mt-1.5"><div class="h-full bg-emerald-400" style="width:${prog}%"></div></div>` : ""}
             </div>
           </div>`;
         }).join("")}
@@ -238,8 +301,8 @@ export function renderDashboard() {
 
     <div class="rpg-card p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h3 class="font-rpg text-base text-amber-300">${t("dash.goalsTitle")}</h3>
-        <button onclick="document.getElementById('goalForm').classList.toggle('hidden')" class="rpg-btn px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">${t("dash.addGoal")}</button>
+        <h3 class="font-rpg text-sm sm:text-base font-bold text-white">${t("dash.goalsTitle")}</h3>
+        <button onclick="document.getElementById('goalForm').classList.toggle('hidden')" class="rpg-btn px-3 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-white text-xs font-semibold">${t("dash.addGoal")}</button>
       </div>
       <form id="goalForm" onsubmit="AQ.addGoal(event)" class="hidden rpg-sub p-3 mb-3 grid grid-cols-1 sm:grid-cols-4 gap-2">
         <input id="gTitle" required placeholder="${t("dash.goalNamePh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
@@ -279,8 +342,8 @@ export function renderDashboard() {
       datasets: [
         {
           data: Object.values(catMap).length ? Object.values(catMap).map((v) => Math.round(v / 10000)) : [1],
-          backgroundColor: ["#f59e0b", "#38bdf8", "#10b981", "#8b5cf6", "#fb7185"],
-          borderColor: "#0b1020",
+          backgroundColor: ["#10b981", "#38bdf8", "#f59e0b", "#8b5cf6", "#fb7185"],
+          borderColor: "#13161f",
           borderWidth: 2
         }
       ]
@@ -305,8 +368,8 @@ export function renderDashboard() {
         {
           label: t("dash.kpiAsset"),
           data: state.privacy ? hist.map(() => 0) : hist.map((h) => Math.round(h.total / 10000)),
-          borderColor: "#fbbf24",
-          backgroundColor: "rgba(245,158,11,0.16)",
+          borderColor: "#10b981",
+          backgroundColor: "rgba(16,185,129,0.14)",
           fill: true,
           tension: 0.25
         }
@@ -317,8 +380,8 @@ export function renderDashboard() {
       maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { enabled: !state.privacy } },
       scales: {
-        x: { ticks: { color: "#94a3b8" } },
-        y: { ticks: { color: "#94a3b8" }, beginAtZero: true }
+        x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.04)" } },
+        y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" }, beginAtZero: true }
       }
     }
   });
@@ -331,9 +394,9 @@ export function renderDashboard() {
       datasets: [
         {
           data: state.privacy ? st.monthlyDivArr.map(() => 0) : st.monthlyDivArr,
-          backgroundColor: st.monthlyDivArr.map((v, i) => {
+          backgroundColor: st.monthlyDivArr.map((v) => {
             const max = Math.max(...st.monthlyDivArr, 1);
-            return v >= max * 0.75 && v > 0 ? "#fbbf24" : "#10b981";
+            return v >= max * 0.75 && v > 0 ? "#34d399" : "rgba(16,185,129,0.65)";
           }),
           borderRadius: 4
         }
@@ -344,8 +407,8 @@ export function renderDashboard() {
       maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { enabled: !state.privacy } },
       scales: {
-        x: { ticks: { color: "#94a3b8" } },
-        y: { ticks: { color: "#94a3b8" }, beginAtZero: true }
+        x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
+        y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" }, beginAtZero: true }
       }
     }
   });
@@ -389,38 +452,60 @@ export function renderBudget() {
   const pTot = st.payerTotals;
   const pSum = pTot.self + pTot.spouse + pTot.shared;
   const pPct = (v) => (pSum > 0 ? ((v / pSum) * 100).toFixed(0) : "0");
+  const streak = getBudgetStreakBonus();
 
   document.getElementById("tab-budget").innerHTML = `
+    <!-- Streak Blessing Banner -->
+    <div class="rpg-card p-3.5 flex flex-wrap items-center justify-between gap-2 ${streak.activeToday ? "border-emerald-500/35 bg-emerald-500/[0.04]" : ""}">
+      <div class="min-w-0">
+        <div class="font-rpg text-xs sm:text-sm font-bold ${streak.activeToday ? "text-emerald-400" : "text-white"}">${t("streak.title")}</div>
+        <div class="text-[11px] ${streak.activeToday ? "text-slate-300" : "text-slate-400"} mt-0.5">
+          ${
+            streak.activeToday
+              ? t("streak.activeDesc", { days: streak.streakDays, disc: streak.discountPct, gold: streak.goldPct })
+              : streak.streakDays > 0
+              ? t("streak.inactiveDesc", { days: streak.streakDays })
+              : t("streak.noneDesc")
+          }
+        </div>
+      </div>
+      ${
+        !streak.activeToday
+          ? `<button onclick="AQ.openQuickTxModal()" class="rpg-btn px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shrink-0">${t("streak.btnLogNow")}</button>`
+          : `<span class="font-rpg text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 shrink-0 font-semibold">🔥 ${streak.streakDays} DAYS ACTIVE</span>`
+      }
+    </div>
+
     <div class="rpg-card p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h2 class="font-rpg text-lg text-amber-300">${t("budget.title")}</h2>
-        <div class="flex items-center gap-2">
-          <button onclick="AQ.shiftMonth(-1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold">◀</button>
-          <input type="month" value="${store.budgetMonth}" onchange="AQ.setBudgetMonth(this.value)" class="rounded-lg bg-slate-900 border border-amber-500/50 px-3 py-1.5 text-xs font-bold text-amber-200" />
-          <button onclick="AQ.shiftMonth(1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold">▶</button>
+        <h2 class="font-rpg text-base sm:text-lg font-bold text-white">${t("budget.title")}</h2>
+        <div class="flex items-center gap-1.5">
+          <button onclick="AQ.shiftMonth(-1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs font-bold text-slate-200">◀</button>
+          <input type="month" value="${store.budgetMonth}" onchange="AQ.setBudgetMonth(this.value)" class="rounded-lg bg-[#0a0c10] border border-white/15 px-3 py-1.5 text-xs font-semibold text-white" />
+          <button onclick="AQ.shiftMonth(1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs font-bold text-slate-200">▶</button>
         </div>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
         <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t("budget.income")}</div><div class="font-rpg text-base text-emerald-400 font-bold">${fmtMoney(st.mIncome)}</div></div>
         <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t("budget.expense")}</div><div class="font-rpg text-base text-rose-400 font-bold">${fmtMoney(st.mExpense)}</div></div>
         <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t("budget.invest")}</div><div class="font-rpg text-base text-sky-400 font-bold">${fmtMoney(st.mInvest)}</div></div>
-        <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t("budget.free")}</div><div class="font-rpg text-base text-amber-300 font-bold">${fmtMoney(st.mFree)}</div></div>
-        <div class="rpg-sub p-2.5 col-span-2 sm:col-span-1"><div class="text-[11px] text-slate-400">${t("budget.rate")}</div><div class="font-rpg text-base text-emerald-300 font-bold">${st.savingsRate.toFixed(1)}%</div></div>
+        <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t("budget.free")}</div><div class="font-rpg text-base text-white font-bold">${fmtMoney(st.mFree)}</div></div>
+        <div class="rpg-sub p-2.5 col-span-2 sm:col-span-1"><div class="text-[11px] text-slate-400">${t("budget.rate")}</div><div class="font-rpg text-base text-emerald-400 font-bold">${st.savingsRate.toFixed(1)}%</div></div>
       </div>
     </div>
 
     <!-- Payer Breakdown Bar (Couple Shared Feature) -->
     <div class="rpg-card p-4">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-        <h3 class="font-rpg text-sm text-amber-300">${t("budget.payerSummaryTitle")}</h3>
-        <span class="text-xs text-slate-400">${t("budget.expense")}: <b class="text-rose-300 font-rpg">${fmtMoney(pSum)}</b></span>
+        <h3 class="font-rpg text-sm font-bold text-white">${t("budget.payerSummaryTitle")}</h3>
+        <span class="text-xs text-slate-400">${t("budget.expense")}: <b class="text-rose-400 font-rpg">${fmtMoney(pSum)}</b></span>
       </div>
       <div class="grid grid-cols-3 gap-2 text-center mb-2.5">
-        <div class="rpg-sub p-2 border-sky-500/30"><div class="text-[11px] text-sky-300 font-bold">${t("payers.self")}</div><div class="font-rpg text-sm text-white font-bold">${fmtMoney(pTot.self)}</div><div class="text-[10px] text-slate-400">${pPct(pTot.self)}%</div></div>
-        <div class="rpg-sub p-2 border-pink-500/30"><div class="text-[11px] text-pink-300 font-bold">${t("payers.spouse")}</div><div class="font-rpg text-sm text-white font-bold">${fmtMoney(pTot.spouse)}</div><div class="text-[10px] text-slate-400">${pPct(pTot.spouse)}%</div></div>
-        <div class="rpg-sub p-2 border-emerald-500/30"><div class="text-[11px] text-emerald-300 font-bold">${t("payers.shared")}</div><div class="font-rpg text-sm text-white font-bold">${fmtMoney(pTot.shared)}</div><div class="text-[10px] text-slate-400">${pPct(pTot.shared)}%</div></div>
+        <div class="rpg-sub p-2"><div class="text-[11px] text-sky-400 font-semibold">${t("payers.self")}</div><div class="font-rpg text-sm text-white font-bold">${fmtMoney(pTot.self)}</div><div class="text-[10px] text-slate-500">${pPct(pTot.self)}%</div></div>
+        <div class="rpg-sub p-2"><div class="text-[11px] text-pink-400 font-semibold">${t("payers.spouse")}</div><div class="font-rpg text-sm text-white font-bold">${fmtMoney(pTot.spouse)}</div><div class="text-[10px] text-slate-500">${pPct(pTot.spouse)}%</div></div>
+        <div class="rpg-sub p-2"><div class="text-[11px] text-emerald-400 font-semibold">${t("payers.shared")}</div><div class="font-rpg text-sm text-white font-bold">${fmtMoney(pTot.shared)}</div><div class="text-[10px] text-slate-500">${pPct(pTot.shared)}%</div></div>
       </div>
-      <div class="w-full h-2.5 rounded-full bg-slate-950 overflow-hidden flex">
+      <div class="w-full h-2 rounded-full bg-white/[0.06] overflow-hidden flex">
         <div class="bg-sky-400 h-full" style="width:${pPct(pTot.self)}%"></div>
         <div class="bg-pink-400 h-full" style="width:${pPct(pTot.spouse)}%"></div>
         <div class="bg-emerald-400 h-full" style="width:${pPct(pTot.shared)}%"></div>
@@ -429,12 +514,12 @@ export function renderBudget() {
 
     <div class="rpg-card p-4 sm:p-5 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="font-rpg text-xs sm:text-sm text-amber-300">${t("budget.quickTitle")}</h3>
+        <h3 class="font-rpg text-xs sm:text-sm font-bold text-white">${t("budget.quickTitle")}</h3>
         <div class="flex items-center gap-1" id="budgetPayerPills">
           ${["self", "spouse", "shared"]
             .map(
               (p) =>
-                `<button type="button" onclick="AQ.setBudgetPayer('${p}')" class="rpg-btn px-2.5 py-1 rounded-lg border border-slate-600 bg-slate-900 text-[11px] font-bold text-slate-300 ${
+                `<button type="button" onclick="AQ.setBudgetPayer('${p}')" class="rpg-btn px-2.5 py-1 rounded-lg border border-white/10 bg-[#0a0c10] text-[11px] font-semibold text-slate-400 ${
                   store.selectedPayer === p ? "payer-pill-active" : ""
                 }">${t("payers." + p)}</button>`
             )
@@ -442,56 +527,56 @@ export function renderBudget() {
         </div>
       </div>
       <form onsubmit="AQ.addTx(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
-        <input id="txDate" type="date" required value="${new Date().toISOString().slice(0, 10)}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
-        <select id="txType" onchange="AQ.updateTxCats()" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white">
+        <input id="txDate" type="date" required value="${new Date().toISOString().slice(0, 10)}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" />
+        <select id="txType" onchange="AQ.updateTxCats()" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs font-semibold text-white">
           <option value="invest">${t("budget.types.invest")}</option><option value="saving">${t("budget.types.saving")}</option><option value="expense">${t("budget.types.expense")}</option><option value="income">${t("budget.types.income")}</option>
         </select>
-        <select id="txCat" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white"></select>
-        <input id="txAmt" type="number" required min="1" placeholder="${t("budget.amountPh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white" />
-        <input id="txMemo" type="text" placeholder="${t("budget.memoPh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
-        <button type="submit" class="rpg-btn rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs py-2">${t("budget.submit")}</button>
+        <select id="txCat" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white"></select>
+        <input id="txAmt" type="number" required min="1" placeholder="${t("budget.amountPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs font-bold text-white" />
+        <input id="txMemo" type="text" placeholder="${t("budget.memoPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" />
+        <button type="submit" class="rpg-btn rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs py-2">${t("budget.submit")}</button>
       </form>
     </div>
 
     <div class="rpg-card p-4">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h3 class="font-rpg text-sm text-amber-300">${t("budget.tplTitle")}</h3>
+        <h3 class="font-rpg text-sm font-bold text-white">${t("budget.tplTitle")}</h3>
         <div class="flex gap-2">
-          <button onclick="AQ.applyTemplates()" class="rpg-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">${t("budget.tplApply")}</button>
-          <button onclick="document.getElementById('tplForm').classList.toggle('hidden')" class="rpg-btn px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-bold">${t("budget.tplAdd")}</button>
+          <button onclick="AQ.applyTemplates()" class="rpg-btn px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">${t("budget.tplApply")}</button>
+          <button onclick="document.getElementById('tplForm').classList.toggle('hidden')" class="rpg-btn px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-slate-200 text-xs font-semibold">${t("budget.tplAdd")}</button>
         </div>
       </div>
       <form id="tplForm" onsubmit="AQ.addTemplate(event)" class="hidden rpg-sub p-3 mb-3 grid grid-cols-1 sm:grid-cols-6 gap-2">
-        <select id="tplType" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white"><option value="expense">${t("budget.types.expense")}</option><option value="invest">${t("budget.types.invest")}</option><option value="saving">${t("budget.types.saving")}</option></select>
-        <select id="tplPayer" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white"><option value="shared">${t("payers.shared")}</option><option value="self">${t("payers.self")}</option><option value="spouse">${t("payers.spouse")}</option></select>
-        <input id="tplCat" required placeholder="カテゴリ / Category" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white" />
-        <input id="tplAmt" type="number" required min="1" placeholder="${t("budget.amountPh")}" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white" />
-        <input id="tplMemo" placeholder="${t("budget.memoPh")}" class="rounded bg-slate-900 border border-slate-600 px-2 py-1.5 text-xs text-white" />
-        <button type="submit" class="rpg-btn rounded bg-amber-500 text-slate-950 font-bold text-xs py-1.5">${t("budget.submit")}</button>
+        <select id="tplType" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2 py-1.5 text-xs text-white"><option value="expense">${t("budget.types.expense")}</option><option value="invest">${t("budget.types.invest")}</option><option value="saving">${t("budget.types.saving")}</option></select>
+        <select id="tplPayer" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2 py-1.5 text-xs text-white"><option value="shared">${t("payers.shared")}</option><option value="self">${t("payers.self")}</option><option value="spouse">${t("payers.spouse")}</option></select>
+        <input id="tplCat" required placeholder="カテゴリ / Category" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2 py-1.5 text-xs text-white" />
+        <input id="tplAmt" type="number" required min="1" placeholder="${t("budget.amountPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2 py-1.5 text-xs text-white" />
+        <input id="tplMemo" placeholder="${t("budget.memoPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2 py-1.5 text-xs text-white" />
+        <button type="submit" class="rpg-btn rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs py-1.5">${t("budget.submit")}</button>
       </form>
       <div class="flex flex-wrap gap-2">
         ${state.templates
           .map(
             (tp) =>
-              `<div class="rpg-sub px-2.5 py-1.5 text-xs flex items-center gap-2">${payerBadgeHtml(tp.payer)}<span class="${tColors[tp.type] || "text-white"} font-bold">${esc(tp.category)}</span><span class="font-rpg text-amber-200">${fmtMoney(tp.amount)}</span><button onclick="AQ.delTpl('${tp.id}')" class="text-slate-500 hover:text-rose-400">✕</button></div>`
+              `<div class="rpg-sub px-2.5 py-1.5 text-xs flex items-center gap-2">${payerBadgeHtml(tp.payer)}<span class="${tColors[tp.type] || "text-white"} font-semibold">${esc(tp.category)}</span><span class="font-rpg text-slate-200">${fmtMoney(tp.amount)}</span><button onclick="AQ.delTpl('${tp.id}')" class="text-slate-500 hover:text-rose-400">✕</button></div>`
           )
           .join("")}
       </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <div class="lg:col-span-5 rpg-card p-4"><h3 class="font-rpg text-sm text-amber-300 mb-3">${t("budget.chartExp")}</h3><div class="relative h-56 w-full"><canvas id="cExp"></canvas></div></div>
+      <div class="lg:col-span-5 rpg-card p-4"><h3 class="font-rpg text-sm font-bold text-white mb-3">${t("budget.chartExp")}</h3><div class="relative h-56 w-full"><canvas id="cExp"></canvas></div></div>
       <div class="lg:col-span-7 rpg-card p-4">
         <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-          <h3 class="font-rpg text-sm text-amber-300">${t("budget.txList")}</h3>
+          <h3 class="font-rpg text-sm font-bold text-white">${t("budget.txList")}</h3>
           <div class="flex flex-wrap items-center gap-1.5">
-            <select onchange="AQ.setPayerFilter(this.value)" class="rounded bg-slate-900 border border-slate-600 px-2 py-1 text-xs text-white">
+            <select onchange="AQ.setPayerFilter(this.value)" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2 py-1 text-xs text-white">
               <option value="all" ${store.payerFilter === "all" ? "selected" : ""}>${t("payers.all")}</option>
               <option value="self" ${store.payerFilter === "self" ? "selected" : ""}>${t("payers.self")}</option>
               <option value="spouse" ${store.payerFilter === "spouse" ? "selected" : ""}>${t("payers.spouse")}</option>
               <option value="shared" ${store.payerFilter === "shared" ? "selected" : ""}>${t("payers.shared")}</option>
             </select>
-            <select onchange="AQ.setTxFilter(this.value)" class="rounded bg-slate-900 border border-slate-600 px-2 py-1 text-xs text-white">
+            <select onchange="AQ.setTxFilter(this.value)" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2 py-1 text-xs text-white">
               <option value="all" ${store.txFilter === "all" ? "selected" : ""}>${t("budget.filterAll")}</option>
               <option value="income" ${store.txFilter === "income" ? "selected" : ""}>${t("budget.types.income")}</option>
               <option value="expense" ${store.txFilter === "expense" ? "selected" : ""}>${t("budget.types.expense")}</option>
@@ -539,7 +624,7 @@ export function renderBudget() {
         {
           data: Object.values(expMap).length ? Object.values(expMap) : [1],
           backgroundColor: ["#f43f5e", "#fb923c", "#f59e0b", "#8b5cf6", "#38bdf8"],
-          borderColor: "#0b1020",
+          borderColor: "#13161f",
           borderWidth: 2
         }
       ]
@@ -580,14 +665,14 @@ export function renderAssets() {
   document.getElementById("tab-assets").innerHTML = `
     <!-- Assets Sub-Tab Bar -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex gap-1.5">
-        <button onclick="AQ.setAssetsSub('portfolio')" class="rpg-btn px-3 py-1.5 rounded-lg border text-xs font-bold ${store.assetsSubTab === "portfolio" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("assets.subPortfolio")}</button>
-        <button onclick="AQ.setAssetsSub('future')" class="rpg-btn px-3 py-1.5 rounded-lg border text-xs font-bold ${store.assetsSubTab === "future" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("assets.subFuture")}</button>
+      <div class="inline-flex gap-1 p-1 rounded-xl bg-[#0a0c10] border border-white/[0.07]">
+        <button onclick="AQ.setAssetsSub('portfolio')" class="rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold ${store.assetsSubTab === "portfolio" ? "tab-active" : "text-slate-400 hover:text-white"}">${t("assets.subPortfolio")}</button>
+        <button onclick="AQ.setAssetsSub('future')" class="rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold ${store.assetsSubTab === "future" ? "tab-active" : "text-slate-400 hover:text-white"}">${t("assets.subFuture")}</button>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
-        <button onclick="AQ.toggleTaxMode()" class="rpg-btn px-2.5 py-1 rounded-lg border text-[11px] font-bold ${state.taxMode ? "bg-emerald-900/70 border-emerald-400 text-emerald-200" : "bg-slate-800 border-slate-600 text-slate-300"}">${state.taxMode ? t("tax.net") : t("tax.gross")}</button>
-        <div class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300">
-          ${t("assets.marketBadge")}: <span class="${md.isFallback ? "text-amber-300" : "text-emerald-300"} font-bold">${md.updatedAt || t("assets.marketFallback")}</span>
+        <button onclick="AQ.toggleTaxMode()" class="rpg-btn px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${state.taxMode ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300" : "bg-white/[0.05] border-white/10 text-slate-300"}">${state.taxMode ? t("tax.net") : t("tax.gross")}</button>
+        <div class="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-slate-400">
+          ${t("assets.marketBadge")}: <span class="${md.isFallback ? "text-amber-400" : "text-emerald-400"} font-semibold">${md.updatedAt || t("assets.marketFallback")}</span>
         </div>
       </div>
     </div>
@@ -603,62 +688,62 @@ export function renderAssets() {
   document.getElementById("assetsBody").innerHTML = `
     <div class="rpg-card-gold p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div><h2 class="font-rpg text-lg text-amber-300">${t("assets.nisaTitle")}</h2><p class="text-xs text-slate-400">${t("assets.nisaSub")}</p></div>
-        <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-700">
-          <button onclick="AQ.setNisaMode('single')" class="px-3 py-1 rounded text-xs font-bold ${!isC ? "bg-amber-500 text-slate-950" : "text-slate-400"}">${t("assets.single")}</button>
-          <button onclick="AQ.setNisaMode('couple')" class="px-3 py-1 rounded text-xs font-bold ${isC ? "bg-amber-500 text-slate-950" : "text-slate-400"}">${t("assets.couple")}</button>
+        <div><h2 class="font-rpg text-base sm:text-lg font-bold text-white">${t("assets.nisaTitle")}</h2><p class="text-xs text-slate-400">${t("assets.nisaSub")}</p></div>
+        <div class="inline-flex rounded-lg bg-[#0a0c10] p-1 border border-white/10">
+          <button onclick="AQ.setNisaMode('single')" class="px-3 py-1 rounded text-xs font-semibold ${!isC ? "bg-white text-slate-950 font-bold" : "text-slate-400 hover:text-white"}">${t("assets.single")}</button>
+          <button onclick="AQ.setNisaMode('couple')" class="px-3 py-1 rounded text-xs font-semibold ${isC ? "bg-white text-slate-950 font-bold" : "text-slate-400 hover:text-white"}">${t("assets.couple")}</button>
         </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div class="rpg-sub p-3 space-y-2"><div class="flex justify-between text-xs"><span class="font-bold text-amber-300">${t("assets.growth")}</span><span class="font-rpg">${Math.min(100, (uG / maxG) * 100).toFixed(1)}%</span></div><div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-amber-400" style="width:${Math.min(100, (uG / maxG) * 100)}%"></div></div><div class="flex justify-between text-xs"><span class="font-bold">${state.privacy ? "***" : uG.toLocaleString()}</span><span class="text-slate-400">/ ${maxG.toLocaleString()} ${t("common.man")}</span></div></div>
-        <div class="rpg-sub p-3 space-y-2"><div class="flex justify-between text-xs"><span class="font-bold text-sky-300">${t("assets.tsumi")}</span><span class="font-rpg">${Math.min(100, (uT / maxT) * 100).toFixed(1)}%</span></div><div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-sky-400" style="width:${Math.min(100, (uT / maxT) * 100)}%"></div></div><div class="flex justify-between text-xs"><span class="font-bold">${state.privacy ? "***" : uT.toLocaleString()}</span><span class="text-slate-400">/ ${maxT.toLocaleString()} ${t("common.man")}</span></div></div>
-        <div class="rpg-sub p-3 space-y-2"><div class="flex justify-between text-xs"><span class="font-bold text-emerald-300">${t("assets.life")}</span><span class="font-rpg">${Math.min(100, (uL / maxL) * 100).toFixed(1)}%</span></div><div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:${Math.min(100, (uL / maxL) * 100)}%"></div></div><div class="flex justify-between text-xs"><span class="font-bold">${state.privacy ? "***" : uL.toLocaleString()}</span><span class="text-slate-400">/ ${maxL.toLocaleString()} ${t("common.man")}</span></div></div>
+        <div class="rpg-sub p-3 space-y-2"><div class="flex justify-between text-xs"><span class="font-semibold text-slate-200">${t("assets.growth")}</span><span class="font-rpg text-slate-300">${Math.min(100, (uG / maxG) * 100).toFixed(1)}%</span></div><div class="h-1.5 bg-white/[0.07] rounded-full overflow-hidden"><div class="h-full bg-amber-400 rounded-full" style="width:${Math.min(100, (uG / maxG) * 100)}%"></div></div><div class="flex justify-between text-xs"><span class="font-bold text-white">${state.privacy ? "***" : uG.toLocaleString()}</span><span class="text-slate-500">/ ${maxG.toLocaleString()} ${t("common.man")}</span></div></div>
+        <div class="rpg-sub p-3 space-y-2"><div class="flex justify-between text-xs"><span class="font-semibold text-slate-200">${t("assets.tsumi")}</span><span class="font-rpg text-slate-300">${Math.min(100, (uT / maxT) * 100).toFixed(1)}%</span></div><div class="h-1.5 bg-white/[0.07] rounded-full overflow-hidden"><div class="h-full bg-sky-400 rounded-full" style="width:${Math.min(100, (uT / maxT) * 100)}%"></div></div><div class="flex justify-between text-xs"><span class="font-bold text-white">${state.privacy ? "***" : uT.toLocaleString()}</span><span class="text-slate-500">/ ${maxT.toLocaleString()} ${t("common.man")}</span></div></div>
+        <div class="rpg-sub p-3 space-y-2"><div class="flex justify-between text-xs"><span class="font-semibold text-slate-200">${t("assets.life")}</span><span class="font-rpg text-emerald-400">${Math.min(100, (uL / maxL) * 100).toFixed(1)}%</span></div><div class="h-1.5 bg-white/[0.07] rounded-full overflow-hidden"><div class="h-full bg-emerald-400 rounded-full" style="width:${Math.min(100, (uL / maxL) * 100)}%"></div></div><div class="flex justify-between text-xs"><span class="font-bold text-white">${state.privacy ? "***" : uL.toLocaleString()}</span><span class="text-slate-500">/ ${maxL.toLocaleString()} ${t("common.man")}</span></div></div>
       </div>
     </div>
 
     <div class="rpg-card p-4 sm:p-5 space-y-3">
-      <div class="text-xs font-bold text-sky-300">${t("assets.presetTitle", { n: Object.keys(md.items || {}).length || presets.length })}</div>
+      <div class="text-xs font-semibold text-slate-300">${t("assets.presetTitle", { n: Object.keys(md.items || {}).length || presets.length })}</div>
       <!-- Instant Predictive Search (105+ Rakuten / NISA Mutual Funds, ETFs & Stocks) -->
       <div class="relative">
-        <input id="marketSearchInput" type="text" autocomplete="off" oninput="AQ.onMarketSearchInput(this.value)" onfocus="AQ.onMarketSearchInput(this.value)" placeholder="${t("assets.searchPh")}" class="w-full rounded-lg bg-slate-950 border-2 border-sky-500/60 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-400" />
-        <div id="marketSearchResults" class="hidden absolute z-30 left-0 right-0 mt-1 rounded-xl bg-[#060b18] border-2 border-amber-400/80 shadow-2xl max-h-64 overflow-y-auto custom-scroll divide-y divide-slate-800"></div>
+        <input id="marketSearchInput" type="text" autocomplete="off" oninput="AQ.onMarketSearchInput(this.value)" onfocus="AQ.onMarketSearchInput(this.value)" placeholder="${t("assets.searchPh")}" class="w-full rounded-xl bg-[#0a0c10] border border-white/15 focus:border-emerald-500 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500" />
+        <div id="marketSearchResults" class="hidden absolute z-30 left-0 right-0 mt-1 rounded-xl bg-[#0d1017] border border-white/15 shadow-2xl max-h-64 overflow-y-auto custom-scroll divide-y divide-white/[0.06]"></div>
       </div>
       <div class="flex flex-wrap gap-1.5">
         ${presets
           .map(
             (p, i) =>
-              `<button type="button" onclick="AQ.fillPreset(${i})" class="rpg-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] text-amber-200">${esc(p.name)} (${p.yld}%${p.priceJpy ? ` / ¥${Math.round(p.priceJpy).toLocaleString()}` : ""})</button>`
+              `<button type="button" onclick="AQ.fillPreset(${i})" class="rpg-btn px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] border border-white/10 text-[11px] text-slate-200">${esc(p.name)} (${p.yld}%${p.priceJpy ? ` / ¥${Math.round(p.priceJpy).toLocaleString()}` : ""})</button>`
           )
           .join("")}
       </div>
-      <h3 class="font-rpg text-sm text-amber-300 pt-2">${t("assets.addTitle")}</h3>
+      <h3 class="font-rpg text-sm font-bold text-white pt-2">${t("assets.addTitle")}</h3>
       <form onsubmit="AQ.addAsset(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
         <input id="asTicker" type="hidden" value="" />
         <input id="asPriceUnit" type="hidden" value="1" />
         <input id="asUnitPrice" type="hidden" value="0" />
         <input id="asDivScheduleJson" type="hidden" value="" />
-        <input id="asName" required placeholder="${t("assets.namePh")}" class="lg:col-span-2 rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
-        <select id="asCat" class="rounded-lg bg-slate-900 border border-slate-600 px-2 py-2 text-xs text-white"><option value="高配当株・ETF">高配当株・ETF</option><option value="インデックス投信">インデックス投信</option><option value="現金・預金">現金・預金</option><option value="個別株・その他">個別株・その他</option></select>
-        <input id="asBal" type="number" required min="0" step="1" placeholder="${t("assets.balPh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white" />
-        <input id="asYld" type="number" min="0" max="30" step="0.01" value="0" placeholder="${t("assets.yldPh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
-        <input id="asMonths" placeholder="${t("assets.divMonthPh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" />
-        <input id="asShares" type="number" min="0" step="1" oninput="AQ.onAddSharesInput()" placeholder="${t("assets.sharesPh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-sky-300" />
-        <input id="asAvgCost" type="number" min="0" step="0.1" placeholder="${t("assets.avgCostPh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-amber-200" />
-        <input id="asAcqDate" type="date" value="${new Date().toISOString().slice(0, 10)}" title="${t("assets.acquiredDatePh")}" class="rounded-lg bg-slate-900 border border-slate-600 px-2.5 py-2 text-xs text-slate-300" />
-        <select id="asNisa" class="rounded-lg bg-slate-900 border border-slate-600 px-2 py-2 text-xs text-white"><option value="成長枠">NISA成長枠</option><option value="つみたて枠">NISAつみたて枠</option><option value="特定・現金">特定・現金</option></select>
-        <button type="submit" class="lg:col-span-2 rpg-btn rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2">${t("assets.addBtn")}</button>
+        <input id="asName" required placeholder="${t("assets.namePh")}" class="lg:col-span-2 rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" />
+        <select id="asCat" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2 py-2 text-xs text-white"><option value="高配当株・ETF">高配当株・ETF</option><option value="インデックス投信">インデックス投信</option><option value="現金・預金">現金・預金</option><option value="個別株・その他">個別株・その他</option></select>
+        <input id="asBal" type="number" required min="0" step="1" placeholder="${t("assets.balPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs font-bold text-white" />
+        <input id="asYld" type="number" min="0" max="30" step="0.01" value="0" placeholder="${t("assets.yldPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" />
+        <input id="asMonths" placeholder="${t("assets.divMonthPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" />
+        <input id="asShares" type="number" min="0" step="1" oninput="AQ.onAddSharesInput()" placeholder="${t("assets.sharesPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-sky-300" />
+        <input id="asAvgCost" type="number" min="0" step="0.1" placeholder="${t("assets.avgCostPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-slate-200" />
+        <input id="asAcqDate" type="date" value="${new Date().toISOString().slice(0, 10)}" title="${t("assets.acquiredDatePh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2.5 py-2 text-xs text-slate-300" />
+        <select id="asNisa" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2 py-2 text-xs text-white"><option value="成長枠">NISA成長枠</option><option value="つみたて枠">NISAつみたて枠</option><option value="特定・現金">特定・現金</option></select>
+        <button type="submit" class="lg:col-span-2 rpg-btn rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs py-2">${t("assets.addBtn")}</button>
       </form>
     </div>
 
     <div class="rpg-card p-4 sm:p-5">
       <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
         <div>
-          <h3 class="font-rpg text-base text-amber-300">${t("assets.listTitle")}</h3>
-          <span class="text-[11px] text-slate-400">${t("assets.listHint")}</span>
+          <h3 class="font-rpg text-base font-bold text-white">${t("assets.listTitle")}</h3>
+          <span class="text-[11px] text-slate-500">${t("assets.listHint")}</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
-          <button onclick="AQ.toggleAutoMarketSync()" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${state.autoMarketSync ? "bg-emerald-900/70 border-emerald-400 text-emerald-200" : "bg-slate-800 border-slate-600 text-slate-400"}">${state.autoMarketSync ? t("assets.autoMarketOn") : t("assets.autoMarketOff")}</button>
-          <button onclick="AQ.refreshAssetsFromMarket()" class="rpg-btn px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">${t("assets.marketRefreshBtn")}</button>
+          <button onclick="AQ.toggleAutoMarketSync()" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${state.autoMarketSync ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300" : "bg-white/[0.05] border-white/10 text-slate-400"}">${state.autoMarketSync ? t("assets.autoMarketOn") : t("assets.autoMarketOff")}</button>
+          <button onclick="AQ.refreshAssetsFromMarket()" class="rpg-btn px-3 py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 text-white text-xs font-semibold">${t("assets.marketRefreshBtn")}</button>
         </div>
       </div>
       <div class="space-y-2.5">
@@ -691,11 +776,11 @@ export function renderAssets() {
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <input type="${state.privacy ? "password" : "number"}" value="${a.balance}" step="1" onchange="AQ.updateAssetField('${a.id}','balance',this.value)" class="w-28 rounded bg-slate-900 border border-amber-500/50 px-2 py-1 text-right font-rpg text-xs font-bold text-amber-300" title="Balance" />
-                  <input type="number" value="${a.yieldPct}" step="0.01" min="0" max="30" onchange="AQ.updateAssetField('${a.id}','yieldPct',this.value)" class="w-16 rounded bg-slate-900 border border-slate-600 px-1.5 py-1 text-right text-xs text-emerald-300" title="Yield %" />%
-                  <input type="text" value="${esc(a.divMonths || "")}" onchange="AQ.updateAssetField('${a.id}','divMonths',this.value)" placeholder="2,5,8,11" class="w-20 rounded bg-slate-900 border border-slate-600 px-1.5 py-1 text-xs text-slate-300" title="Payout Months" />
-                  <button onclick="AQ.openLotModal('${a.id}')" class="rpg-btn px-2 py-1 rounded bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-400/50 text-[11px] font-bold text-emerald-200">${t("assets.lotBtn")}</button>
-                  <button onclick="AQ.openDivScheduleModal('${a.id}')" class="rpg-btn px-2 py-1 rounded bg-indigo-900/70 hover:bg-indigo-800 border border-indigo-400/50 text-[11px] font-bold text-indigo-200">${t("assets.editDivBtn")}</button>
+                  <input type="${state.privacy ? "password" : "number"}" value="${a.balance}" step="1" onchange="AQ.updateAssetField('${a.id}','balance',this.value)" class="w-28 rounded-lg bg-[#0a0c10] border border-white/15 px-2 py-1 text-right font-rpg text-xs font-bold text-white" title="Balance" />
+                  <input type="number" value="${a.yieldPct}" step="0.01" min="0" max="30" onchange="AQ.updateAssetField('${a.id}','yieldPct',this.value)" class="w-16 rounded-lg bg-[#0a0c10] border border-white/10 px-1.5 py-1 text-right text-xs text-emerald-400" title="Yield %" />%
+                  <input type="text" value="${esc(a.divMonths || "")}" onchange="AQ.updateAssetField('${a.id}','divMonths',this.value)" placeholder="2,5,8,11" class="w-20 rounded-lg bg-[#0a0c10] border border-white/10 px-1.5 py-1 text-xs text-slate-300" title="Payout Months" />
+                  <button onclick="AQ.openLotModal('${a.id}')" class="rpg-btn px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-emerald-300">${t("assets.lotBtn")}</button>
+                  <button onclick="AQ.openDivScheduleModal('${a.id}')" class="rpg-btn px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-slate-200">${t("assets.editDivBtn")}</button>
                   <button onclick="AQ.delAsset('${a.id}')" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
                 </div>
               </div>`;
@@ -708,355 +793,588 @@ export function renderAssets() {
 }
 
 // =========================================================================
-// TAB 4: ⚔️ 冒険 (DUNGEON + EGGS + BESTIARY DEX + SKILLS + OFFLINE CHEST)
+// TAB 4: 📈 INVEST LIFE (PUNCH CLUB LIFE + HOME PC DAY-TRADE MINIGAME)
 // =========================================================================
-export function renderCardChoiceOverlay() {
-  const ov = document.getElementById("cardOverlay");
-  if (!ov || !px.cardModal) return;
-  const rBorder = { C: "border-slate-500", R: "border-sky-400", E: "border-violet-400", L: "border-amber-400" };
-  ov.classList.remove("hidden");
-  ov.innerHTML = `
-    <div class="rpg-card-gold p-4 max-w-lg w-full space-y-3 text-center">
-      <div class="font-rpg text-sm text-amber-300">${t("adv.pickCard")}</div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        ${px.cardModal
-          .map(
-            (c, i) => `<button onclick="AQ.pickRogueCard(${i})" class="rpg-btn rpg-sub border-2 ${rBorder[c.r] || "border-amber-400"} hover:scale-105 p-3 space-y-1">
-          <div class="text-2xl">${c.icon}</div><div class="text-xs font-bold text-amber-200">${c.name[store.state.lang]}</div><div class="text-[10px] text-slate-400">${c.desc[store.state.lang]}</div>
-        </button>`
-          )
-          .join("")}
-      </div>
-    </div>`;
-}
-
-export function renderDeathOverlay() {
-  const ov = document.getElementById("deathOverlay");
-  if (!ov || !px.dead || !px.deathInfo) return;
-  const d = px.deathInfo;
-  const autoR = store.state.adventure.autoRetry;
-  ov.classList.remove("hidden");
-  ov.innerHTML = `
-    <div class="rpg-card border-2 border-rose-500/90 bg-slate-950/95 p-4 sm:p-5 max-w-md w-full space-y-3 text-center shadow-2xl">
-      <div class="font-rpg text-lg sm:text-xl text-rose-400 font-bold tracking-wider">${t("adv.deathTitle")}</div>
-      <p class="text-xs text-rose-200">${t("adv.deathSub", { enemy: esc(d.killer) })}</p>
-      <div class="grid grid-cols-4 gap-1.5 text-center">
-        <div class="rpg-sub p-2"><div class="text-[9px] text-slate-400">${t("adv.deathFloor")}</div><div class="font-rpg text-sm text-sky-300 font-bold">${d.floor}F</div></div>
-        <div class="rpg-sub p-2"><div class="text-[9px] text-slate-400">${t("adv.deathKills")}</div><div class="font-rpg text-sm text-white font-bold">${d.kills}</div></div>
-        <div class="rpg-sub p-2"><div class="text-[9px] text-slate-400">${t("adv.deathGold")}</div><div class="font-rpg text-sm text-amber-300 font-bold">+${d.gold}G</div></div>
-        <div class="rpg-sub p-2"><div class="text-[9px] text-slate-400">${t("adv.deathRelics")}</div><div class="font-rpg text-sm text-violet-300 font-bold">${d.relics}</div></div>
-      </div>
-      ${autoR ? `<div id="deathAutoRetryTxt" class="font-rpg text-xs text-amber-300">${t("adv.autoRetryCountdown", { s: Math.max(1, Math.ceil(px.autoRetryTimer || 5)) })}</div>` : ""}
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button onclick="AQ.retryAfterDeath()" class="rpg-btn py-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs">${t("adv.deathRetryBtn")}</button>
-        <button onclick="AQ.openStatusFromDeath()" class="rpg-btn py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">${t("adv.deathStatusBtn")}</button>
-      </div>
-      <button onclick="AQ.toggleAutoRetry()" class="rpg-btn px-3 py-1 rounded border text-[11px] font-bold ${autoR ? "bg-emerald-900/60 border-emerald-400 text-emerald-200" : "bg-slate-800 border-slate-600 text-slate-400"}">${autoR ? t("adv.autoRetryOn") : t("adv.autoRetryOff")}</button>
-    </div>`;
+export function updateTownCoinHud() {
+  const el = document.getElementById("advGoldVal");
+  if (el) el.textContent = `💵 ${store.state.adventure.gold.toLocaleString()} G`;
 }
 
 export function renderAdventure() {
-  const pw = getPartyPower();
   const state = store.state;
-  const chest = calcOfflineChestReward();
-  const spInfo = getStatPointSummary();
+  const cs = getClubStats();
+  const c = cs.club;
+  const lb = getDailyLoginStatus();
+  const streak = cs.streak;
+  const lang = state.lang || "ja";
+  const cash = state.adventure.gold || 0;
+  const busy = Boolean(clubSim.busyAction);
 
-  document.getElementById("tab-adventure").innerHTML = `
-    <div class="rpg-card-gold p-3.5 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex flex-wrap items-center gap-3 sm:gap-4">
-        <div><div class="text-[10px] text-slate-400">${t("adv.gold")}</div><div id="advGoldVal" class="font-rpg text-lg text-amber-300 font-bold">🪙 ${state.adventure.gold.toLocaleString()} G</div></div>
-        <div><div class="text-[10px] text-slate-400">${t("adv.maxFloor")}</div><div id="advFloorVal" class="font-rpg text-lg text-sky-300 font-bold">🏰 ${state.adventure.maxFloor}F</div></div>
-        <div><div class="text-[10px] text-slate-400">${t("adv.heroAura")}</div><div class="font-rpg text-xs sm:text-sm text-emerald-300 font-bold">Lv.${pw.st.lv} (ATK ${pw.atk})</div></div>
-      </div>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button onclick="AQ.openOfflineChest(true)" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${chest.ready ? "bg-amber-500 text-slate-950 border-amber-200 animate-pulse-gold" : "bg-slate-800 border-slate-600 text-amber-200"}">${t("adv.offlineChestBtn")}${chest.gold > 0 ? ` (+${chest.gold}G)` : ""}</button>
-        <button onclick="AQ.setAdvSub('dungeon')" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${store.advSubTab === "dungeon" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("adv.subDungeon")}</button>
-        <button onclick="AQ.setAdvSub('status')" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${store.advSubTab === "status" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"} ${spInfo.remainSp > 0 ? "border-amber-400" : ""}">${t("adv.subStatus")}${spInfo.remainSp > 0 ? ` <span class="px-1 rounded bg-amber-500 text-slate-950 text-[10px]">+${spInfo.remainSp}</span>` : ""}</button>
-        <button onclick="AQ.setAdvSub('eggs')" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${store.advSubTab === "eggs" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("adv.subEggs")}</button>
-        <button onclick="AQ.setAdvSub('dex')" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${store.advSubTab === "dex" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("adv.subDex")}</button>
-        <button onclick="AQ.setAdvSub('skills')" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold ${store.advSubTab === "skills" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("adv.subSkills")}</button>
-      </div>
-    </div>
-    <div id="advBody"></div>`;
+  if (!["life", "trade", "skills"].includes(store.advSubTab)) {
+    store.advSubTab = "life";
+  }
 
-  if (store.advSubTab === "dungeon") {
-    if (!px.enemy) resetPixelRun();
-    const autoR = state.adventure.autoRetry;
-    document.getElementById("advBody").innerHTML = `
-      <div class="rpg-card p-3.5 sm:p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button onclick="AQ.toggleSpeed(this)" class="rpg-btn px-2.5 py-1 rounded bg-slate-800 border border-amber-500/50 text-xs font-bold text-amber-300">${px.speed}x</button>
-            <button onclick="AQ.toggleAutoSpell()" class="rpg-btn px-2.5 py-1 rounded border text-xs font-bold ${px.autoSpell ? "bg-indigo-600 border-indigo-400 text-white" : "bg-slate-800 border-slate-600 text-slate-400"}">${t("adv.autoSpell")}: ${px.autoSpell ? "ON" : "OFF"}</button>
-            <button onclick="AQ.toggleAutoRetry()" class="rpg-btn px-2.5 py-1 rounded border text-xs font-bold ${autoR ? "bg-emerald-900/60 border-emerald-400 text-emerald-200" : "bg-slate-800 border-slate-600 text-slate-400"}">${autoR ? t("adv.autoRetryOn") : t("adv.autoRetryOff")}</button>
-            <button onclick="AQ.toggleBgm()" class="rpg-btn px-2.5 py-1 rounded border text-xs font-bold ${state.bgm ? "bg-amber-500/25 border-amber-400 text-amber-200" : "bg-slate-800 border-slate-600 text-slate-400"}">${state.bgm ? t("audio.bgmOn") : t("audio.bgmOff")}</button>
-            <button onclick="AQ.toggleSound()" class="rpg-btn px-2.5 py-1 rounded border text-xs font-bold ${state.sound ? "bg-emerald-900/50 border-emerald-400/60 text-emerald-200" : "bg-slate-800 border-slate-600 text-slate-400"}">${state.sound ? t("audio.sfxOn") : t("audio.sfxOff")}</button>
-          </div>
-          <button onclick="AQ.resetPixelRun()" class="rpg-btn px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-xs text-slate-300">${t("adv.resetRun")}</button>
+  const titleLabel = cs.investorRank?.name?.[lang] || t("club.unrankedTitle");
+  const titleIcon = cs.investorRank?.icon || "🌱";
+  const homeTiers = t("club.homeTiers");
+  const homeGrade = Array.isArray(homeTiers) ? homeTiers[Math.min(2, cs.homeTier)] : "🏠 Studio";
+  const tradePnlSign = (c.tradeProfit || 0) >= 0 ? "+" : "";
+  const tradePnlCol = (c.tradeProfit || 0) >= 0 ? "text-emerald-300" : "text-rose-400";
+
+  const makeBar = (icon, label, val, barCol, lowWarn = false) => `
+    <div>
+      <div class="flex justify-between text-[11px] mb-1">
+        <span class="font-medium ${lowWarn && val < 25 ? "text-rose-400" : "text-slate-400"}">${icon} ${label}</span>
+        <span class="font-rpg font-semibold ${lowWarn && val < 25 ? "text-rose-400" : "text-slate-200"}">${val}%</span>
+      </div>
+      <div class="h-1.5 bg-white/[0.07] rounded-full overflow-hidden">
+        <div class="h-full ${barCol} rounded-full transition-all duration-300" style="width:${val}%"></div>
+      </div>
+    </div>`;
+
+  const makeStat = (label, lv, baseLv, xp, need, colorCls, barCls) => {
+    const pct = Math.min(100, Math.round((xp / Math.max(1, need)) * 100));
+    return `
+      <div class="rpg-sub p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-semibold ${colorCls}">${label}</span>
+          <span class="font-rpg text-sm font-bold text-white">Lv.${lv}</span>
         </div>
-        <div class="relative">
-          <canvas id="dungeonCanvas" class="pixel-art border border-amber-500/40"></canvas>
-          <div id="cardOverlay" class="hidden absolute inset-0 bg-black/75 rounded-xl flex items-center justify-center p-3"></div>
-          <div id="deathOverlay" class="hidden absolute inset-0 bg-black/75 rounded-xl flex items-center justify-center p-3"></div>
+        <div class="h-1 bg-white/[0.07] rounded-full overflow-hidden">
+          <div class="h-full ${barCls} rounded-full" style="width:${pct}%"></div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div><div class="flex justify-between text-[11px] mb-1"><span class="text-emerald-300 font-bold">HP</span><span id="pxHpTxt" class="font-rpg">${px.hp}/${px.maxHp}</span></div><div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div id="pxHpBar" class="h-full bg-emerald-500" style="width:100%"></div></div></div>
-          <div><div class="flex justify-between text-[11px] mb-1"><span class="text-sky-300 font-bold">MP</span><span id="pxMpTxt" class="font-rpg">0/100</span></div><div class="h-2.5 bg-slate-950 rounded-full overflow-hidden"><div id="pxMpBar" class="h-full bg-sky-500" style="width:0%"></div></div></div>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
-          ${HERO_SPELLS.map((sp) => {
-            const unl = pw.st.totalAssets >= sp.req;
-            return `<button onclick="AQ.castPixelSpell('${sp.id}')" data-req="${sp.req}" data-mp="${sp.mp}" class="px-sp-btn rpg-btn p-2 rounded-lg border text-left text-[11px] ${unl ? "border-indigo-400/60 bg-indigo-950/50 text-white" : "border-slate-700 bg-slate-900/60 text-slate-500"}">
-              <div class="font-bold truncate">${sp.icon} ${sp.name[state.lang]}</div>
-              <div class="text-[10px] ${unl ? "text-sky-300" : "text-slate-500"}">${unl ? `MP ${sp.mp}` : `🔒 ${fmtMoney(sp.req)}`}</div>
-            </button>`;
-          }).join("")}
-        </div>
-        <!-- Retro RPG Battle Log Window -->
-        <div class="rpg-sub p-2.5 border-amber-500/30">
-          <div class="text-[10px] font-rpg text-amber-300 mb-1">${t("adv.logTitle")}</div>
-          <div id="pxBattleLog" class="space-y-0.5 min-h-[44px]"></div>
+        <div class="flex justify-between text-[10px] text-slate-500">
+          <span>XP ${xp}/${need}</span>
+          <span>${pct}%</span>
         </div>
       </div>`;
-    renderBattleLogLive();
-    if (px.cardModal) renderCardChoiceOverlay();
-    if (px.dead && px.deathOverlayShown) renderDeathOverlay();
-  } else if (store.advSubTab === "status") {
-    const statRows = [
-      { key: "vit", icon: "❤️", color: "text-emerald-300", bar: "bg-emerald-400", name: t("adv.statsVit"), desc: t("adv.statsVitDesc") },
-      { key: "str", icon: "⚔️", color: "text-rose-300", bar: "bg-rose-400", name: t("adv.statsStr"), desc: t("adv.statsStrDesc") },
-      { key: "agi", icon: "⚡", color: "text-sky-300", bar: "bg-sky-400", name: t("adv.statsAgi"), desc: t("adv.statsAgiDesc") },
-      { key: "int", icon: "🔮", color: "text-violet-300", bar: "bg-violet-400", name: t("adv.statsInt"), desc: t("adv.statsIntDesc") },
-      { key: "luk", icon: "🍀", color: "text-amber-300", bar: "bg-amber-400", name: t("adv.statsLuk"), desc: t("adv.statsLukDesc") }
-    ];
+  };
 
-    // Group active floor-clear relics by card id
-    const relicCountsMap = {};
-    px.cards.forEach((cid) => (relicCountsMap[cid] = (relicCountsMap[cid] || 0) + 1));
-    const activeRelics = Object.entries(relicCountsMap)
-      .map(([cid, cnt]) => ({ card: ROGUE_CARDS.find((c) => c.id === cid), cnt }))
-      .filter((x) => x.card);
+  document.getElementById("tab-adventure").innerHTML = `
+    <!-- SLEEK MINIMALIST INVESTOR LIFE HUD -->
+    <div class="rpg-card-gold p-4 space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-slate-300 font-semibold">${t("club.dayLbl", { d: c.day })} · ${String(c.hour).padStart(2, "0")}:00</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-slate-300 font-semibold">${homeGrade}</span>
+            </div>
+            <div class="font-rpg text-sm sm:text-base text-white font-bold mt-1">${titleIcon} ${esc(titleLabel)}</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-500">${t("club.cashLbl")}</div>
+            <div id="advGoldVal" class="font-rpg text-lg text-white font-bold">💵 ${cash.toLocaleString()} G</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-500">${t("club.passiveLbl")}</div>
+            <div class="font-rpg text-base text-emerald-400 font-bold">+${cs.dailyPassive.toLocaleString()}G${t("club.perDay")}</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-500">${t("club.powerLbl")} / ${t("club.spLbl")}</div>
+            <div class="font-rpg text-sm sm:text-base font-bold"><span class="${tradePnlCol}">${tradePnlSign}${(c.tradeProfit || 0).toLocaleString()}G</span> <span class="text-slate-400 text-xs ml-1.5">✨ ${c.sp} SP</span></div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="AQ.openLoginBonusModal(false)" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${lb.canClaim ? "bg-emerald-500 text-slate-950 border-emerald-400 animate-pulse-gold" : "bg-white/[0.05] border-white/10 text-slate-300"}">${lb.canClaim ? `${t("loginBonus.btnReady")} (+${lb.todayReward}G)` : t("loginBonus.btn")}</button>
+          <button onclick="AQ.toggleBgm()" class="rpg-btn px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${state.bgm ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : "bg-white/[0.05] border-white/10 text-slate-400"}">${state.bgm ? t("audio.bgmOn") : t("audio.bgmOff")}</button>
+        </div>
+      </div>
+
+      <!-- 3 Clean Vitals -->
+      <div class="grid grid-cols-3 gap-3 pt-2.5 border-t border-white/[0.07]">
+        ${makeBar("⚡", t("club.energy"), c.energy, "bg-amber-400", true)}
+        ${makeBar("🍜", t("club.hunger"), c.hunger, "bg-orange-400", true)}
+        ${makeBar("😊", t("club.mood"), c.mood, "bg-emerald-400", false)}
+      </div>
+
+      <!-- 3 Core Investor Training Stats -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        ${makeStat(t("club.statEarn"), cs.effEarn, c.earnLv, c.earnXp, cs.earnNeed, "text-slate-200", "bg-amber-400")}
+        ${makeStat(t("club.statInvest"), cs.effInvest, c.investLv, c.investXp, cs.investNeed, "text-slate-200", "bg-sky-400")}
+        ${makeStat(t("club.statHold"), cs.effHold, c.holdLv, c.holdXp, cs.holdNeed, "text-slate-200", "bg-emerald-400")}
+      </div>
+
+      <!-- Clean Segmented Sub-Tabs + Synergy Badges -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
+        <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#0a0c10] border border-white/[0.07]">
+          <button onclick="AQ.setAdvSub('life')" class="rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold ${store.advSubTab === "life" ? "tab-active" : "text-slate-400 hover:text-white"}">${t("club.subLife")}</button>
+          <button onclick="AQ.setAdvSub('trade')" class="rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold ${store.advSubTab === "trade" ? "tab-active" : "text-emerald-400 hover:text-emerald-300"}">${t("club.subTrade")}</button>
+          <button onclick="AQ.setAdvSub('skills')" class="rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold ${store.advSubTab === "skills" ? "tab-active" : "text-slate-400 hover:text-white"}">${t("club.subSkills")} (${c.unlockedSkills.length}/${CLUB_SKILLS.length})</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+          <span class="px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/10 text-slate-300 font-medium">${t("club.assetSyncBadge", { lv: cs.loginRankLv, mult: cs.loginRankMult.toFixed(2) })}</span>
+          ${streak.activeToday ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold">${t("club.streakBuffBadge")}</span>` : `<button onclick="AQ.openQuickTxModal()" class="rpg-btn px-2.5 py-0.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-slate-200 font-medium">${t("streak.btnLogNow")}</button>`}
+        </div>
+      </div>
+    </div>
+
+    <div id="advBody"></div>`;
+
+  if (store.advSubTab === "life") {
+    const loc = c.location || "home";
+    const locActions = CLUB_ACTIONS.filter((a) => a.loc === loc);
 
     document.getElementById("advBody").innerHTML = `
       <div class="space-y-4">
-        <!-- Hero Status Header + SP Summary -->
-        <div class="rpg-card-gold p-4 sm:p-5">
-          <div class="flex flex-col sm:flex-row items-center gap-4">
-            <div class="flex flex-col items-center shrink-0">
-              <canvas id="advStatusHeroCanvas" width="88" height="88" class="pixel-art w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-2 border-amber-400 shadow-lg"></canvas>
-              <span class="font-rpg text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400 text-amber-200 mt-1.5">${t("jobs")[pw.st.stage]}</span>
+        <div class="rpg-card p-3.5 sm:p-4 space-y-3.5">
+          <!-- 3 Focused Clean Spots (自宅 / 仕事 / 街・回復) -->
+          <div class="grid grid-cols-3 gap-2">
+            ${CLUB_LOCATIONS.map((l) => {
+              const active = l.id === loc;
+              return `<button onclick="AQ.setClubLocation('${l.id}')" ${busy ? "disabled" : ""} class="rpg-btn px-3 py-2.5 rounded-xl border text-center transition flex items-center justify-center gap-2 ${
+                active
+                  ? "bg-white/[0.1] border-white/25 text-white"
+                  : "bg-[#0e1118] border-white/[0.06] text-slate-400 hover:text-slate-200 hover:border-white/15"
+              }">
+                <span class="text-base leading-none">${l.icon}</span>
+                <span class="text-xs font-semibold truncate">${l.name[lang]}</span>
+              </button>`;
+            }).join("")}
+          </div>
+
+          <!-- Clean Pixel-Art Interactive Room Stage (Hover & Click Furniture / PC / Shiba / Excavator!) -->
+          <div class="relative space-y-1.5">
+            <canvas id="clubCanvas" onclick="AQ.onClubTap(event)" onmousemove="AQ.onClubMove(event)" onmouseleave="AQ.onClubLeave()" class="border border-white/10"></canvas>
+            <div class="text-[11px] text-slate-500 text-right">${t("club.canvasInteractHint")}</div>
+          </div>
+
+          <!-- Clean Home PC Day-Trade Launch & Home Upgrade Cards (with Live Progress Bar!) -->
+          ${
+            loc === "home"
+              ? `<div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+                  <div class="rpg-sub p-3 flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="min-w-0">
+                      <div class="text-xs sm:text-sm font-bold text-white">${t("club.tradeTitle")}</div>
+                      <div class="text-[11px] text-slate-400 mt-0.5">${t("club.capitalSourceHint")}</div>
+                    </div>
+                    <button onclick="AQ.openDayTradePc()" class="rpg-btn px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shrink-0">${t("club.openPcBtn")}</button>
+                  </div>
+                  ${
+                    cs.nextHomeUpgrade
+                      ? (() => {
+                          const upProg = Math.min(100, Math.round((cash / cs.nextHomeUpgrade.cost) * 100));
+                          return `<div class="rpg-sub p-3 space-y-2">
+                            <div class="flex items-center justify-between gap-3">
+                              <div class="flex items-center gap-2.5 min-w-0">
+                                <img src="./assets/art/pc_home_lv${cs.nextHomeUpgrade.tier + 1}.png?v=29" alt="" class="pixel-art w-14 h-10 rounded-lg object-cover border border-white/15 shrink-0" />
+                                <div class="min-w-0">
+                                  <div class="text-xs font-bold text-white truncate">${t("club.homeUpgradeTitle")}: ${cs.nextHomeUpgrade.name[lang]}</div>
+                                  <div class="text-[10px] text-slate-400 truncate mt-0.5">${cs.nextHomeUpgrade.perk[lang]}</div>
+                                </div>
+                              </div>
+                              <button onclick="AQ.upgradeHome()" ${busy || cash < cs.nextHomeUpgrade.cost ? "disabled" : ""} class="rpg-btn px-3 py-2 rounded-lg text-xs font-bold shrink-0 ${
+                                cash >= cs.nextHomeUpgrade.cost
+                                  ? "bg-white text-slate-950 hover:bg-slate-200"
+                                  : "bg-white/[0.06] border border-white/10 text-slate-400"
+                              }">${t("club.homeUpgradeBtn", { cost: cs.nextHomeUpgrade.cost.toLocaleString() })}</button>
+                            </div>
+                            <div class="flex items-center gap-2 text-[10px] text-slate-500">
+                              <div class="flex-1 h-1 bg-white/[0.07] rounded-full overflow-hidden"><div class="h-full bg-emerald-400 rounded-full" style="width:${upProg}%"></div></div>
+                              <span class="font-rpg shrink-0">${Math.min(cash, cs.nextHomeUpgrade.cost).toLocaleString()} / ${cs.nextHomeUpgrade.cost.toLocaleString()} G (${upProg}%)</span>
+                            </div>
+                          </div>`;
+                        })()
+                      : `<div class="rpg-sub p-3 flex items-center justify-between gap-2">
+                          <div class="text-xs font-semibold text-emerald-400">${t("club.homeUpgradeMax")}</div>
+                          <span class="text-[11px] text-slate-400">${cs.homeInfo.perk[lang]}</span>
+                        </div>`
+                  }
+                </div>`
+              : ""
+          }
+
+          <!-- Context Action Cards -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-300">${t("club.actionsTitle")}</span>
+              ${loc === "home" ? `<span class="text-[11px] font-semibold text-emerald-400">${t("club.divSharesBadge", { n: c.divShares || 0, g: ((c.divShares || 0) * 35).toLocaleString() })}</span>` : ""}
             </div>
-            <div class="flex-1 w-full space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 class="font-rpg text-base sm:text-lg text-amber-300">${t("adv.statusTitle")}</h3>
-                  <p class="text-[11px] text-slate-300 mt-0.5">${t("adv.statusSub")}</p>
-                </div>
-                <button onclick="AQ.resetStatAlloc()" class="rpg-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">${t("adv.spReset")}</button>
-              </div>
-              <div class="rpg-sub p-3 flex flex-wrap items-center justify-between gap-2 border-amber-400/50">
-                <div>
-                  <div class="text-[11px] text-slate-400">${t("adv.spRemain")}</div>
-                  <div class="font-rpg text-2xl font-bold ${spInfo.remainSp > 0 ? "text-amber-300" : "text-slate-400"}">${spInfo.remainSp} SP</div>
-                </div>
-                <div class="text-[11px] text-sky-300 text-right">
-                  ${t("adv.spBreakdown", { lvSp: spInfo.lvSp, flSp: spInfo.floorSp, totSp: spInfo.totalSp })}
-                </div>
-              </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              ${locActions
+                .map((act) => {
+                  const reqOk =
+                    !act.reqStat ||
+                    (act.reqStat.stat === "earn"
+                      ? cs.effEarn
+                      : act.reqStat.stat === "invest"
+                      ? cs.effInvest
+                      : cs.effHold) >= act.reqStat.lv;
+                  const effCost = getEffectiveActionCost(act, cs);
+                  const canPay = !effCost || cash >= effCost;
+                  const pills = [];
+                  if (effCost) pills.push(`<span class="text-rose-400">-${effCost}G</span>`);
+                  if (act.cashGain) pills.push(`<span class="text-emerald-400">+${Math.round(act.cashGain * (1 + (cs.effEarn - 1) * 0.08))}G+</span>`);
+                  if (act.energy > 0) pills.push(`<span class="text-amber-300">⚡+${act.energy + (act.id === "sleep" ? (cs.homeInfo?.sleepBonus || 0) : 0)}</span>`);
+                  if (act.energy < 0) pills.push(`<span class="text-slate-400">⚡${act.energy}</span>`);
+                  if (act.hunger > 0) pills.push(`<span class="text-orange-300">🍜+${act.hunger}</span>`);
+                  if (act.mood > 0) pills.push(`<span class="text-emerald-300">😊+${act.mood}</span>`);
+                  if (act.earnXp) pills.push(`<span class="text-slate-300">💪XP</span>`);
+                  if (act.investXp) pills.push(`<span class="text-sky-300">🧠XP</span>`);
+                  if (act.holdXp) pills.push(`<span class="text-emerald-300">🛡️XP</span>`);
+                  if (act.spGain) pills.push(`<span class="text-slate-200">+${act.spGain}SP</span>`);
+
+                  return `<button onclick="AQ.runClubAction('${act.id}')" ${busy || !reqOk ? "disabled" : ""} class="rpg-btn rpg-sub p-3 text-left flex flex-col justify-between gap-2 border transition ${
+                    !reqOk
+                      ? "border-white/[0.04] opacity-45"
+                      : !canPay
+                      ? "border-rose-500/30 opacity-70"
+                      : "border-white/[0.07] hover:border-white/20 hover:bg-white/[0.03]"
+                  }">
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="text-lg">${act.icon}</span>
+                        ${
+                          !reqOk
+                            ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400">${t("club.needStat", { stat: act.reqStat.stat === "earn" ? "💪" : "🧠", lv: act.reqStat.lv })}</span>`
+                            : `<span class="text-[10px] font-medium text-slate-500">${act.hours}h</span>`
+                        }
+                      </div>
+                      <div class="text-xs font-bold text-white">${act.name[lang]}</div>
+                      <div class="text-[11px] text-slate-400 leading-snug">${act.desc[lang]}</div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 text-[10px] font-semibold pt-2 border-t border-white/[0.06]">${pills.join(" · ")}</div>
+                  </button>`;
+                })
+                .join("")}
             </div>
           </div>
         </div>
+      </div>`;
+  } else if (store.advSubTab === "trade") {
+    // STRATEGIC 15-SEC CANDLESTICK + CROSS-MARKET NEWS DAY-TRADE TERMINAL
+    ensureTradeInitialized();
+    const curStock = getStock();
+    const { pnl: unreal, pct: unrealPct, equity: curVal } = calcUnrealizedPnl();
+    const tech = calcTechnicals();
+    const activeNews = getActiveNewsForStock(tradeSim.stockId);
+    const otherTarget = getOtherStockNewsTarget();
+    const anyNews = tradeSim.activeNews;
+    const uSign = unreal >= 0 ? "+" : "";
+    const hasPos = Boolean(tradeSim.side && tradeSim.shares > 0);
+    const sideBadge = tradeSim.side === "long" ? `LONG ${tradeSim.posLeverage}x` : `SHORT ${tradeSim.posLeverage}x`;
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <!-- Left: Stat Point Allocation -->
-          <div class="lg:col-span-7 rpg-card p-4 space-y-2.5">
-            <h4 class="font-rpg text-sm text-amber-300">${t("adv.statsAllocTitle")}</h4>
-            ${statRows
-              .map((sr) => {
-                const val = spInfo.alloc[sr.key] || 0;
-                const pct = Math.min(100, (val / Math.max(20, spInfo.totalSp)) * 100);
-                return `<div class="rpg-sub p-3 space-y-1.5">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="min-w-0">
-                      <div class="text-xs font-bold ${sr.color}">${sr.icon} ${sr.name} <span class="font-rpg text-white ml-1.5 text-sm">${val}</span></div>
-                      <div class="text-[10px] text-slate-400">${sr.desc}</div>
-                    </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                      <button onclick="AQ.allocStat('${sr.key}', 1)" ${spInfo.remainSp < 1 ? "disabled" : ""} class="rpg-btn px-2 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-rpg text-xs font-bold">+1</button>
-                      <button onclick="AQ.allocStat('${sr.key}', 5)" ${spInfo.remainSp < 1 ? "disabled" : ""} class="rpg-btn px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-rpg text-xs font-bold">+5</button>
-                      <button onclick="AQ.allocStat('${sr.key}', 10)" ${spInfo.remainSp < 1 ? "disabled" : ""} class="rpg-btn px-2 py-1 rounded bg-violet-600 hover:bg-violet-500 text-white font-rpg text-xs font-bold">+10</button>
-                    </div>
+    const rsiTag =
+      tech.rsi <= 32 ? t("club.rsiOversold") : tech.rsi >= 68 ? t("club.rsiOverbought") : t("club.rsiNeutral");
+    const maTxt = tech.maTrend === "bull" ? t("club.maBull") : tech.maTrend === "bear" ? t("club.maBear") : t("club.maFlat");
+
+    // Pre-Event Research Leak (shows upcoming catalyst target & direction 1-2 candles early!)
+    let preLeakHtml = `<span class="text-[11px] text-slate-400">${t("club.tradeNextEventIn", { n: Math.max(1, tradeSim.nextEventIn) })}</span>`;
+    if (tradeSim.upcomingNews && tradeSim.nextEventIn <= 2) {
+      const upStock = TRADE_STOCKS.find((s) => s.id === tradeSim.preLeakStockId);
+      const codeLbl = upStock ? upStock.code : "市場全体";
+      const dirLbl = tradeSim.preLeakDir > 0 ? t("club.tradePreLeakBull") : t("club.tradePreLeakBear");
+      preLeakHtml = `<span class="text-[11px] font-semibold ${tradeSim.preLeakDir > 0 ? "text-emerald-400" : "text-rose-400"}">${t("club.tradePreLeakLbl", {
+        acc: cs.signalAccuracy,
+        code: codeLbl,
+        dir: dirLbl
+      })}</span>`;
+    }
+
+    document.getElementById("advBody").innerHTML = `
+      <div class="space-y-4">
+        <div class="rpg-card p-3.5 sm:p-4 space-y-3.5">
+          <!-- Terminal Header -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-rpg text-sm sm:text-base text-white font-bold">${t("club.tradeTitle")}</h3>
+              <p class="text-[11px] text-slate-400">${t("club.capitalSourceHint")}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="document.getElementById('dtGuideBox')?.classList.toggle('hidden')" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-300 text-[11px] font-semibold">${t("club.tradeGuideToggle")}</button>
+              <span id="dtCandleTimer" class="font-rpg text-[11px] px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 font-semibold">${t("club.tradeNextCandleSec", { s: getSecondsToNextCandle() })}</span>
+              <button onclick="AQ.skipNextCandle()" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 text-[11px] font-semibold">${t("club.tradeSkipBtn")}</button>
+              <button onclick="AQ.setAdvSub('life')" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-slate-200 text-[11px] font-semibold">🏠 自宅へ戻る</button>
+            </div>
+          </div>
+
+          <div id="dtGuideBox" class="hidden rpg-sub px-3 py-2 text-[11px] text-slate-300 leading-relaxed border-emerald-500/25">
+            ${t("club.tradeGuideBody")}
+          </div>
+
+          <!-- 6 Classic Instruments (JP Equities, AI Semi, USD/JPY, Gold & WTI Oil) -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+            ${TRADE_STOCKS.map((s) => {
+              const sel = s.id === tradeSim.stockId;
+              const stockNews = getActiveNewsForStock(s.id);
+              const stars = "●".repeat(s.riskLevel);
+              return `<button onclick="AQ.selectTradeStock('${s.id}')" class="rpg-btn p-2.5 rounded-xl border text-left transition ${
+                sel
+                  ? "bg-white/[0.1] border-white/25 text-white"
+                  : stockNews
+                  ? stockNews.stockBias > 0
+                    ? "bg-emerald-500/[0.07] border-emerald-500/35 text-slate-200"
+                    : "bg-rose-500/[0.07] border-rose-500/35 text-slate-200"
+                  : "bg-[#0e1118] border-white/[0.06] text-slate-400 hover:text-slate-200 hover:border-white/15"
+              }">
+                <div class="flex items-center justify-between gap-1 text-[10px]">
+                  <span class="font-rpg font-bold ${sel ? "text-emerald-400" : "text-slate-300"}">${s.icon} ${s.code}</span>
+                  ${
+                    stockNews
+                      ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${stockNews.stockBias > 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}">${stockNews.stockBias > 0 ? "📈" + t("club.badgeBullNews") : "📉" + t("club.badgeBearNews")}</span>`
+                      : `<span class="text-[8px] text-slate-500 tracking-tighter">${stars}</span>`
+                  }
+                </div>
+                <div class="text-[11px] font-semibold text-white truncate mt-0.5">${s.name[lang]}</div>
+                <div class="text-[9px] text-slate-500 truncate">${s.tag[lang]}</div>
+              </button>`;
+            }).join("")}
+          </div>
+
+          <!-- Strategic Intelligence Panel: Active News Catalyst + Technical & Pre-Event Research -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+            <div class="lg:col-span-7 rpg-sub p-3 border ${
+              activeNews
+                ? activeNews.stockBias > 0
+                  ? "border-emerald-500/35 bg-emerald-500/[0.04]"
+                  : "border-rose-500/35 bg-rose-500/[0.04]"
+                : "border-white/[0.06]"
+            }">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">📰 MARKET NEWS</span>
+                ${
+                  activeNews
+                    ? `<span id="dtNewsBadge" class="text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                        activeNews.stockBias > 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
+                      }">${activeNews.stockBias > 0 ? "📈 LONG有利" : "📉 SHORT有利"} · ${t("club.tradeNewsRem", { n: activeNews.remaining })}</span>`
+                    : otherTarget
+                    ? `<button onclick="AQ.selectTradeStock('${otherTarget.stockId}')" class="rpg-btn text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                        otherTarget.bias > 0 ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35" : "bg-rose-500/20 text-rose-300 border border-rose-500/35"
+                      }">${otherTarget.icon} ${t("club.tradeJumpStockBtn", { code: otherTarget.code })}</button>`
+                    : `<span class="text-[10px] text-slate-500">待機中</span>`
+                }
+              </div>
+              <div id="dtNewsBanner" class="text-xs sm:text-sm font-bold text-white leading-snug">
+                ${esc(activeNews ? activeNews[lang] || activeNews.ja : anyNews ? t("club.tradeOtherStockNews", { msg: anyNews[lang] || anyNews.ja }) : t("club.tradeNewsWait"))}
+              </div>
+              <div id="dtNewsTip" class="text-[11px] font-semibold mt-1 ${
+                activeNews ? (activeNews.stockBias > 0 ? "text-emerald-400" : "text-rose-400") : "text-slate-400"
+              }">
+                ${
+                  activeNews
+                    ? `${activeNews.tip?.[lang] || activeNews.tip?.ja || ""} · ${activeNews.remaining <= 1 ? t("club.tradeNewsFading") : t("club.tradeNewsRem", { n: activeNews.remaining })}`
+                    : t("club.tradeNextEventIn", { n: Math.max(1, tradeSim.nextEventIn) })
+                }
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 rpg-sub p-3 flex flex-col justify-between gap-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold text-slate-400">📊 テクニカル指標</span>
+                <span class="text-[11px] font-semibold text-slate-300">${maTxt}</span>
+              </div>
+              <div id="dtRsiVal" class="font-rpg text-xs font-bold ${
+                tech.rsi <= 32 ? "text-emerald-400" : tech.rsi >= 68 ? "text-rose-400" : "text-slate-300"
+              }">RSI ${tech.rsi} (${rsiTag})</div>
+              <div class="pt-1.5 border-t border-white/[0.06]">${preLeakHtml}</div>
+            </div>
+          </div>
+
+          <!-- LIVE 15-SEC CANDLESTICK CHART CANVAS -->
+          <div class="relative rounded-xl overflow-hidden border border-white/10 bg-[#0d1017]">
+            <canvas id="tradeCanvas" class="w-full block"></canvas>
+          </div>
+
+          <!-- LIVE POSITION & ORDER EXECUTION PANEL -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+            <div class="lg:col-span-6 rpg-sub p-3.5 flex flex-col justify-between gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-[10px] text-slate-500">LIVE PRICE / ${t("club.cashLbl")}</div>
+                  <div class="flex items-baseline gap-3 mt-0.5">
+                    <span id="dtPriceVal" class="font-rpg text-xl sm:text-2xl font-bold text-emerald-400">${fmtStockPrice(tradeSim.price, curStock)}</span>
+                    <span id="dtCapitalVal" class="font-rpg text-sm font-semibold text-slate-300">💵 ${cash.toLocaleString()} G</span>
                   </div>
-                  <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full ${sr.bar}" style="width:${pct}%"></div></div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[10px] text-slate-500">${t("club.tradeUnrealized")}</div>
+                  <div id="dtUnrealized" class="font-rpg text-base sm:text-lg font-bold mt-0.5 ${hasPos ? (unreal >= 0 ? "text-emerald-400" : "text-rose-400") : "text-slate-500"}">
+                    ${hasPos ? `${uSign}${unreal.toLocaleString()}G (${uSign}${unrealPct.toFixed(1)}%)` : "—"}
+                  </div>
+                </div>
+              </div>
+              <div id="dtPosInfo" class="text-xs font-medium text-slate-200 bg-[#0a0c10] rounded-lg px-2.5 py-1.5 border border-white/[0.06]">
+                ${
+                  hasPos
+                    ? `${sideBadge} · ${t("club.tradePosInfo", { shares: tradeSim.shares < 1 ? tradeSim.shares.toFixed(3) : tradeSim.shares.toFixed(2), avg: fmtStockPrice(tradeSim.avgCost, curStock), val: curVal.toLocaleString() })}`
+                    : t("club.tradePosNone")
+                }
+              </div>
+              <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-500">
+                <span>${t("club.tradeRealized")}: <strong class="${tradePnlCol}">${tradePnlSign}${(c.tradeProfit || 0).toLocaleString()}G</strong></span>
+                <span>${t("club.tradeWinRate", { w: c.tradeWins || 0, n: c.tradeCount || 0 })} · +${cs.profitBonusPct}% · -${cs.lossGuardPct}% Guard</span>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 rpg-sub p-3.5 flex flex-col justify-between gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1">
+                  <span class="text-[10px] text-slate-500 mr-1">${t("club.tradeSizeLbl")}</span>
+                  ${[25, 50, 100]
+                    .map(
+                      (p) =>
+                        `<button onclick="AQ.setTradeSize(${p})" class="rpg-btn px-2 py-1 rounded-md text-[11px] font-semibold border ${
+                          tradeSim.sizePct === p ? "bg-white text-slate-950 border-white" : "bg-white/[0.05] text-slate-300 border-white/10"
+                        }">${p}%</button>`
+                    )
+                    .join("")}
+                </div>
+                <div class="flex items-center gap-1">
+                  <span class="text-[10px] text-slate-500 mr-1">${t("club.tradeLevLbl")}</span>
+                  ${[1, 2, 3]
+                    .map(
+                      (lv) =>
+                        `<button onclick="AQ.setTradeLeverage(${lv})" ${hasPos ? "disabled" : ""} class="rpg-btn px-2 py-1 rounded-md text-[11px] font-semibold border ${
+                          tradeSim.leverage === lv ? "bg-white text-slate-950 border-white" : "bg-white/[0.05] text-slate-300 border-white/10"
+                        }">${lv}x</button>`
+                    )
+                    .join("")}
+                </div>
+                <div class="flex items-center gap-1">
+                  ${[
+                    { v: 1, lbl: "1x(15s)" },
+                    { v: 2, lbl: "2x" },
+                    { v: 4, lbl: "4x" }
+                  ]
+                    .map(
+                      (sp) =>
+                        `<button onclick="AQ.setTradeSpeed(${sp.v})" class="rpg-btn px-2 py-1 rounded-md text-[11px] font-semibold border ${
+                          tradeSim.speed === sp.v ? "bg-white text-slate-950 border-white" : "bg-white/[0.05] text-slate-300 border-white/10"
+                        }">${sp.lbl}</button>`
+                    )
+                    .join("")}
+                  <button onclick="AQ.toggleTradeRunning()" class="rpg-btn px-2 py-1 rounded-md text-[11px] font-semibold border bg-white/[0.05] border-white/10 text-slate-200">${tradeSim.running ? "⏸" : "▶"}</button>
+                </div>
+              </div>
+
+              ${
+                !hasPos
+                  ? `<div class="grid grid-cols-2 gap-2">
+                      <button onclick="AQ.buyTradeStock()" ${cash < 10 ? "disabled" : ""} class="rpg-btn py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm">${t("club.tradeBuyBtn")} (${tradeSim.sizePct}% · ${tradeSim.leverage}x)</button>
+                      <button onclick="AQ.shortTradeStock()" ${cash < 10 ? "disabled" : ""} class="rpg-btn py-3 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs sm:text-sm">${t("club.tradeShortBtn")} (${tradeSim.sizePct}% · ${tradeSim.leverage}x)</button>
+                    </div>`
+                  : `<div class="grid grid-cols-3 gap-2">
+                      <button onclick="${tradeSim.side === "long" ? "AQ.buyTradeStock()" : "AQ.shortTradeStock()"}" ${cash < 10 ? "disabled" : ""} class="rpg-btn py-3 px-2 rounded-xl ${
+                        tradeSim.side === "long" ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950" : "bg-indigo-500 hover:bg-indigo-400 text-white"
+                      } font-bold text-xs">${tradeSim.side === "long" ? t("club.tradeBuyMoreBtn") : t("club.tradeShortMoreBtn")}</button>
+                      <button onclick="AQ.sellTradeStock(0.5)" class="rpg-btn py-3 px-2 rounded-xl bg-white/[0.12] hover:bg-white/[0.18] text-white font-bold text-xs">${t("club.tradeSellHalfBtn")}</button>
+                      <button onclick="AQ.sellTradeStock(1.0)" class="rpg-btn py-3 px-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs">${t("club.tradeSellAllBtn")}</button>
+                    </div>`
+              }
+            </div>
+          </div>
+
+          ${
+            tradeSim.recentTrades.length
+              ? `<div class="rpg-sub p-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="text-slate-500 font-semibold shrink-0 mr-1">${t("club.tradeRecentTitle")}:</span>
+                  ${tradeSim.recentTrades
+                    .map(
+                      (rt) =>
+                        `<span class="px-2 py-0.5 rounded-md bg-[#0a0c10] border ${rt.pnl >= 0 ? "border-emerald-500/30 text-emerald-400" : "border-rose-500/30 text-rose-400"} font-rpg font-semibold">${rt.icon} ${rt.code} ${rt.side === "long" ? "L" : "S"}${rt.lev}x ${rt.pnl >= 0 ? "+" : ""}${rt.pnl}G (${rt.pct >= 0 ? "+" : ""}${rt.pct}%)</span>`
+                    )
+                    .join("")}
+                </div>`
+              : ""
+          }
+        </div>
+      </div>`;
+  } else {
+    // CLEAN PASSIVE INVESTOR SKILL TREE & RISING MILESTONES SUB-TAB
+    const branches = [
+      { id: "income", title: t("club.branchIncome"), accent: "text-emerald-400" },
+      { id: "index", title: t("club.branchIndex"), accent: "text-sky-400" },
+      { id: "growth", title: t("club.branchGrowth"), accent: "text-slate-200" }
+    ];
+    const unlockedSet = new Set(c.unlockedSkills || []);
+    const tierNames = t("town.surfaceTiers");
+
+    document.getElementById("advBody").innerHTML = `
+      <div class="space-y-4">
+        <div class="rpg-card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-rpg text-base font-bold text-white">${t("club.skillTreeTitle")}</h3>
+              <p class="text-xs text-slate-400 mt-0.5">${t("club.skillTreeSub")}</p>
+            </div>
+            <div class="px-3 py-1 rounded-lg bg-white/[0.07] border border-white/10 font-rpg text-sm font-bold text-white">✨ ${c.sp} SP</div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            ${branches
+              .map((br) => {
+                const list = CLUB_SKILLS.filter((s) => s.branch === br.id);
+                return `<div class="rpg-sub p-3.5 space-y-2.5">
+                  <h4 class="font-rpg text-sm font-bold ${br.accent}">${br.title}</h4>
+                  <div class="space-y-2">
+                    ${list
+                      .map((sk) => {
+                        const isUnl = unlockedSet.has(sk.id);
+                        return `<div class="p-2.5 rounded-lg bg-[#0a0c10] border ${isUnl ? "border-emerald-500/40 bg-emerald-500/[0.06]" : "border-white/[0.06]"} space-y-1.5">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-semibold text-white">${sk.icon} ${sk.name[lang]}</span>
+                            ${
+                              isUnl
+                                ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] font-bold">${t("club.unlockedBadge")}</span>`
+                                : `<button onclick="AQ.unlockClubSkill('${sk.id}')" class="rpg-btn px-2 py-0.5 rounded-md text-[10px] font-bold ${c.sp >= sk.spCost ? "bg-emerald-500 text-slate-950" : "bg-white/[0.06] text-slate-500"}">${t("club.unlockSkillBtn", { sp: sk.spCost })}</button>`
+                            }
+                          </div>
+                          <p class="text-[11px] text-slate-400 leading-snug">${sk.desc[lang]}</p>
+                        </div>`;
+                      })
+                      .join("")}
+                  </div>
                 </div>`;
               })
               .join("")}
           </div>
-
-          <!-- Right: Total Effective Combat Stats -->
-          <div class="lg:col-span-5 rpg-card p-4 space-y-3">
-            <h4 class="font-rpg text-sm text-amber-300">${t("adv.finalStatsTitle")}</h4>
-            <div class="grid grid-cols-2 gap-2">
-              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statMaxHp")}</div><div class="font-rpg text-base text-emerald-300 font-bold">❤️ ${pw.maxHp.toLocaleString()}</div></div>
-              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statAtk")}</div><div class="font-rpg text-base text-rose-300 font-bold">⚔️ ${pw.atk.toLocaleString()}</div></div>
-              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statSpd")}</div><div class="font-rpg text-base text-sky-300 font-bold">⚡ ${(pw.spdMult * 100).toFixed(0)}%</div></div>
-              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statCrit")}</div><div class="font-rpg text-base text-amber-300 font-bold">🔥 ${(pw.critChance * 100).toFixed(1)}%</div></div>
-              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statDodge")}</div><div class="font-rpg text-base text-cyan-300 font-bold">💨 ${(pw.dodgeChance * 100).toFixed(1)}%</div></div>
-              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statDef")}</div><div class="font-rpg text-base text-indigo-300 font-bold">🛡️ -${pw.dmgReductionPct.toFixed(1)}%</div></div>
-              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statSpell")}</div><div class="font-rpg text-base text-violet-300 font-bold">🔮 ${(pw.spellMult * 100).toFixed(0)}%</div></div>
-              <div class="rpg-sub p-2.5"><div class="text-[10px] text-slate-400">${t("adv.statGold")}</div><div class="font-rpg text-base text-yellow-300 font-bold">🪙 ${(pw.goldMult * 100).toFixed(0)}%</div></div>
-            </div>
-            <div class="rpg-sub p-3 border-sky-500/40 space-y-1">
-              <div class="text-xs font-bold text-sky-300">${t("adv.floorBonusTitle")}</div>
-              <div class="text-[11px] text-slate-300">${t("adv.floorBonusDesc", { f: state.adventure.maxFloor, sp: spInfo.floorSp })}</div>
-            </div>
-          </div>
         </div>
 
-        <!-- Floor-Clear Relics Acquired in Current Run -->
-        <div class="rpg-card p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h4 class="font-rpg text-sm text-amber-300">${t("adv.relicListTitle")} (${px.floor}F / ${px.cards.length})</h4>
+        <!-- Investor Career Ranks & 4-Stage Home Evolution Gallery -->
+        <div class="rpg-card p-4 sm:p-5 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-rpg text-sm font-bold text-white">${t("club.milestoneGalleryTitle")}</h3>
+            <span class="text-xs font-semibold text-emerald-400">${
+              cs.nextRank
+                ? t("club.nextRankLbl", { name: cs.nextRank.name[lang], rem: Math.max(0, cs.nextRank.reqScore - cs.careerScore).toLocaleString() })
+                : "👑 MAX INVESTOR RANK"
+            }</span>
           </div>
-          ${
-            activeRelics.length
-              ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  ${activeRelics
-                    .map(
-                      ({ card, cnt }) => `<div class="rpg-sub p-2.5 flex items-center justify-between gap-2 border-amber-500/40">
-                    <div class="flex items-center gap-2 min-w-0">
-                      <span class="text-xl shrink-0">${card.icon}</span>
-                      <div class="min-w-0">
-                        <div class="text-xs font-bold text-amber-200 truncate">${card.name[state.lang]}</div>
-                        <div class="text-[10px] text-slate-400 truncate">${card.desc[state.lang]}</div>
-                      </div>
-                    </div>
-                    <span class="font-rpg text-xs px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-200 shrink-0">x${cnt}</span>
-                  </div>`
-                    )
-                    .join("")}
-                </div>`
-              : `<p class="text-xs text-slate-400 text-center py-3">${t("adv.relicNone")}</p>`
-          }
-        </div>
-      </div>`;
 
-    drawPortraitCanvas("advStatusHeroCanvas", pw.st.stage);
-  } else if (store.advSubTab === "eggs") {
-    document.getElementById("advBody").innerHTML = `
-      <div class="space-y-4">
-        <div class="rpg-card p-4">
-          <h3 class="font-rpg text-sm text-amber-300 mb-3">${t("adv.eggShop")}</h3>
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            ${EGGS.map(
-              (e) =>
-                `<div class="rpg-sub p-3 text-center space-y-2"><div class="text-3xl">${e.icon}</div><div class="text-xs font-bold text-white">${e.name[state.lang]}</div><button onclick="AQ.hatchEgg('${e.id}')" class="rpg-btn w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">${t("adv.hatchBtn")} (${e.cost}G)</button></div>`
-            ).join("")}
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${INVESTOR_RANKS.map((rk) => {
+              const reached = cs.careerScore >= rk.reqScore;
+              const isCur = cs.investorRank.tier === rk.tier;
+              return `<div class="rpg-sub p-2.5 border ${isCur ? "border-emerald-500/50 bg-emerald-500/[0.07]" : reached ? "border-white/15" : "opacity-45"}">
+                <div class="flex items-center justify-between text-[10px]">
+                  <span class="font-semibold text-slate-500">RANK ${rk.tier}</span>
+                  <span>${reached ? "✅" : "🔒"}</span>
+                </div>
+                <div class="text-xs font-bold text-white mt-0.5 truncate">${rk.icon} ${rk.name[lang]}</div>
+                <div class="text-[10px] text-slate-400 font-rpg">${rk.reqScore.toLocaleString()} pt</div>
+              </div>`;
+            }).join("")}
           </div>
-        </div>
-        <div class="rpg-card p-4">
-          <h3 class="font-rpg text-sm text-amber-300 mb-3">${t("adv.myBox")} (${state.adventure.monsters.length}/${MONSTERS.length})</h3>
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-            ${state.adventure.monsters
-              .map((om) => {
-                const m = getMonsterStats(om.id);
-                const inP = state.adventure.party.includes(om.id);
-                const rMeta = RARITY_META[m.effectiveRarity] || RARITY_META.C;
-                const evoCls = m.evoStage === 2 ? "evo-aura-2" : m.evoStage === 1 ? "evo-aura-1" : "";
-                return `<button onclick="AQ.togglePartyMon('${om.id}')" class="rpg-btn text-left p-2.5 rounded-xl border ${inP ? "border-amber-400 bg-amber-950/30" : "border-slate-700 bg-slate-900/60"} ${evoCls}">
-                  <div class="flex justify-between items-center">
-                    <span class="text-[10px] px-1.5 py-0.5 rounded border font-bold ${rMeta.cls}">${rMeta.label} ${m.lb > 0 ? `+${m.lb}` : ""}</span>
-                    <span class="text-[10px] font-bold ${inP ? "text-emerald-300" : "text-slate-400"}">${inP ? "✅" : "+"}</span>
-                  </div>
-                  <div class="flex justify-center my-1.5"><canvas id="boxMon-${om.id}" width="56" height="44" class="pixel-art w-14 h-11"></canvas></div>
-                  <div class="text-xs font-bold text-white truncate">${m.evoStage >= 2 ? "👑 " : m.evoStage === 1 ? "✨ " : ""}${m.name[state.lang]}</div>
-                  <div class="text-[10px] text-slate-400">HP ${m.hp} / ATK ${m.atk}</div>
-                </button>`;
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+            ${[
+              { idx: 0, img: "pc_home_lv1.png" },
+              { idx: 1, img: "pc_work.png" },
+              { idx: 2, img: "pc_home_lv2.png" },
+              { idx: 3, img: "pc_home_lv3.png" }
+            ]
+              .map(({ idx, img }) => {
+                const unlocked = idx <= cs.surfaceTier;
+                const label = Array.isArray(tierNames) ? tierNames[idx] : `Stage ${idx + 1}`;
+                return `<div class="rpg-sub overflow-hidden border ${idx === cs.surfaceTier ? "border-emerald-500/50" : unlocked ? "border-white/15" : "border-white/[0.06] opacity-50"}">
+                  <img src="./assets/art/${img}?v=29" alt="${esc(label)}" class="pixel-art w-full h-28 object-cover ${unlocked ? "" : "grayscale brightness-50"}" />
+                  <div class="p-2 text-[11px] font-semibold ${unlocked ? "text-slate-200" : "text-slate-500"} truncate">${unlocked ? "✅" : "🔒"} ${esc(label)}</div>
+                </div>`;
               })
               .join("")}
           </div>
         </div>
       </div>`;
-
-    // Render mini pixel sprites for owned monsters
-    state.adventure.monsters.forEach((om) => {
-      const cv = document.getElementById(`boxMon-${om.id}`);
-      if (!cv) return;
-      const m = getMonsterStats(om.id);
-      const ctx = cv.getContext("2d");
-      ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      drawPixelMonster(ctx, m, 10, 12, 3, 0, false);
-    });
-  } else if (store.advSubTab === "dex") {
-    const ownedMap = new Map(state.adventure.monsters.map((m) => [m.id, m]));
-    const pct = Math.round((ownedMap.size / MONSTERS.length) * 100);
-    document.getElementById("advBody").innerHTML = `
-      <div class="rpg-card p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="font-rpg text-base text-amber-300">${t("adv.dexTitle")}</h3>
-            <p class="text-xs text-slate-300 mt-0.5">${t("adv.dexDesc")}</p>
-          </div>
-          <div class="rpg-sub px-3 py-1.5 text-xs font-rpg text-amber-300 font-bold">
-            ${t("adv.dexCollected")}: ${ownedMap.size} / ${MONSTERS.length} (${pct}%)
-          </div>
-        </div>
-        <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-amber-500/30">
-          <div class="h-full bg-gradient-to-r from-amber-500 to-emerald-400" style="width:${pct}%"></div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          ${MONSTERS.map((base, idx) => {
-            const owned = ownedMap.get(base.id);
-            const m = getMonsterStats(base.id, owned ? owned.lb : 0);
-            const rMeta = RARITY_META[owned ? m.effectiveRarity : base.r] || RARITY_META.C;
-            const evoCls = owned && m.evoStage === 2 ? "evo-aura-2" : owned && m.evoStage === 1 ? "evo-aura-1" : "";
-            const evoLabel = !owned ? "" : m.evoStage === 2 ? t("adv.evoStage2") : m.evoStage === 1 ? t("adv.evoStage1") : t("adv.evoStage0");
-            return `<div class="rpg-sub p-3 space-y-2 ${owned ? evoCls : "opacity-65"}">
-              <div class="flex items-center justify-between gap-1">
-                <span class="font-rpg text-[10px] text-slate-400">#${String(idx + 1).padStart(2, "0")}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded border font-bold ${rMeta.cls}">${rMeta.label}${owned && m.lb > 0 ? ` +${m.lb}` : ""}</span>
-              </div>
-              <div class="flex justify-center bg-slate-950/80 rounded-lg py-2 border border-slate-800">
-                <canvas id="dexMon-${base.id}" width="72" height="56" class="pixel-art w-[72px] h-[56px]"></canvas>
-              </div>
-              <div>
-                <div class="text-xs font-bold ${owned ? "text-white" : "text-slate-500"} truncate">${owned ? m.name[state.lang] : t("adv.dexUnknown")}</div>
-                ${owned ? `<div class="text-[10px] text-amber-300 font-bold mt-0.5">${evoLabel}</div>` : ""}
-              </div>
-              ${
-                owned
-                  ? `<div class="flex justify-between text-[10px] font-rpg text-emerald-300"><span>HP ${m.hp}</span><span>ATK ${m.atk}</span><span>${t("adv.lb")} ${m.lb}</span></div>
-                     <p class="text-[10px] text-slate-400 leading-relaxed">${base.lore[state.lang]}</p>`
-                  : `<p class="text-[10px] text-slate-500 leading-relaxed">${t("adv.dexUnknownHint")}</p>`
-              }
-            </div>`;
-          }).join("")}
-        </div>
-      </div>`;
-
-    MONSTERS.forEach((base) => {
-      const cv = document.getElementById(`dexMon-${base.id}`);
-      if (!cv) return;
-      const owned = ownedMap.get(base.id);
-      const m = getMonsterStats(base.id, owned ? owned.lb : 0);
-      const ctx = cv.getContext("2d");
-      ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      drawPixelMonster(ctx, m, 14, 15, 3.5, 0, !owned);
-    });
-  } else {
-    const renderList = (items, isSp) =>
-      items
-        .map((it) => {
-          const ok = pw.st.totalAssets >= it.req;
-          return `<div class="rpg-sub p-3 space-y-1 ${ok ? "border-amber-400/60" : "opacity-65"}">
-            <div class="flex justify-between text-xs"><span class="font-bold ${ok ? "text-amber-300" : "text-slate-300"}">${it.icon} ${it.name[state.lang]}</span><span class="font-rpg text-[11px] ${ok ? "text-emerald-300" : "text-slate-400"}">${ok ? (isSp ? `MP ${it.mp}` : t("adv.unlocked")) : `🔒 ${fmtMoney(it.req)}`}</span></div>
-            <p class="text-[11px] text-slate-400">${it.desc[state.lang]}</p>
-          </div>`;
-        })
-        .join("");
-    document.getElementById("advBody").innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4"><div class="rpg-card p-4 space-y-2"><h3 class="font-rpg text-sm text-amber-300">${t("adv.spellsTitle")}</h3>${renderList(HERO_SPELLS, true)}</div><div class="rpg-card p-4 space-y-2"><h3 class="font-rpg text-sm text-amber-300">${t("adv.passivesTitle")}</h3>${renderList(HERO_PASSIVES, false)}</div></div>`;
   }
 }
 
@@ -1068,9 +1386,9 @@ export function renderQuests() {
   const state = store.state;
 
   document.getElementById("tab-quests").innerHTML = `
-    <div class="flex flex-wrap gap-1.5">
-      <button onclick="AQ.setQuestsSub('quests')" class="rpg-btn px-3 py-1.5 rounded-lg border text-xs font-bold ${store.questsSubTab === "quests" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("guild.subQuests")}</button>
-      <button onclick="AQ.setQuestsSub('tavern')" class="rpg-btn px-3 py-1.5 rounded-lg border text-xs font-bold ${store.questsSubTab === "tavern" ? "tab-active" : "border-slate-600 bg-slate-800 text-slate-300"}">${t("guild.subTavern")} (${state.guildFriends.length + 1})</button>
+    <div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-[#0a0c10] border border-white/[0.07]">
+      <button onclick="AQ.setQuestsSub('quests')" class="rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold ${store.questsSubTab === "quests" ? "tab-active" : "text-slate-400 hover:text-white"}">${t("guild.subQuests")}</button>
+      <button onclick="AQ.setQuestsSub('tavern')" class="rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold ${store.questsSubTab === "tavern" ? "tab-active" : "text-slate-400 hover:text-white"}">${t("guild.subTavern")} (${state.guildFriends.length + 1})</button>
     </div>
     <div id="questsBody" class="space-y-4"></div>`;
 
@@ -1088,16 +1406,16 @@ export function renderQuests() {
   document.getElementById("questsBody").innerHTML = `
     <div class="rpg-card-gold p-4 sm:p-5 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div><h2 class="font-rpg text-base text-amber-300">${t("cloud.title")}</h2><p class="text-xs text-slate-300 mt-0.5">${t("cloud.desc")}</p></div>
-        <button onclick="AQ.openCloudModal()" class="rpg-btn px-4 py-2 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold text-xs">${cloud.user ? "⚙️ " + (cloud.unlocked ? t("cloud.statusSynced") : t("cloud.statusLocked")) : t("cloud.loginGoogle")}</button>
+        <div><h2 class="font-rpg text-base font-bold text-white">${t("cloud.title")}</h2><p class="text-xs text-slate-400 mt-0.5">${t("cloud.desc")}</p></div>
+        <button onclick="AQ.openCloudModal()" class="rpg-btn px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">${cloud.user ? "⚙️ " + (cloud.unlocked ? t("cloud.statusSynced") : t("cloud.statusLocked")) : t("cloud.loginGoogle")}</button>
       </div>
       ${
         cloud.user
           ? `<div class="rpg-sub p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span class="text-emerald-300">✅ ${esc(cloud.user.email)} (${cloud.unlocked ? "🔓 E2EE Active" : "🔒 " + t("cloud.statusLocked")})</span>
+        <span class="text-emerald-400">✅ ${esc(cloud.user.email)} (${cloud.unlocked ? "🔓 E2EE Active" : "🔒 " + t("cloud.statusLocked")})</span>
         <div class="flex gap-2">
-          ${cloud.unlocked ? `<button onclick="AQ.uploadCloudData(true)" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">${t("cloud.saveNow")}</button><button onclick="AQ.manualLoadCloud()" class="px-2.5 py-1 rounded bg-sky-600 text-white font-bold">${t("cloud.loadNow")}</button>` : ""}
-          <button onclick="AQ.logoutCloud()" class="px-2.5 py-1 rounded bg-slate-700 text-slate-200 font-bold">${t("cloud.logout")}</button>
+          ${cloud.unlocked ? `<button onclick="AQ.uploadCloudData(true)" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold">${t("cloud.saveNow")}</button><button onclick="AQ.manualLoadCloud()" class="px-2.5 py-1 rounded-lg bg-white/[0.08] text-white font-semibold">${t("cloud.loadNow")}</button>` : ""}
+          <button onclick="AQ.logoutCloud()" class="px-2.5 py-1 rounded-lg bg-white/[0.06] text-slate-300 font-semibold">${t("cloud.logout")}</button>
         </div>
       </div>`
           : ""
@@ -1105,37 +1423,37 @@ export function renderQuests() {
     </div>
 
     <div class="rpg-card p-4 sm:p-5">
-      <h2 class="font-rpg text-base text-amber-300 mb-3">${t("quests.missions")}</h2>
+      <h2 class="font-rpg text-base font-bold text-white mb-3">${t("quests.missions")}</h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-        ${missions.map((m) => `<div class="rpg-sub p-3 flex justify-between items-center text-xs ${m.done ? "border-emerald-500/60" : ""}"><span class="font-bold text-slate-200">${m.done ? "✅" : "⬜"} ${m.label}</span><span class="font-rpg ${m.done ? "text-emerald-300" : "text-slate-500"}">${m.done ? t("common.clear") : t("common.active")}</span></div>`).join("")}
+        ${missions.map((m) => `<div class="rpg-sub p-3 flex justify-between items-center text-xs ${m.done ? "border-emerald-500/40" : ""}"><span class="font-semibold text-slate-200">${m.done ? "✅" : "⬜"} ${m.label}</span><span class="font-rpg ${m.done ? "text-emerald-400" : "text-slate-500"}">${m.done ? t("common.clear") : t("common.active")}</span></div>`).join("")}
       </div>
     </div>
 
     <div class="rpg-card p-4 sm:p-5">
-      <div class="flex justify-between items-center mb-3"><h2 class="font-rpg text-base text-amber-300">${t("quests.trophies")}</h2><span class="font-rpg text-xs text-amber-200">${state.unlockedTrophies.length} / ${TROPHIES.length}</span></div>
+      <div class="flex justify-between items-center mb-3"><h2 class="font-rpg text-base font-bold text-white">${t("quests.trophies")}</h2><span class="font-rpg text-xs text-emerald-400 font-semibold">${state.unlockedTrophies.length} / ${TROPHIES.length}</span></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         ${TROPHIES.map((tr) => {
           const ok = state.unlockedTrophies.includes(tr.id);
-          return `<div class="p-3 rounded-xl border flex items-center gap-3 ${ok ? "trophy-unlocked" : "border-slate-700 bg-slate-900/50 opacity-50"}"><span class="text-2xl ${ok ? "" : "grayscale"}">${tr.icon}</span><div><div class="text-xs font-bold ${ok ? "text-amber-200" : "text-slate-400"}">${tr.name[state.lang]}</div><div class="text-[10px] text-slate-400">${tr.desc[state.lang]}</div></div></div>`;
+          return `<div class="p-3 rounded-xl border flex items-center gap-3 ${ok ? "trophy-unlocked" : "border-white/[0.06] bg-[#0e1118] opacity-50"}"><span class="text-2xl ${ok ? "" : "grayscale"}">${tr.icon}</span><div><div class="text-xs font-bold ${ok ? "text-white" : "text-slate-400"}">${tr.name[state.lang]}</div><div class="text-[10px] text-slate-400">${tr.desc[state.lang]}</div></div></div>`;
         }).join("")}
       </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div class="rpg-card p-4 space-y-3">
-        <h2 class="font-rpg text-base text-amber-300">${t("quests.profileTitle")}</h2>
+        <h2 class="font-rpg text-base font-bold text-white">${t("quests.profileTitle")}</h2>
         <form onsubmit="AQ.saveProfile(event)" class="space-y-2.5">
-          <div><label class="block text-xs text-slate-400 mb-1">${t("quests.heroName")}</label><input id="pfName" value="${esc(state.heroName)}" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs text-white" /></div>
-          <div><label class="block text-xs text-slate-400 mb-1">${t("quests.monthTarget")}</label><input id="pfExp" type="number" step="10000" value="${state.monthlyBudgetTarget}" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-bold text-white" /></div>
-          <button type="submit" class="w-full rpg-btn py-2 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs">${t("quests.saveProf")}</button>
+          <div><label class="block text-xs text-slate-400 mb-1">${t("quests.heroName")}</label><input id="pfName" value="${esc(state.heroName)}" class="w-full rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1">${t("quests.monthTarget")}</label><input id="pfExp" type="number" step="10000" value="${state.monthlyBudgetTarget}" class="w-full rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs font-bold text-white" /></div>
+          <button type="submit" class="w-full rpg-btn py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">${t("quests.saveProf")}</button>
         </form>
       </div>
       <div class="rpg-card p-4 flex flex-col justify-between space-y-3">
         <div>
-          <h2 class="font-rpg text-base text-rose-400">${t("quests.dangerTitle")}</h2>
+          <h2 class="font-rpg text-base font-bold text-rose-400">${t("quests.dangerTitle")}</h2>
           <p class="text-xs text-slate-400 mt-1">${t("quests.resetConfirm")}</p>
         </div>
-        <button onclick="AQ.confirmReset()" class="rpg-btn w-full py-2.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 text-xs font-bold text-rose-200">${t("quests.resetBtn")}</button>
+        <button onclick="AQ.confirmReset()" class="rpg-btn w-full py-2.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-bold text-rose-300">${t("quests.resetBtn")}</button>
       </div>
     </div>`;
 }
@@ -1151,13 +1469,13 @@ export function renderQuickTxPresetsUI() {
 
   wrap.innerHTML = `
     <div class="flex items-center justify-between gap-2 mb-2">
-      <span class="text-[11px] font-bold text-amber-300">${t("budget.presetBarTitle")}</span>
+      <span class="text-[11px] font-semibold text-slate-300">${t("budget.presetBarTitle")}</span>
       <div class="flex items-center gap-2">
-        <label class="inline-flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer">
-          <input type="checkbox" ${state.quickPresetInstant ? "checked" : ""} onchange="AQ.togglePresetInstant(this.checked)" class="accent-amber-500" />
+        <label class="inline-flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer">
+          <input type="checkbox" ${state.quickPresetInstant ? "checked" : ""} onchange="AQ.togglePresetInstant(this.checked)" class="accent-emerald-500" />
           <span>${t("budget.presetInstant")}</span>
         </label>
-        <button type="button" onclick="AQ.toggleEditPresets()" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 font-bold">${editing ? t("budget.presetDoneBtn") : t("budget.presetEditBtn")}</button>
+        <button type="button" onclick="AQ.toggleEditPresets()" class="text-[10px] px-2 py-0.5 rounded bg-white/[0.06] border border-white/10 text-slate-200 font-semibold">${editing ? t("budget.presetDoneBtn") : t("budget.presetEditBtn")}</button>
       </div>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -1165,11 +1483,11 @@ export function renderQuickTxPresetsUI() {
         .map(
           (p) => `
         <div class="relative">
-          <button type="button" onclick="AQ.applyQuickPreset('${p.id}')" class="w-full rpg-btn rpg-sub px-2 py-1.5 text-left hover:border-amber-400 flex items-center gap-1.5">
+          <button type="button" onclick="AQ.applyQuickPreset('${p.id}')" class="w-full rpg-btn rpg-sub px-2 py-1.5 text-left hover:border-white/20 flex items-center gap-1.5">
             <span class="text-sm shrink-0">${esc(p.icon || "⚡")}</span>
             <div class="min-w-0 flex-1">
-              <div class="text-[11px] font-bold text-white truncate">${esc(p.label)}</div>
-              <div class="text-[10px] font-rpg ${p.type === "invest" || p.type === "saving" ? "text-sky-300" : "text-amber-300"}">${fmtMoney(p.amount)}</div>
+              <div class="text-[11px] font-semibold text-white truncate">${esc(p.label)}</div>
+              <div class="text-[10px] font-rpg ${p.type === "invest" || p.type === "saving" ? "text-emerald-400" : "text-slate-300"}">${fmtMoney(p.amount)}</div>
             </div>
           </button>
           ${editing ? `<button type="button" onclick="AQ.deleteQuickPreset('${p.id}')" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow">✕</button>` : ""}
@@ -1179,27 +1497,27 @@ export function renderQuickTxPresetsUI() {
     </div>
     ${
       editing
-        ? `<div class="mt-2.5 p-2.5 rounded-lg bg-slate-950/90 border border-amber-500/40 space-y-2">
-            <div class="text-[11px] font-bold text-emerald-300">${t("budget.presetAddTitle")}</div>
+        ? `<div class="mt-2.5 p-2.5 rounded-lg bg-[#0a0c10] border border-white/15 space-y-2">
+            <div class="text-[11px] font-semibold text-emerald-400">${t("budget.presetAddTitle")}</div>
             <div class="grid grid-cols-4 gap-1.5">
-              <input id="npIcon" value="⚡" maxlength="2" class="rounded bg-slate-900 border border-slate-600 px-2 py-1 text-center text-xs text-white" />
-              <input id="npLabel" placeholder="${t("budget.presetNamePh")}" class="col-span-3 rounded bg-slate-900 border border-slate-600 px-2 py-1 text-xs text-white" />
+              <input id="npIcon" value="⚡" maxlength="2" class="rounded bg-[#13161f] border border-white/10 px-2 py-1 text-center text-xs text-white" />
+              <input id="npLabel" placeholder="${t("budget.presetNamePh")}" class="col-span-3 rounded bg-[#13161f] border border-white/10 px-2 py-1 text-xs text-white" />
             </div>
             <div class="grid grid-cols-3 gap-1.5">
-              <select id="npType" class="rounded bg-slate-900 border border-slate-600 px-1.5 py-1 text-[11px] text-white">
+              <select id="npType" class="rounded bg-[#13161f] border border-white/10 px-1.5 py-1 text-[11px] text-white">
                 <option value="expense">${t("budget.types.expense")}</option>
                 <option value="invest">${t("budget.types.invest")}</option>
                 <option value="saving">${t("budget.types.saving")}</option>
                 <option value="income">${t("budget.types.income")}</option>
               </select>
-              <input id="npAmt" type="number" min="1" placeholder="${t("budget.amountPh")}" class="rounded bg-slate-900 border border-slate-600 px-2 py-1 text-xs text-white" />
-              <select id="npPayer" class="rounded bg-slate-900 border border-slate-600 px-1.5 py-1 text-[11px] text-white">
+              <input id="npAmt" type="number" min="1" placeholder="${t("budget.amountPh")}" class="rounded bg-[#13161f] border border-white/10 px-2 py-1 text-xs text-white" />
+              <select id="npPayer" class="rounded bg-[#13161f] border border-white/10 px-1.5 py-1 text-[11px] text-white">
                 <option value="shared">${t("payers.shared")}</option>
                 <option value="self">${t("payers.self")}</option>
                 <option value="spouse">${t("payers.spouse")}</option>
               </select>
             </div>
-            <button type="button" onclick="AQ.addQuickPreset()" class="w-full rpg-btn py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">${t("budget.presetAddBtn")}</button>
+            <button type="button" onclick="AQ.addQuickPreset()" class="w-full rpg-btn py-1.5 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">${t("budget.presetAddBtn")}</button>
           </div>`
         : ""
     }
@@ -1210,7 +1528,7 @@ export function renderQuickTxPresetsUI() {
     pills.innerHTML = ["self", "spouse", "shared"]
       .map(
         (p) =>
-          `<button type="button" onclick="AQ.setQuickTxPayer('${p}')" class="rpg-btn flex-1 py-1.5 rounded-lg border border-slate-600 bg-slate-900 text-xs font-bold text-slate-300 ${
+          `<button type="button" onclick="AQ.setQuickTxPayer('${p}')" class="rpg-btn flex-1 py-1.5 rounded-lg border border-white/10 bg-[#0a0c10] text-xs font-semibold text-slate-400 ${
             store.quickTxPayer === p ? "payer-pill-active" : ""
           }">${t("payers." + p)}</button>`
       )

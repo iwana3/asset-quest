@@ -7,24 +7,24 @@ import { store } from "./state.js";
 // MIDI note number -> frequency (Hz)
 const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
-// Catchy NES/SNES-style RPG Adventure Loop (C major / A minor heroic melody, 32 eighth-note steps)
+// Relaxing Tropical FIRE Island Loop (F major / D minor breezy marimba groove, 32 steps)
 const FIELD_MELODY = [
-  72, 76, 79, 0,  84, 0,  83, 79,
-  76, 72, 74, 76, 79, 0,  76, 0,
-  77, 81, 84, 0,  83, 81, 79, 76,
-  74, 76, 79, 74, 72, 0,  0,  0
+  77, 0,  81, 84, 0,  81, 79, 77,
+  74, 0,  77, 81, 0,  79, 77, 0,
+  76, 0,  79, 84, 0,  81, 79, 76,
+  77, 79, 81, 0,  77, 0,  0,  0
 ];
 const FIELD_HARMONY = [
-  64, 0,  67, 0,  72, 0,  71, 0,
-  64, 0,  67, 0,  67, 0,  64, 0,
-  65, 0,  69, 0,  67, 0,  64, 0,
-  62, 0,  67, 0,  64, 0,  60, 0
+  69, 0,  72, 0,  69, 0,  72, 0,
+  65, 0,  69, 0,  65, 0,  69, 0,
+  67, 0,  72, 0,  67, 0,  70, 0,
+  69, 0,  72, 0,  69, 0,  65, 0
 ];
 const FIELD_BASS = [
-  48, 0,  55, 0,  48, 0,  55, 0,
-  45, 0,  52, 0,  45, 0,  52, 0,
-  41, 0,  48, 0,  43, 0,  50, 0,
-  43, 0,  47, 0,  48, 0,  48, 0
+  53, 0,  0,  60, 53, 0,  57, 0,
+  50, 0,  0,  57, 50, 0,  53, 0,
+  48, 0,  0,  55, 48, 0,  52, 0,
+  53, 0,  60, 0,  53, 0,  0,  0
 ];
 
 // Boss Battle Loop (D minor tense driving rhythm, 32 steps)
@@ -167,6 +167,15 @@ class AudioEngine {
         this.playNote(587, 0.05, "square", 0, 0.032);
         this.playNote(880, 0.08, "square", 0.045, 0.035);
       }
+      if (type === "build") {
+        [523, 659, 784, 1046, 1318].forEach((f, i) =>
+          this.playNote(f, 0.14, "triangle", i * 0.065, 0.055)
+        );
+      }
+      if (type === "greet") {
+        this.playNote(784, 0.07, "sine", 0, 0.045);
+        this.playNote(1046, 0.11, "sine", 0.06, 0.045);
+      }
     } catch (e) {}
   }
 
@@ -179,7 +188,7 @@ class AudioEngine {
     const ctx = this.ensureCtx();
     if (!ctx) return;
     if (this.bgmTimer) return;
-    const stepMs = 155; // ~193 BPM eighth-note chip groove
+    const stepMs = 215; // Relaxing island town breeze tempo
     this.bgmTimer = setInterval(() => {
       if (!store.state?.bgm) {
         this.stopBgm();
@@ -188,14 +197,14 @@ class AudioEngine {
       if (!this.ctx || this.ctx.state !== "running") return;
 
       const idx = this.step % 32;
-      const mel = this.bossMode ? BOSS_MELODY[idx] : FIELD_MELODY[idx];
-      const bas = this.bossMode ? BOSS_BASS[idx] : FIELD_BASS[idx];
-      const har = this.bossMode ? 0 : FIELD_HARMONY[idx];
+      const mel = FIELD_MELODY[idx];
+      const bas = FIELD_BASS[idx];
+      const har = FIELD_HARMONY[idx];
 
-      if (mel > 0) this.playNote(midiToFreq(mel), 0.13, "square", 0, 0.022);
-      if (har > 0) this.playNote(midiToFreq(har), 0.14, "triangle", 0, 0.018);
-      if (bas > 0) this.playNote(midiToFreq(bas), 0.13, "triangle", 0, 0.028);
-      if (idx % 2 === 1) this.playHat(this.bossMode ? 0.016 : 0.009, 0.025);
+      if (mel > 0) this.playNote(midiToFreq(mel), 0.24, "triangle", 0, 0.028);
+      if (har > 0) this.playNote(midiToFreq(har), 0.22, "sine", 0, 0.018);
+      if (bas > 0) this.playNote(midiToFreq(bas), 0.24, "sine", 0, 0.028);
+      if (idx % 4 === 2) this.playHat(0.005, 0.02);
 
       this.step = (this.step + 1) % 32;
     }, stepMs);

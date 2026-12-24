@@ -1,13 +1,13 @@
 {
-  "name": "ASSET QUEST - RPG家計簿＆資産形成",
-  "short_name": "ASSET QUEST",
-  "description": "総資産に比例して勇者が進化するRPG風家計簿＆資産形成＆16-bitドット冒険アプリ",
+  "name": "FIRE LIFE - 資産形成家計簿＆投資ゲーム",
+  "short_name": "FIRE LIFE",
+  "description": "家計簿・NISA・配当カレンダーと、ログインボーナス・貯金・投資が元本になるデイトレード＆投資成り上がりゲームが連動する資産形成アプリ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0b1020",
-  "theme_color": "#0b1020",
+  "background_color": "#0a0c10",
+  "theme_color": "#0a0c10",
   "categories": ["finance", "games", "productivity"],
   "icons": [
     {

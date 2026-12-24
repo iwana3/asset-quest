@@ -3,12 +3,22 @@
 // =========================================================================
 
 import {
+  CLUB_SKILLS,
+  DAILY_ISLAND_WISHES,
   DEFAULT_QUICK_PRESETS,
   ETF_PRESETS,
   EVO_THRESHOLDS,
   HERO_STAGE_THRESHOLDS,
+  HOME_UPGRADES,
+  INVESTOR_RANKS,
   MONSTERS,
-  RARITY_ORDER
+  RARITY_ORDER,
+  TOWN_AREAS,
+  TOWN_BUILDINGS,
+  TOWN_DECOS,
+  TOWN_LAWS,
+  TOWN_RESIDENTS,
+  TOWN_SYNERGIES
 } from "./data.js";
 
 export const STORAGE_KEY = "asset_quest_v5";
@@ -29,7 +39,7 @@ export function makeFreshState(lang = "ja") {
     taxMode: true,
     autoMarketSync: true,
     tutorialDone: false,
-    heroName: "冒険者",
+    heroName: "FIREチャレンジャー",
     monthlyBudgetTarget: 200000,
     nisaMode: "couple",
     assets: [],
@@ -55,7 +65,49 @@ export function makeFreshState(lang = "ja") {
       party: [],
       alloc: { vit: 0, str: 0, agi: 0, int: 0, luk: 0 },
       autoRetry: false,
+      startFloor: 1,
+      farmMode: false,
+      loginStreak: 0,
+      lastLoginDate: "",
       lastClaimAt: Date.now()
+    },
+    town: {
+      buildings: { home: 1 },
+      grid: { "0,1": { kind: "bld", id: "home" } },
+      clearedTiles: [],
+      residents: ["hero", "shiba"],
+      laws: [],
+      overdriveUntil: 0,
+      timeMode: "auto", // auto | morning | day | sunset | night
+      weather: "snow", // snow | blizzard | storm | aurora
+      islandName: "",
+      lastHarvestAt: Date.now(),
+      daily: { date: "", greets: 0, builds: 0, claimed: [] }
+    },
+    club: {
+      day: 1,
+      hour: 8, // 8..24
+      energy: 100,
+      hunger: 90,
+      mood: 85,
+      location: "home", // home | work | lab | cafe | onsen | arena
+      earnLv: 1,
+      earnXp: 0,
+      investLv: 1,
+      investXp: 0,
+      holdLv: 1,
+      holdXp: 0,
+      sp: 2,
+      unlockedSkills: [],
+      equippedSkills: [],
+      divShares: 0, // In-game dividend machine units (+35G/day each)
+      homeLv: 0, // 0: ボロ1ルーム -> 1: 夜景1LDK書斎 -> 2: FIREペントハウス (purchased with in-game G!)
+      tradeProfit: 0,
+      tradeWins: 0,
+      tradeCount: 0,
+      bestTrade: 0,
+      selectedStock: "jp_auto",
+      totalEarned: 0
     }
   };
 }
@@ -104,12 +156,119 @@ export function normalizeState(raw) {
         luk: Math.max(0, Math.floor(raw.adventure?.alloc?.luk || 0))
       },
       autoRetry: Boolean(raw.adventure?.autoRetry),
+      startFloor: Math.max(1, Math.floor(raw.adventure?.startFloor || 1)),
+      farmMode: Boolean(raw.adventure?.farmMode),
+      loginStreak: Math.max(0, Math.floor(raw.adventure?.loginStreak || 0)),
+      lastLoginDate: typeof raw.adventure?.lastLoginDate === "string" ? raw.adventure.lastLoginDate : "",
       lastClaimAt:
         typeof raw.adventure?.lastClaimAt === "number"
           ? raw.adventure.lastClaimAt
           : Date.now()
+    },
+    town: {
+      buildings:
+        raw.town?.buildings && typeof raw.town.buildings === "object"
+          ? { home: 1, ...raw.town.buildings }
+          : { home: 1 },
+      grid:
+        raw.town?.grid && typeof raw.town.grid === "object" && Object.keys(raw.town.grid).length > 0
+          ? { ...raw.town.grid }
+          : null,
+      clearedTiles: Array.isArray(raw.town?.clearedTiles) ? [...raw.town.clearedTiles] : [],
+      residents:
+        Array.isArray(raw.town?.residents) && raw.town.residents.length > 0
+          ? Array.from(new Set(["hero", ...raw.town.residents]))
+          : ["hero", "shiba"],
+      laws: Array.isArray(raw.town?.laws) ? [...raw.town.laws] : [],
+      overdriveUntil: typeof raw.town?.overdriveUntil === "number" ? raw.town.overdriveUntil : 0,
+      timeMode: ["auto", "morning", "day", "sunset", "night"].includes(raw.town?.timeMode)
+        ? raw.town.timeMode
+        : "auto",
+      weather: ["snow", "blizzard", "storm", "aurora"].includes(raw.town?.weather)
+        ? raw.town.weather
+        : "snow",
+      islandName: typeof raw.town?.islandName === "string" ? raw.town.islandName : "",
+      lastHarvestAt: typeof raw.town?.lastHarvestAt === "number" ? raw.town.lastHarvestAt : Date.now(),
+      daily:
+        raw.town?.daily && typeof raw.town.daily === "object"
+          ? {
+              date: typeof raw.town.daily.date === "string" ? raw.town.daily.date : "",
+              greets: Number(raw.town.daily.greets) || 0,
+              builds: Number(raw.town.daily.builds) || 0,
+              claimed: Array.isArray(raw.town.daily.claimed) ? [...raw.town.daily.claimed] : []
+            }
+          : { date: "", greets: 0, builds: 0, claimed: [] }
+    },
+    club: {
+      day: Math.max(1, Math.floor(raw.club?.day || 1)),
+      hour: Math.max(6, Math.min(23, Math.floor(raw.club?.hour ?? 8))),
+      energy: Math.max(0, Math.min(100, Math.round(raw.club?.energy ?? 100))),
+      hunger: Math.max(0, Math.min(100, Math.round(raw.club?.hunger ?? 90))),
+      mood: Math.max(0, Math.min(100, Math.round(raw.club?.mood ?? 85))),
+      location: ["home", "work", "town"].includes(raw.club?.location)
+        ? raw.club.location
+        : "home",
+      earnLv: Math.max(1, Math.min(99, Math.floor(raw.club?.earnLv || 1))),
+      earnXp: Math.max(0, Math.floor(raw.club?.earnXp || 0)),
+      investLv: Math.max(1, Math.min(99, Math.floor(raw.club?.investLv || 1))),
+      investXp: Math.max(0, Math.floor(raw.club?.investXp || 0)),
+      holdLv: Math.max(1, Math.min(99, Math.floor(raw.club?.holdLv || 1))),
+      holdXp: Math.max(0, Math.floor(raw.club?.holdXp || 0)),
+      sp: Math.max(0, Math.floor(raw.club?.sp ?? 2)),
+      unlockedSkills: Array.isArray(raw.club?.unlockedSkills)
+        ? [...new Set(raw.club.unlockedSkills)].filter((id) => CLUB_SKILLS.some((s) => s.id === id))
+        : [],
+      equippedSkills: Array.isArray(raw.club?.equippedSkills)
+        ? [...new Set(raw.club.equippedSkills)].filter((id) => CLUB_SKILLS.some((s) => s.id === id)).slice(0, 4)
+        : [],
+      divShares: Math.max(0, Math.floor(raw.club?.divShares || 0)),
+      homeLv: Math.max(0, Math.min(2, Math.floor(raw.club?.homeLv || 0))),
+      tradeProfit: Math.round(Number(raw.club?.tradeProfit) || 0),
+      tradeWins: Math.max(0, Math.floor(raw.club?.tradeWins || 0)),
+      tradeCount: Math.max(0, Math.floor(raw.club?.tradeCount || 0)),
+      bestTrade: Math.max(0, Math.round(Number(raw.club?.bestTrade) || 0)),
+      selectedStock: typeof raw.club?.selectedStock === "string" ? raw.club.selectedStock : "jp_auto",
+      totalEarned: Math.max(0, Math.floor(raw.club?.totalEarned || 0))
     }
   };
+
+  // Auto-migrate legacy grids (6x6 / 10x6) into 4x3 underground cross-section bays (B1F..B4F x 3)
+  const validKey = (k) => {
+    const parts = String(k).split(",").map(Number);
+    return parts.length === 2 && parts[0] >= 0 && parts[0] < 4 && parts[1] >= 0 && parts[1] < 3;
+  };
+  const needsMigrate =
+    !merged.town.grid ||
+    Object.keys(merged.town.grid).some((k) => !validKey(k)) ||
+    !Object.values(merged.town.grid).some((c) => c && c.kind === "bld" && c.id === "home");
+
+  if (needsMigrate) {
+    const oldGrid = merged.town.grid || {};
+    const newGrid = {};
+    const slotOrder = [
+      "0,1", "0,0", "0,2",
+      "1,1", "1,0", "1,2",
+      "2,1", "2,0", "2,2",
+      "3,1", "3,0", "3,2"
+    ];
+    let slotIdx = 0;
+    // Place home at B1F center (0,1) first
+    newGrid["0,1"] = { kind: "bld", id: "home" };
+    slotIdx = 1;
+    Object.entries(merged.town.buildings).forEach(([bId, lv]) => {
+      if (bId !== "home" && lv > 0 && slotIdx < slotOrder.length) {
+        newGrid[slotOrder[slotIdx++]] = { kind: "bld", id: bId };
+      }
+    });
+    // Preserve up to remaining slots of decos if any
+    Object.values(oldGrid).forEach((cell) => {
+      if (cell && cell.kind === "deco" && slotIdx < slotOrder.length) {
+        newGrid[slotOrder[slotIdx++]] = { kind: "deco", id: cell.id };
+      }
+    });
+    merged.town.grid = newGrid;
+  }
+  merged.town.clearedTiles = (merged.town.clearedTiles || []).filter(validKey);
 
   return merged;
 }
@@ -131,7 +290,7 @@ export const store = {
   state: loadStateFromStorage(),
   currentTab: "dashboard",
   assetsSubTab: "portfolio", // portfolio | future
-  advSubTab: "dungeon", // dungeon | eggs | dex | skills
+  advSubTab: "island", // island | build | residents
   questsSubTab: "quests", // quests | tavern
   budgetMonth: getMonthStr(),
   txFilter: "all",
@@ -608,6 +767,569 @@ export function calcOfflineChestReward() {
     lv: st.lv,
     ready: elapsedMins >= 5 && gold >= 10
   };
+}
+
+// =========================================================================
+// DAILY CONSECUTIVE LOGIN BONUS, BUDGET STREAK BLESSING & WARP CHECKPOINTS
+// =========================================================================
+export const LOGIN_BONUS_REWARDS = [150, 250, 400, 550, 750, 1000, 1500];
+
+export function getLocalDateStr(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function getDailyLoginStatus() {
+  const adv = store.state.adventure;
+  const st = getStats();
+  const today = getLocalDateStr(0);
+  const yesterday = getLocalDateStr(-1);
+  const claimedToday = adv.lastLoginDate === today;
+  const isConsecutive = adv.lastLoginDate === yesterday;
+  const currentStreak = claimedToday ? Math.max(1, adv.loginStreak || 1) : isConsecutive ? adv.loginStreak || 0 : 0;
+  const nextStreak = claimedToday ? currentStreak : currentStreak + 1;
+  const activeDayIndex = (nextStreak - 1) % 7; // 0..6
+  const weekCycle = Math.floor((nextStreak - 1) / 7);
+  const weekMult = Math.min(2.0, Number((1 + weekCycle * 0.15).toFixed(2)));
+  // Real-world asset Rank ONLY scales the Daily Login Bonus payout!
+  const rankMult = Number((1 + Math.min(3.0, Math.max(0, (st.lv || 1) - 1) * 0.04)).toFixed(2));
+
+  const days = LOGIN_BONUS_REWARDS.map((baseG, idx) => {
+    const reward = Math.round(baseG * weekMult * rankMult);
+    const claimed = claimedToday ? idx <= activeDayIndex : idx < activeDayIndex;
+    const isToday = idx === activeDayIndex;
+    return { day: idx + 1, reward, claimed, isToday };
+  });
+
+  return {
+    today,
+    claimedToday,
+    canClaim: !claimedToday,
+    currentStreak,
+    nextStreak,
+    activeDayIndex,
+    activeDay: activeDayIndex + 1,
+    weekMult,
+    rankLv: st.lv || 1,
+    rankMult,
+    todayReward: days[activeDayIndex].reward,
+    days
+  };
+}
+
+export function claimDailyLoginBonus() {
+  const status = getDailyLoginStatus();
+  if (!status.canClaim) return { ok: false, status };
+  store.state.adventure.lastLoginDate = status.today;
+  store.state.adventure.loginStreak = status.nextStreak;
+  store.state.adventure.gold += status.todayReward;
+  saveState();
+  return {
+    ok: true,
+    reward: status.todayReward,
+    day: status.activeDay,
+    streak: status.nextStreak,
+    status: getDailyLoginStatus()
+  };
+}
+
+export function getBudgetStreakBonus() {
+  const dates = new Set(
+    (store.state.transactions || [])
+      .map((tx) => (typeof tx.date === "string" ? tx.date.slice(0, 10) : ""))
+      .filter(Boolean)
+  );
+  const today = getLocalDateStr(0);
+  const activeToday = dates.has(today);
+
+  let streakDays = 0;
+  let offset = activeToday ? 0 : -1;
+  while (dates.has(getLocalDateStr(offset)) && streakDays < 365) {
+    streakDays++;
+    offset--;
+  }
+
+  let atkPct = 0;
+  let goldPct = 0;
+  let discountPct = 0;
+  if (activeToday && streakDays >= 1) {
+    if (streakDays >= 30) {
+      atkPct = 50;
+      goldPct = 75;
+      discountPct = 25;
+    } else if (streakDays >= 14) {
+      atkPct = 38;
+      goldPct = 55;
+      discountPct = 20;
+    } else if (streakDays >= 7) {
+      atkPct = 28;
+      goldPct = 40;
+      discountPct = 15;
+    } else if (streakDays >= 3) {
+      atkPct = 18;
+      goldPct = 25;
+      discountPct = 12;
+    } else {
+      atkPct = 10;
+      goldPct = 15;
+      discountPct = 10;
+    }
+  }
+
+  return {
+    streakDays,
+    activeToday,
+    atkPct,
+    goldPct,
+    discountPct,
+    atkMult: 1 + atkPct / 100,
+    goldMult: 1 + goldPct / 100,
+    discountMult: 1 - discountPct / 100
+  };
+}
+
+// =========================================================================
+// SURFACE DIORAMA + 4x3 UNDERGROUND CROSS-SECTION SHELTER HELPERS
+// =========================================================================
+export const GRID_ROWS = 4; // B1F (-5m), B2F (-15m), B3F (-30m), B4F (-50m)
+export const GRID_COLS = 3; // Left Bay (0), Center Shaft Bay (1), Right Bay (2)
+export const GRID_SIZE = 4; // legacy alias
+export const PLOT_CLEAR_COST = 60;
+
+export function getSurfaceTier(st = null) {
+  const stats = st || getStats();
+  if (stats.totalAssets >= 50000000 || stats.monthlyDiv >= 200000) return 3; // Tier 4: Aurora FIRE Sanctuary
+  if (stats.totalAssets >= 10000000 || stats.monthlyDiv >= 50000) return 2; // Tier 3: Steampunk Settlement
+  if (stats.totalAssets >= 1000000 || stats.monthlyDiv >= 3000) return 1; // Tier 2: Frontier Cabin & Greenhouse
+  return 0; // Tier 1: Poor-Start Camp
+}
+
+export function getAutoUnlockedGridRing(st = null) {
+  return getSurfaceTier(st);
+}
+
+export function getTileOreType(r, c) {
+  // Rich underground mineral & geothermal magma veins embedded in unexcavated bedrock!
+  if (r === 0 && c === 2) return "gold"; // B1F right: starter +110G vein
+  if (r === 1 && (c === 0 || c === 2)) return "gold"; // B2F frost gold +110G
+  if (r === 2 && (c === 0 || c === 2)) return "crystal"; // B3F deep crystal +150G
+  if (r === 3) return "magma"; // B4F geothermal magma vein +250G!
+  return null;
+}
+
+export function isTileCleared(r, c, st = null) {
+  if (r < 0 || c < 0 || r >= GRID_ROWS || c >= GRID_COLS) return false;
+  const ring = getAutoUnlockedGridRing(st);
+  if (ring >= 3) return true; // All B1F..B4F (12/12)
+  if (ring === 2 && r <= 2) return true; // B1F..B3F (9/12)
+  if (ring === 1 && r <= 1) return true; // B1F..B2F (6/12)
+  if (r === 0 && (c === 0 || c === 1)) return true; // Poor start: B1F Center (Core Lv1) + Left empty bay
+  // Always clear any bay that already holds a building/deco
+  if (store.state.town?.grid?.[`${r},${c}`]) return true;
+  const cleared = store.state.town?.clearedTiles || [];
+  return cleared.includes(`${r},${c}`);
+}
+
+export function findBuildingTile(bldId) {
+  const grid = store.state.town?.grid || {};
+  for (const [key, cell] of Object.entries(grid)) {
+    if (cell && cell.kind === "bld" && cell.id === bldId) {
+      const [r, c] = key.split(",").map(Number);
+      return { key, r, c };
+    }
+  }
+  return null;
+}
+
+export function findFirstEmptyClearedTile(st = null) {
+  const grid = store.state.town?.grid || {};
+  const core = findBuildingTile("home") || { r: 0, c: 1 };
+  const candidates = [];
+  for (let r = 0; r < GRID_ROWS; r++) {
+    for (let c = 0; c < GRID_COLS; c++) {
+      const key = `${r},${c}`;
+      if (isTileCleared(r, c, st) && !grid[key]) {
+        const dist = Math.hypot(r - core.r, c - core.c);
+        candidates.push({ key, r, c, dist });
+      }
+    }
+  }
+  candidates.sort((a, b) => a.dist - b.dist);
+  return candidates[0] || null;
+}
+
+export function getActiveTownSynergies() {
+  const grid = store.state.town?.grid || {};
+  const active = [];
+  const pairs = [];
+
+  for (const syn of TOWN_SYNERGIES) {
+    const [aId, bId] = syn.pair;
+    const tA = findBuildingTile(aId);
+    const tB = findBuildingTile(bId);
+    if (!tA || !tB) continue;
+    const manhattan = Math.abs(tA.r - tB.r) + Math.abs(tA.c - tB.c);
+    if (manhattan === 1) {
+      active.push({ ...syn, from: tA, to: tB });
+      pairs.push({ from: tA, to: tB, syn });
+    }
+  }
+
+  const bonusScore = active.reduce((s, x) => s + x.scoreBonus, 0);
+  const harvestBonusPct = active.reduce((s, x) => s + x.harvestPct, 0);
+  return { active, pairs, bonusScore, harvestBonusPct };
+}
+
+export function getLawBonuses() {
+  const enacted = new Set(store.state.town?.laws || []);
+  let discountPct = 0;
+  let harvestPct = 0;
+  let heatBonus = 0;
+  let hopeBonus = 0;
+  let discontentMod = 0;
+  TOWN_LAWS.forEach((law) => {
+    if (enacted.has(law.id)) {
+      discountPct += law.discountPct || 0;
+      harvestPct += law.harvestPct || 0;
+      heatBonus += law.heatBonus || 0;
+      hopeBonus += law.hopeBonus || 0;
+      discontentMod += law.discontentMod || 0;
+    }
+  });
+  return { enacted, discountPct, harvestPct, heatBonus, hopeBonus, discontentMod };
+}
+
+export function isOverdriveActive() {
+  return (store.state.town?.overdriveUntil || 0) > Date.now();
+}
+
+export function getPendingTownHarvest() {
+  const town = store.state.town || {};
+  const bMap = town.buildings || { home: 1 };
+  let totalLv = 0;
+  Object.values(bMap).forEach((lv) => (totalLv += Math.max(0, Math.floor(lv || 0))));
+  const syn = getActiveTownSynergies();
+  const laws = getLawBonuses();
+  const streak = getBudgetStreakBonus();
+  const odMult = isOverdriveActive() ? 1.5 : 1.0;
+  const last = town.lastHarvestAt || Date.now();
+  const elapsedMins = Math.min(480, Math.max(0, (Date.now() - last) / 60000)); // Cap 8h
+  const ratePerHour = Math.round(
+    (10 + totalLv * 7) * (1 + (syn.harvestBonusPct + laws.harvestPct) / 100) * streak.goldMult * odMult
+  );
+  const amount = Math.floor((elapsedMins / 60) * ratePerHour);
+  return {
+    amount,
+    ratePerHour,
+    elapsedMins: Math.floor(elapsedMins),
+    ready: amount >= 5
+  };
+}
+
+export function getDailyWishesStatus() {
+  const today = getLocalDateStr(0);
+  if (!store.state.town.daily || store.state.town.daily.date !== today) {
+    store.state.town.daily = { date: today, greets: 0, builds: 0, claimed: [] };
+  }
+  const d = store.state.town.daily;
+  const loggedToday = (store.state.transactions || []).some(
+    (tx) => typeof tx.date === "string" && tx.date.slice(0, 10) === today
+  );
+
+  return DAILY_ISLAND_WISHES.map((w) => {
+    let progress = 0;
+    if (w.id === "daily_tx") progress = loggedToday ? 1 : 0;
+    if (w.id === "daily_greet") progress = d.greets || 0;
+    if (w.id === "daily_build") progress = d.builds || 0;
+    const completed = progress >= w.target;
+    const claimed = (d.claimed || []).includes(w.id);
+    return { ...w, progress: Math.min(w.target, progress), completed, claimed, canClaim: completed && !claimed };
+  });
+}
+
+export function isAreaUnlocked(areaId, st = null) {
+  const area = TOWN_AREAS.find((a) => a.id === areaId);
+  if (!area) return false;
+  if (area.reqAssets <= 0 && area.reqDiv <= 0) return true;
+  const stats = st || getStats();
+  return stats.totalAssets >= area.reqAssets || stats.monthlyDiv >= area.reqDiv;
+}
+
+export function isBuildingUnlocked(bld, st = null) {
+  const stats = st || getStats();
+  if (!isAreaUnlocked(bld.area, stats)) return false;
+  if (bld.extraReqAssets || bld.extraReqDiv) {
+    return (
+      stats.totalAssets >= (bld.extraReqAssets || Infinity) ||
+      stats.monthlyDiv >= (bld.extraReqDiv || Infinity)
+    );
+  }
+  return true;
+}
+
+export function getTotalBuildDiscountMult() {
+  const streak = getBudgetStreakBonus();
+  const laws = getLawBonuses();
+  const totalDisc = Math.min(45, streak.discountPct + laws.discountPct);
+  return 1 - totalDisc / 100;
+}
+
+export function getTownUpgradeCost(bld, curLv = 0) {
+  if (curLv >= 5) return 0;
+  const raw = Math.round(bld.baseCost * Math.pow(1.48, curLv));
+  return Math.max(20, Math.round(raw * getTotalBuildDiscountMult()));
+}
+
+export function getResidentInviteCost(res) {
+  if (!res || res.cost <= 0) return 0;
+  return Math.max(20, Math.round(res.cost * getTotalBuildDiscountMult()));
+}
+
+export function getDecoCost(deco) {
+  if (!deco) return 0;
+  return Math.max(10, Math.round(deco.cost * getTotalBuildDiscountMult()));
+}
+
+export function getTownSummary() {
+  const st = getStats();
+  const town = store.state.town || { buildings: { home: 1 }, residents: ["hero", "shiba"], grid: {} };
+  const bMap = town.buildings || {};
+  const rList = Array.isArray(town.residents) ? town.residents : ["hero", "shiba"];
+  const streak = getBudgetStreakBonus();
+  const syn = getActiveTownSynergies();
+  const laws = getLawBonuses();
+  const overdrive = isOverdriveActive();
+
+  let totalLv = 0;
+  let builtCount = 0;
+  let resortScore = 0;
+  let basePop = 0;
+  let bldHeat = 0;
+  let bldHope = 0;
+  TOWN_BUILDINGS.forEach((b) => {
+    const lv = Math.max(0, Math.min(5, Math.floor(bMap[b.id] || 0)));
+    if (lv > 0) {
+      builtCount++;
+      totalLv += lv;
+      resortScore += b.score * lv;
+      basePop += b.pop * lv;
+      bldHeat += (b.heat || 2) * lv;
+      bldHope += (b.hope || 3) * Math.min(3, lv);
+    }
+  });
+
+  // Add deco scores & heat
+  let decoCount = 0;
+  let decoHeat = 0;
+  Object.values(town.grid || {}).forEach((cell) => {
+    if (cell?.kind === "deco") {
+      decoCount++;
+      const d = TOWN_DECOS.find((x) => x.id === cell.id);
+      if (d) {
+        resortScore += d.score;
+        decoHeat += d.heat || 0;
+      }
+    }
+  });
+  resortScore += syn.bonusScore;
+
+  let clearedCount = 0;
+  for (let r = 0; r < GRID_ROWS; r++) {
+    for (let c = 0; c < GRID_COLS; c++) {
+      if (isTileCleared(r, c, st)) clearedCount++;
+    }
+  }
+
+  // Frostpunk-inspired Survival Temperature, Hope & Discontent!
+  const weather = town.weather || "snow";
+  const ambientTemp =
+    weather === "storm" ? -42 : weather === "blizzard" ? -32 : weather === "aurora" ? -16 : -24;
+  const assetHeat = Math.min(18, Math.floor(st.stage * 3 + st.coverRate * 0.08));
+  const odHeat = overdrive ? 15 : 0;
+  const streakHeat = streak.activeToday ? 4 : 0;
+  const totalHeat = Math.round(bldHeat * 0.55 + decoHeat * 0.8 + assetHeat + laws.heatBonus + odHeat + streakHeat);
+  const cityTemp = Math.min(28, ambientTemp + totalHeat);
+  const heatStatus = cityTemp >= 10 ? "warm" : cityTemp >= -5 ? "chilly" : "freezing";
+
+  // Heat zone radius in grid tiles (expands from center generator as core Lv & assets grow!)
+  const coreLv = Math.max(1, bMap.home || 1);
+  const heatRadius = Math.min(4.2, 1.15 + coreLv * 0.42 + st.stage * 0.25 + (overdrive ? 0.85 : 0));
+
+  const unlockedAreas = TOWN_AREAS.filter((a) => isAreaUnlocked(a.id, st)).length;
+  const residentCount = rList.length;
+  const population = basePop + residentCount * 2;
+  const hope = Math.min(
+    100,
+    Math.max(
+      12,
+      Math.round(
+        26 +
+          bldHope +
+          residentCount * 2.5 +
+          syn.active.length * 5 +
+          laws.hopeBonus +
+          (streak.activeToday ? 6 : 0) +
+          (cityTemp >= 5 ? 10 : cityTemp < -15 ? -10 : 0) +
+          Math.min(15, st.coverRate * 0.15)
+      )
+    )
+  );
+  const discontent = Math.min(
+    100,
+    Math.max(
+      0,
+      Math.round(
+        (cityTemp < -15 ? 48 : cityTemp < 0 ? 28 : 10) -
+          builtCount * 2.2 -
+          residentCount * 1.2 +
+          laws.discontentMod -
+          (overdrive ? 8 : 0)
+      )
+    )
+  );
+  const townRank = 1 + Math.floor((totalLv + syn.active.length * 2 + laws.enacted.size * 2 + Math.floor(decoCount / 3)) / 2);
+
+  store.state.adventure.maxFloor = Math.max(store.state.adventure.maxFloor || 0, townRank);
+
+  return {
+    totalLv,
+    maxPossibleLv: TOWN_BUILDINGS.length * 5,
+    builtCount,
+    totalBuildings: TOWN_BUILDINGS.length,
+    decoCount,
+    clearedCount,
+    totalTiles: GRID_ROWS * GRID_COLS,
+    unlockedAreas,
+    totalAreas: TOWN_AREAS.length,
+    residentCount,
+    totalResidents: TOWN_RESIDENTS.length,
+    population,
+    happiness: hope,
+    hope,
+    discontent,
+    ambientTemp,
+    cityTemp,
+    heatStatus,
+    heatRadius,
+    overdrive,
+    laws,
+    resortScore,
+    townRank,
+    surfaceTier: getSurfaceTier(st),
+    synergies: syn,
+    harvest: getPendingTownHarvest(),
+    wishes: getDailyWishesStatus(),
+    streak
+  };
+}
+
+export function getClubXpNeeded(lv) {
+  return Math.round(80 + (lv - 1) * 38 + Math.pow(Math.max(0, lv - 1), 1.35) * 14);
+}
+
+export function getClubStats() {
+  const st = getStats();
+  const streak = getBudgetStreakBonus();
+  const c = store.state.club || makeFreshState().club;
+  const unlocked = new Set(c.unlockedSkills || []);
+  const cash = store.state.adventure?.gold || 0;
+
+  // Pure Investment Game progression: real-world asset Rank ONLY scales Daily Login Bonus!
+  const loginRankLv = st.lv || 1;
+  const loginRankMult = Number((1 + Math.min(3.0, Math.max(0, loginRankLv - 1) * 0.04)).toFixed(2));
+  const assetBonus = 0;
+  const effEarn = c.earnLv;
+  const effInvest = c.investLv;
+  const effHold = c.holdLv;
+  const totalPower = effEarn + effInvest + effHold;
+
+  // 3-Stage Home Evolution purchased ONLY with in-game earned G (starts at 0: ボロ1ルーム!)
+  const homeTier = Math.max(0, Math.min(HOME_UPGRADES.length - 1, Math.floor(c.homeLv || 0)));
+  const homeInfo = HOME_UPGRADES[homeTier] || HOME_UPGRADES[0];
+  const nextHomeUpgrade = HOME_UPGRADES[homeTier + 1] || null;
+
+  // Daily passive dividend cash paid every morning (pure in-game dividend holdings)
+  const realDivBonus = 0;
+  const rawDailyDiv = (c.divShares || 0) * 35;
+  const divMult =
+    1 +
+    (unlocked.has("sk_morning_boost") ? 0.4 : 0) +
+    (unlocked.has("sk_snowball") ? 0.35 : 0);
+  const dailyPassive = Math.round(rawDailyDiv * divMult);
+
+  // Day-Trading Edge metrics (driven by 🧠 Invest Eye, 🛡️ Hold Grit, Home Tier & Skills)
+  const signalAccuracy = Math.min(
+    96,
+    Math.round(70 + effInvest * 2.5 + (unlocked.has("sk_signal_radar") ? 15 : 0))
+  );
+  const profitBonusPct =
+    (homeInfo.tradeBonusPct || 0) +
+    (unlocked.has("sk_trend_bonus") ? 18 : 0) +
+    (unlocked.has("sk_whale_lot") ? 20 : 0);
+  const lossGuardPct = Math.min(
+    45,
+    Math.round(effHold * 1.0 + (unlocked.has("sk_stop_guard") ? 30 : 0))
+  );
+  const spreadPct = unlocked.has("sk_low_spread") ? 0 : 0.0015;
+
+  // Pure In-Game Investor Career Score (Capital + Realized Profit + Dividend Shares + Home Upgrades)
+  const careerScore = Math.round(
+    cash + Math.max(0, c.tradeProfit || 0) * 1.5 + (c.divShares || 0) * 250 + homeTier * 2500
+  );
+  let investorRank = INVESTOR_RANKS[0];
+  let nextRank = INVESTOR_RANKS[1] || null;
+  for (let i = 0; i < INVESTOR_RANKS.length; i++) {
+    if (careerScore >= INVESTOR_RANKS[i].reqScore) {
+      investorRank = INVESTOR_RANKS[i];
+      nextRank = INVESTOR_RANKS[i + 1] || null;
+    }
+  }
+
+  const surfaceTier = homeTier >= 2 ? 3 : homeTier === 1 ? 2 : careerScore >= 1200 ? 1 : 0;
+
+  // Sync maxFloor for Friends Club invite code compatibility
+  store.state.adventure.maxFloor = Math.max(store.state.adventure.maxFloor || 0, investorRank.tier);
+
+  return {
+    club: c,
+    st,
+    streak,
+    cash,
+    loginRankLv,
+    loginRankMult,
+    assetBonus,
+    effEarn,
+    effInvest,
+    effHold,
+    totalPower,
+    dailyPassive,
+    realDivBonus,
+    signalAccuracy,
+    profitBonusPct,
+    lossGuardPct,
+    spreadPct,
+    careerScore,
+    investorRank,
+    nextRank,
+    homeTier,
+    homeInfo,
+    nextHomeUpgrade,
+    surfaceTier,
+    unlocked,
+    earnNeed: getClubXpNeeded(c.earnLv),
+    investNeed: getClubXpNeeded(c.investLv),
+    holdNeed: getClubXpNeeded(c.holdLv)
+  };
+}
+
+export function getUnlockedCheckpoints() {
+  const maxF = store.state.adventure.maxFloor || 0;
+  const list = [1];
+  for (let bossF = 5; bossF <= maxF; bossF += 5) {
+    list.push(bossF + 1); // Defeating 5F unlocks 6F, 10F unlocks 11F, etc.
+  }
+  return list;
 }
 
 export const fmtMoney = (n) =>
