@@ -113,10 +113,16 @@ body {
 
 #tradeCanvas {
   width: 100%;
-  aspect-ratio: 60 / 23;
+  aspect-ratio: 16 / 10;
   display: block;
   background: #0d1017;
   touch-action: manipulation;
+}
+
+@media (min-width: 640px) {
+  #tradeCanvas {
+    aspect-ratio: 60 / 23;
+  }
 }
 
 #guildTavernCanvas {
@@ -201,4 +207,46 @@ input[type="range"].aq-range::-webkit-slider-thumb {
   background: rgba(255, 255, 255, 0.12) !important;
   border-color: rgba(255, 255, 255, 0.28) !important;
   color: #ffffff !important;
+}
+
+/* Mobile UX Enhancements (Touch targets, iOS no-zoom, slim horizontal strips) */
+.tap-icon {
+  min-width: 36px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+
+.tap-chip {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  #clubCanvas {
+    border-radius: 10px;
+  }
+
+  #mobileNav .nav-btn {
+    min-height: 48px;
+  }
 }

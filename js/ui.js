@@ -68,7 +68,7 @@ export function updateHeaderAndNav() {
   if (bgmBtn) {
     bgmBtn.textContent = store.state.bgm ? "🎵" : "🔕";
     bgmBtn.title = store.state.bgm ? t("audio.bgmOn") : t("audio.bgmOff");
-    bgmBtn.className = `rpg-btn px-1.5 py-1.5 rounded-lg border text-xs ${
+    bgmBtn.className = `hidden md:inline-flex rpg-btn px-1.5 py-1.5 rounded-lg border text-xs ${
       store.state.bgm
         ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
         : "bg-white/[0.06] hover:bg-white/[0.11] border-white/10 text-slate-400"
@@ -84,7 +84,13 @@ export function updateHeaderAndNav() {
     }
   });
 
-  const icons = { dashboard: "🏠", budget: "📝", assets: "💎", adventure: "📈", quests: "☕" };
+  const icons = { dashboard: "🏠", budget: "📝", assets: "💎", adventure: "📈", quests: "⚙️" };
+  const mobileLabels = {
+    ja: { dashboard: "ホーム", budget: "家計簿", assets: "資産", adventure: "ミニゲーム", quests: "設定" },
+    en: { dashboard: "Home", budget: "Budget", assets: "Assets", adventure: "Game", quests: "More" },
+    th: { dashboard: "หน้าหลัก", budget: "รายจ่าย", assets: "สินทรัพย์", adventure: "มินิเกม", quests: "ตั้งค่า" }
+  };
+  const mMap = mobileLabels[lang] || mobileLabels.ja;
   document.querySelectorAll("#desktopNav .nav-btn").forEach((btn) => {
     const k = btn.dataset.tab;
     btn.textContent = `${icons[k]} ${t("nav." + k)}`;
@@ -92,7 +98,7 @@ export function updateHeaderAndNav() {
   });
   document.querySelectorAll("#mobileNav .nav-btn").forEach((btn) => {
     const k = btn.dataset.tab;
-    btn.innerHTML = `<span class="text-base">${icons[k]}</span><span class="truncate max-w-full">${t("nav." + k)}</span>`;
+    btn.innerHTML = `<span class="text-base leading-none">${icons[k]}</span><span class="mt-0.5 text-[10px] leading-tight whitespace-nowrap">${mMap[k] || t("nav." + k)}</span>`;
     btn.classList.toggle("tab-active", k === store.currentTab);
   });
   updateCloudBadge();
@@ -355,7 +361,10 @@ export function renderDashboard() {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { position: "right", labels: { color: "#cbd5e1", font: { size: 11 } } },
+        legend: {
+          position: window.innerWidth < 640 ? "bottom" : "right",
+          labels: { color: "#cbd5e1", font: { size: 11 }, boxWidth: 12, padding: 10 }
+        },
         tooltip: { enabled: !state.privacy }
       }
     }
@@ -636,7 +645,10 @@ export function renderBudget() {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { position: "right", labels: { color: "#cbd5e1", font: { size: 11 } } },
+        legend: {
+          position: window.innerWidth < 640 ? "bottom" : "right",
+          labels: { color: "#cbd5e1", font: { size: 11 }, boxWidth: 12, padding: 10 }
+        },
         tooltip: { enabled: !state.privacy }
       }
     }
@@ -779,12 +791,12 @@ export function renderAssets() {
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <input type="${state.privacy ? "password" : "number"}" value="${a.balance}" step="1" onchange="AQ.updateAssetField('${a.id}','balance',this.value)" class="w-28 rounded-lg bg-[#0a0c10] border border-white/15 px-2 py-1 text-right font-rpg text-xs font-bold text-white" title="Balance" />
-                  <input type="number" value="${a.yieldPct}" step="0.01" min="0" max="30" onchange="AQ.updateAssetField('${a.id}','yieldPct',this.value)" class="w-16 rounded-lg bg-[#0a0c10] border border-white/10 px-1.5 py-1 text-right text-xs text-emerald-400" title="Yield %" />%
-                  <input type="text" value="${esc(a.divMonths || "")}" onchange="AQ.updateAssetField('${a.id}','divMonths',this.value)" placeholder="2,5,8,11" class="w-20 rounded-lg bg-[#0a0c10] border border-white/10 px-1.5 py-1 text-xs text-slate-300" title="Payout Months" />
-                  <button onclick="AQ.openLotModal('${a.id}')" class="rpg-btn px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-emerald-300">${t("assets.lotBtn")}</button>
-                  <button onclick="AQ.openDivScheduleModal('${a.id}')" class="rpg-btn px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-slate-200">${t("assets.editDivBtn")}</button>
-                  <button onclick="AQ.delAsset('${a.id}')" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
+                  <input type="${state.privacy ? "password" : "number"}" value="${a.balance}" step="1" onchange="AQ.updateAssetField('${a.id}','balance',this.value)" class="w-28 rounded-lg bg-[#0a0c10] border border-white/15 px-2 py-1.5 text-right font-rpg text-xs font-bold text-white" title="Balance" />
+                  <input type="number" value="${a.yieldPct}" step="0.01" min="0" max="30" onchange="AQ.updateAssetField('${a.id}','yieldPct',this.value)" class="w-16 rounded-lg bg-[#0a0c10] border border-white/10 px-1.5 py-1.5 text-right text-xs text-emerald-400" title="Yield %" />%
+                  <input type="text" value="${esc(a.divMonths || "")}" onchange="AQ.updateAssetField('${a.id}','divMonths',this.value)" placeholder="2,5,8,11" class="w-20 rounded-lg bg-[#0a0c10] border border-white/10 px-1.5 py-1.5 text-xs text-slate-300" title="Payout Months" />
+                  <button onclick="AQ.openLotModal('${a.id}')" class="rpg-btn tap-chip px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-emerald-300">${t("assets.lotBtn")}</button>
+                  <button onclick="AQ.openDivScheduleModal('${a.id}')" class="rpg-btn tap-chip px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-slate-200">${t("assets.editDivBtn")}</button>
+                  <button onclick="AQ.delAsset('${a.id}')" class="tap-icon text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 text-sm">✕</button>
                 </div>
               </div>`;
                 })
@@ -799,8 +811,11 @@ export function renderAssets() {
 // TAB 4: 📈 INVEST LIFE (PUNCH CLUB LIFE + HOME PC DAY-TRADE MINIGAME)
 // =========================================================================
 export function updateTownCoinHud() {
+  const txt = `💴 ¥${(store.state.adventure.gold || 0).toLocaleString()}`;
   const el = document.getElementById("advGoldVal");
-  if (el) el.textContent = `💴 ¥${(store.state.adventure.gold || 0).toLocaleString()}`;
+  if (el) el.textContent = txt;
+  const elM = document.getElementById("advGoldValMobile");
+  if (elM) elM.textContent = txt;
 }
 
 export function renderAdventure() {
@@ -823,6 +838,19 @@ export function renderAdventure() {
   const homeGrade = Array.isArray(homeTiers) ? homeTiers[Math.min(homeTiers.length - 1, cs.homeTier)] : "🏠 Studio";
   const tradePnlSign = (c.tradeProfit || 0) >= 0 ? "+" : "-";
   const tradePnlCol = (c.tradeProfit || 0) >= 0 ? "text-emerald-300" : "text-rose-400";
+  const mobileHudOpen = Boolean(store.mobileHudOpen);
+  const subLabels = {
+    ja: { life: "🏠 生活", trade: "💻 デイトレ", skills: `🌳 スキル` },
+    en: { life: "🏠 Life", trade: "💻 Trade", skills: `🌳 Skills` },
+    th: { life: "🏠 ชีวิต", trade: "💻 เทรด", skills: `🌳 สกิล` }
+  };
+  const mSub = subLabels[lang] || subLabels.ja;
+  const detailsLbl =
+    lang === "en"
+      ? mobileHudOpen ? "Close ▲" : "Stats ▾"
+      : lang === "th"
+      ? mobileHudOpen ? "ปิด ▲" : "สถานะ ▾"
+      : mobileHudOpen ? "閉じる ▲" : "詳細 ▾";
 
   const makeBar = (icon, label, val, barCol, lowWarn = false) => `
     <div>
@@ -831,6 +859,17 @@ export function renderAdventure() {
         <span class="font-rpg font-semibold ${lowWarn && val < 25 ? "text-rose-400" : "text-slate-200"}">${val}%</span>
       </div>
       <div class="h-1.5 bg-white/[0.07] rounded-full overflow-hidden">
+        <div class="h-full ${barCol} rounded-full transition-all duration-300" style="width:${val}%"></div>
+      </div>
+    </div>`;
+
+  const makeMiniVital = (icon, val, barCol, lowWarn = false) => `
+    <div class="min-w-0">
+      <div class="flex items-center justify-between text-[10px] mb-0.5">
+        <span class="${lowWarn && val < 25 ? "text-rose-400 font-bold" : "text-slate-300"}">${icon}</span>
+        <span class="font-rpg font-bold ${lowWarn && val < 25 ? "text-rose-400" : "text-slate-200"}">${val}%</span>
+      </div>
+      <div class="h-1.5 bg-white/[0.08] rounded-full overflow-hidden">
         <div class="h-full ${barCol} rounded-full transition-all duration-300" style="width:${val}%"></div>
       </div>
     </div>`;
@@ -854,8 +893,38 @@ export function renderAdventure() {
   };
 
   document.getElementById("tab-adventure").innerHTML = `
-    <!-- SLEEK MINIMALIST INVESTOR LIFE HUD -->
-    <div class="rpg-card-gold p-4 space-y-3.5">
+    <!-- MOBILE-FIRST TOP SEGMENTED SUB-TABS (Always 1 clean row!) -->
+    <div class="grid grid-cols-3 md:hidden gap-1 p-1 rounded-xl bg-[#0e1118] border border-white/[0.08]">
+      <button onclick="AQ.setAdvSub('life')" class="rpg-btn py-2 px-2 rounded-lg border border-transparent text-xs font-bold whitespace-nowrap ${store.advSubTab === "life" ? "tab-active" : "text-slate-400"}">${mSub.life}</button>
+      <button onclick="AQ.setAdvSub('trade')" class="rpg-btn py-2 px-2 rounded-lg border border-transparent text-xs font-bold whitespace-nowrap ${store.advSubTab === "trade" ? "tab-active text-emerald-300" : "text-emerald-400/80"}">${mSub.trade}</button>
+      <button onclick="AQ.setAdvSub('skills')" class="rpg-btn py-2 px-2 rounded-lg border border-transparent text-xs font-bold whitespace-nowrap ${store.advSubTab === "skills" ? "tab-active" : "text-slate-400"}">${mSub.skills} (${c.unlockedSkills.length}/${CLUB_SKILLS.length})</button>
+    </div>
+
+    <!-- COMPACT MOBILE HUD BAR (Hidden in Day-Trade so chart stays above the fold!) -->
+    ${
+      store.advSubTab !== "trade"
+        ? `<div class="md:hidden rpg-card-gold px-3 py-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.07] border border-white/10 text-slate-300 font-rpg font-semibold shrink-0">D${c.day} ${String(c.hour).padStart(2, "0")}:00</span>
+                <span id="advGoldValMobile" class="font-rpg text-base text-white font-bold truncate">💴 ¥${cash.toLocaleString()}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${lb.canClaim ? `<button onclick="AQ.openLoginBonusModal(false)" class="rpg-btn px-2 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-bold animate-pulse-gold whitespace-nowrap">🎁 +¥${lb.todayReward.toLocaleString()}</button>` : ""}
+                <button onclick="AQ.toggleMobileHud()" class="rpg-btn px-2.5 py-1 min-h-[30px] rounded-lg bg-white/[0.07] border border-white/10 text-[11px] font-semibold text-slate-200 whitespace-nowrap">${detailsLbl}</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              ${makeMiniVital("⚡", c.energy, "bg-amber-400", true)}
+              ${makeMiniVital("🍙", c.hunger, "bg-orange-400", true)}
+              ${makeMiniVital("😊", c.mood, "bg-emerald-400", false)}
+            </div>
+          </div>`
+        : ""
+    }
+
+    <!-- FULL INVESTOR LIFE HUD (Always visible on Desktop; Collapsible Details Drawer on Mobile) -->
+    <div class="${mobileHudOpen && store.advSubTab !== "trade" ? "block" : "hidden"} md:block rpg-card-gold p-3.5 sm:p-4 space-y-3.5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-4 sm:gap-6">
           <div>
@@ -901,23 +970,23 @@ export function renderAdventure() {
         </div>
       </div>
 
-      <!-- 3 Clean Vitals -->
-      <div class="grid grid-cols-3 gap-3 pt-2.5 border-t border-white/[0.07]">
+      <!-- 3 Clean Vitals (Desktop) -->
+      <div class="hidden md:grid grid-cols-3 gap-3 pt-2.5 border-t border-white/[0.07]">
         ${makeBar("⚡", t("club.energy"), c.energy, "bg-amber-400", true)}
         ${makeBar("🍙", t("club.hunger"), c.hunger, "bg-orange-400", true)}
         ${makeBar("😊", t("club.mood"), c.mood, "bg-emerald-400", false)}
       </div>
 
       <!-- 3 Core Investor Training Stats -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div class="grid grid-cols-3 gap-2">
         ${makeStat(t("club.statEarn"), cs.effEarn, c.earnLv, c.earnXp, cs.earnNeed, "text-slate-200", "bg-amber-400")}
         ${makeStat(t("club.statInvest"), cs.effInvest, c.investLv, c.investXp, cs.investNeed, "text-slate-200", "bg-sky-400")}
         ${makeStat(t("club.statHold"), cs.effHold, c.holdLv, c.holdXp, cs.holdNeed, "text-slate-200", "bg-emerald-400")}
       </div>
 
-      <!-- Clean Segmented Sub-Tabs + Synergy Badges -->
+      <!-- Desktop Segmented Sub-Tabs + Synergy Badges -->
       <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
-        <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#0a0c10] border border-white/[0.07]">
+        <div class="hidden md:inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#0a0c10] border border-white/[0.07]">
           <button onclick="AQ.setAdvSub('life')" class="rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold ${store.advSubTab === "life" ? "tab-active" : "text-slate-400 hover:text-white"}">${t("club.subLife")}</button>
           <button onclick="AQ.setAdvSub('trade')" class="rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold ${store.advSubTab === "trade" ? "tab-active" : "text-emerald-400 hover:text-emerald-300"}">${t("club.subTrade")}</button>
           <button onclick="AQ.setAdvSub('skills')" class="rpg-btn px-3 py-1.5 rounded-lg border border-transparent text-xs font-semibold ${store.advSubTab === "skills" ? "tab-active" : "text-slate-400 hover:text-white"}">${t("club.subSkills")} (${c.unlockedSkills.length}/${CLUB_SKILLS.length})</button>
@@ -934,56 +1003,70 @@ export function renderAdventure() {
   if (store.advSubTab === "life") {
     const loc = c.location || "home";
     const locActions = CLUB_ACTIONS.filter((a) => a.loc === loc);
+    const shortSpotNames = {
+      ja: { home: "自宅", work: "バイト", cafe: "ラーメン", onsen: "サウナ" },
+      en: { home: "Home", work: "Work", cafe: "Ramen", onsen: "Sauna" },
+      th: { home: "บ้าน", work: "งาน", cafe: "ราเมน", onsen: "ซาวน่า" }
+    };
+    const mSpot = shortSpotNames[lang] || shortSpotNames.ja;
 
     document.getElementById("advBody").innerHTML = `
-      <div class="space-y-4">
-        <div class="rpg-card p-3.5 sm:p-4 space-y-3.5">
-          <!-- 4 Clean Spots (自宅 / コンビニバイト / ラーメン屋 / サウナ) -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div class="space-y-3 sm:space-y-4">
+        <div class="rpg-card p-2.5 sm:p-4 space-y-2.5 sm:space-y-3.5">
+          <!-- 4 Clean Spots: Single 4-col row on Mobile so Canvas stays above the fold! -->
+          <div class="grid grid-cols-4 gap-1.5 sm:gap-2">
             ${CLUB_LOCATIONS.map((l) => {
               const active = l.id === loc;
-              return `<button onclick="AQ.setClubLocation('${l.id}')" ${busy ? "disabled" : ""} class="rpg-btn px-3 py-2.5 rounded-xl border text-center transition flex items-center justify-center gap-2 ${
+              return `<button onclick="AQ.setClubLocation('${l.id}')" ${busy ? "disabled" : ""} class="rpg-btn px-1.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border text-center transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 ${
                 active
-                  ? "bg-white/[0.1] border-white/25 text-white"
+                  ? "bg-white/[0.11] border-white/30 text-white"
                   : "bg-[#0e1118] border-white/[0.06] text-slate-400 hover:text-slate-200 hover:border-white/15"
               }">
                 <span class="text-base leading-none">${l.icon}</span>
-                <span class="text-xs font-semibold truncate">${l.name[lang]}</span>
+                <span class="text-[10px] sm:hidden font-bold whitespace-nowrap">${mSpot[l.id] || l.name[lang]}</span>
+                <span class="hidden sm:inline text-xs font-semibold truncate">${l.name[lang]}</span>
               </button>`;
             }).join("")}
           </div>
 
-          <!-- Clean Pixel-Art Interactive Room Stage (Hover & Click Furniture / PC / Shiba / Excavator!) -->
-          <div class="relative space-y-1.5">
+          <!-- Clean Pixel-Art Interactive Room Stage -->
+          <div class="relative space-y-1">
             <canvas id="clubCanvas" onclick="AQ.onClubTap(event)" onmousemove="AQ.onClubMove(event)" onmouseleave="AQ.onClubLeave()" class="border border-white/10"></canvas>
-            <div class="text-[11px] text-slate-500 text-right">${t("club.canvasInteractHint")}</div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="md:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[10px] py-0.5">
+                <span class="px-1.5 py-0.5 rounded border shrink-0 ${cs.daysUntilRent <= 1 ? "bg-amber-500/20 border-amber-400/50 text-amber-200 font-bold" : "bg-white/[0.04] border-white/10 text-slate-300"}">🏠 ${cs.daysUntilRent <= 1 ? t("club.rentTomorrow", { rent: cs.cycleRent.toLocaleString() }) : `家賃あと${cs.daysUntilRent}日`}</span>
+                <span class="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/30 text-sky-200 font-semibold shrink-0">${cs.dailyEventObj.icon} ${esc(cs.dailyEventObj.name[lang])}</span>
+                ${c.rentArrears ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/50 text-rose-200 font-bold shrink-0">⚠️ 滞納中</span>` : ""}
+              </div>
+              <div class="hidden sm:block text-[11px] text-slate-500 text-right w-full">${t("club.canvasInteractHint")}</div>
+            </div>
           </div>
 
-          <!-- Clean Home PC Day-Trade Launch & Home Upgrade Cards (with Live Progress Bar!) -->
+          <!-- Clean Home PC Day-Trade Launch & Home Upgrade Cards -->
           ${
             loc === "home"
-              ? `<div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
-                  <div class="rpg-sub p-3 flex flex-wrap items-center justify-between gap-2.5">
+              ? `<div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
+                  <div class="rpg-sub p-2.5 sm:p-3 flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                      <div class="text-xs sm:text-sm font-bold text-white">${t("club.tradeTitle")}</div>
-                      <div class="text-[11px] text-slate-400 mt-0.5">${t("club.capitalSourceHint")}</div>
+                      <div class="text-xs sm:text-sm font-bold text-white truncate">${t("club.tradeTitle")}</div>
+                      <div class="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 truncate">${t("club.capitalSourceHint")}</div>
                     </div>
-                    <button onclick="AQ.openDayTradePc()" class="rpg-btn px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shrink-0">${t("club.openPcBtn")}</button>
+                    <button onclick="AQ.openDayTradePc()" class="rpg-btn px-3.5 py-2 min-h-[38px] rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shrink-0 whitespace-nowrap">${t("club.openPcBtn")}</button>
                   </div>
                   ${
                     cs.nextHomeUpgrade
                       ? (() => {
                           const upProg = Math.min(100, Math.round((cash / cs.nextHomeUpgrade.cost) * 100));
-                          return `<div class="rpg-sub p-3 space-y-2">
-                            <div class="flex items-center justify-between gap-3">
-                              <div class="flex items-center gap-2.5 min-w-0">
-                                <img src="./assets/art/pc_home_lv${cs.nextHomeUpgrade.tier + 1}.png?v=32" alt="" class="pixel-art w-14 h-10 rounded-lg object-cover border border-white/15 shrink-0" />
+                          return `<div class="rpg-sub p-2.5 sm:p-3 space-y-2">
+                            <div class="flex items-center justify-between gap-2.5">
+                              <div class="flex items-center gap-2 min-w-0">
+                                <img src="./assets/art/pc_home_lv${cs.nextHomeUpgrade.tier + 1}.png?v=32" alt="" class="pixel-art w-12 h-9 sm:w-14 sm:h-10 rounded-lg object-cover border border-white/15 shrink-0" />
                                 <div class="min-w-0">
-                                  <div class="text-xs font-bold text-white truncate">${t("club.homeUpgradeTitle")}: ${cs.nextHomeUpgrade.name[lang]}</div>
+                                  <div class="text-xs font-bold text-white truncate">${cs.nextHomeUpgrade.name[lang]}</div>
                                   <div class="text-[10px] text-slate-400 truncate mt-0.5">${cs.nextHomeUpgrade.perk[lang]}</div>
                                 </div>
                               </div>
-                              <button onclick="AQ.upgradeHome()" ${busy || cash < cs.nextHomeUpgrade.cost ? "disabled" : ""} class="rpg-btn px-3 py-2 rounded-lg text-xs font-bold shrink-0 ${
+                              <button onclick="AQ.upgradeHome()" ${busy || cash < cs.nextHomeUpgrade.cost ? "disabled" : ""} class="rpg-btn px-2.5 sm:px-3 py-2 min-h-[36px] rounded-lg text-[11px] sm:text-xs font-bold shrink-0 whitespace-nowrap ${
                                 cash >= cs.nextHomeUpgrade.cost
                                   ? "bg-white text-slate-950 hover:bg-slate-200"
                                   : "bg-white/[0.06] border border-white/10 text-slate-400"
@@ -995,7 +1078,7 @@ export function renderAdventure() {
                             </div>
                           </div>`;
                         })()
-                      : `<div class="rpg-sub p-3 flex items-center justify-between gap-2">
+                      : `<div class="rpg-sub p-2.5 sm:p-3 flex items-center justify-between gap-2">
                           <div class="text-xs font-semibold text-emerald-400">${t("club.homeUpgradeMax")}</div>
                           <span class="text-[11px] text-slate-400">${cs.homeInfo.perk[lang]}</span>
                         </div>`
@@ -1004,13 +1087,13 @@ export function renderAdventure() {
               : ""
           }
 
-          <!-- Context Action Cards -->
-          <div class="space-y-2.5">
+          <!-- Context Action Cards (2-col compact on mobile so actions are immediately reachable!) -->
+          <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-semibold text-slate-300">${t("club.actionsTitle")}</span>
               ${loc === "home" ? `<span class="text-[11px] font-semibold text-emerald-400">${t("club.divSharesBadge", { n: c.divShares || 0, g: ((c.divShares || 0) * 2500).toLocaleString() })}</span>` : ""}
             </div>
-            <div class="grid grid-cols-1 ${locActions.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"} gap-2.5">
+            <div class="grid ${locActions.length === 1 ? "grid-cols-1" : "grid-cols-2"} ${locActions.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"} gap-2 sm:gap-2.5">
               ${locActions
                 .map((act) => {
                   const reqOk =
@@ -1042,16 +1125,16 @@ export function renderAdventure() {
                   if (act.spGain) pills.push(`<span class="text-slate-200">+${act.spGain}SP</span>`);
 
                   const topBadge = !reqOk
-                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400">${t("club.needStat", { stat: act.reqStat.stat === "earn" ? "💪" : "🧠", lv: act.reqStat.lv })}</span>`
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400 whitespace-nowrap">${t("club.needStat", { stat: act.reqStat.stat === "earn" ? "💪" : "🧠", lv: act.reqStat.lv })}</span>`
                     : limitHit
-                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-semibold">${t("club.doneToday")}</span>`
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-semibold whitespace-nowrap">${t("club.doneToday")}</span>`
                     : act.isEndDay
-                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-200 font-semibold">${t("club.endDayTag")}</span>`
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-200 font-semibold whitespace-nowrap">${t("club.endDayTag")}</span>`
                     : lim
-                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded ${isOvertime ? "bg-amber-500/20 text-amber-300" : "bg-white/[0.06] text-slate-300"} font-semibold">${act.hours}h · ${t("club.remBadge", { r: lim.rem, m: lim.limit })}${isOvertime ? " 残業" : ""}</span>`
-                    : `<span class="text-[10px] font-medium text-slate-500">${act.hours}h</span>`;
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded ${isOvertime ? "bg-amber-500/20 text-amber-300" : "bg-white/[0.06] text-slate-300"} font-semibold whitespace-nowrap">${act.hours}h · ${t("club.remBadge", { r: lim.rem, m: lim.limit })}${isOvertime ? " 残業" : ""}</span>`
+                    : `<span class="text-[10px] font-medium text-slate-500 whitespace-nowrap">${act.hours}h</span>`;
 
-                  return `<button onclick="AQ.runClubAction('${act.id}')" ${busy ? "disabled" : ""} class="rpg-btn rpg-sub p-3 text-left flex flex-col justify-between gap-2 border transition ${
+                  return `<button onclick="AQ.runClubAction('${act.id}')" ${busy ? "disabled" : ""} class="rpg-btn rpg-sub p-2.5 sm:p-3 text-left flex flex-col justify-between gap-1.5 sm:gap-2 border transition ${
                     !reqOk || limitHit
                       ? "border-white/[0.04] opacity-55 hover:border-amber-400/35"
                       : act.isEndDay
@@ -1062,13 +1145,13 @@ export function renderAdventure() {
                   }">
                     <div class="space-y-1">
                       <div class="flex items-center justify-between gap-1">
-                        <span class="text-lg">${act.icon}</span>
+                        <span class="text-base sm:text-lg leading-none">${act.icon}</span>
                         ${topBadge}
                       </div>
-                      <div class="text-xs font-bold text-white">${act.name[lang]}</div>
-                      <div class="text-[11px] text-slate-400 leading-snug">${act.desc[lang]}</div>
+                      <div class="text-xs font-bold text-white leading-snug">${act.name[lang]}</div>
+                      <div class="hidden sm:block text-[11px] text-slate-400 leading-snug">${act.desc[lang]}</div>
                     </div>
-                    <div class="flex flex-wrap gap-1.5 text-[10px] font-semibold pt-2 border-t border-white/[0.06]">${pills.join(" · ")}</div>
+                    <div class="flex flex-wrap gap-x-1.5 gap-y-0.5 text-[10px] font-semibold pt-1.5 border-t border-white/[0.06]">${pills.join(" · ")}</div>
                   </button>`;
                 })
                 .join("")}
@@ -1093,7 +1176,6 @@ export function renderAdventure() {
       tech.rsi <= 32 ? t("club.rsiOversold") : tech.rsi >= 68 ? t("club.rsiOverbought") : t("club.rsiNeutral");
     const maTxt = tech.maTrend === "bull" ? t("club.maBull") : tech.maTrend === "bear" ? t("club.maBear") : t("club.maFlat");
 
-    // Pre-Event Research Leak (shows upcoming catalyst target & direction 1-2 candles early!)
     let preLeakHtml = `<span class="text-[11px] text-slate-400">${t("club.tradeNextEventIn", { n: Math.max(1, tradeSim.nextEventIn) })}</span>`;
     if (tradeSim.upcomingNews && tradeSim.nextEventIn <= 2) {
       const upStock = TRADE_STOCKS.find((s) => s.id === tradeSim.preLeakStockId);
@@ -1107,19 +1189,23 @@ export function renderAdventure() {
     }
 
     document.getElementById("advBody").innerHTML = `
-      <div class="space-y-4">
-        <div class="rpg-card p-3.5 sm:p-4 space-y-3.5">
-          <!-- Terminal Header -->
+      <div class="space-y-3 sm:space-y-4">
+        <div class="rpg-card p-2.5 sm:p-4 space-y-2.5 sm:space-y-3.5">
+          <!-- Terminal Header (Compact 1-row on mobile!) -->
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
+            <div class="hidden sm:block">
               <h3 class="font-rpg text-sm sm:text-base text-white font-bold">${t("club.tradeTitle")}</h3>
               <p class="text-[11px] text-slate-400">${t("club.capitalSourceHint")}</p>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button onclick="document.getElementById('dtGuideBox')?.classList.toggle('hidden')" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-300 text-[11px] font-semibold">${t("club.tradeGuideToggle")}</button>
-              <span id="dtCandleTimer" class="font-rpg text-[11px] px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 font-semibold">${t("club.tradeNextCandleSec", { s: getSecondsToNextCandle() })}</span>
-              <button onclick="AQ.skipNextCandle()" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 text-[11px] font-semibold">${t("club.tradeSkipBtn")}</button>
-              <button onclick="AQ.setAdvSub('life')" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-slate-200 text-[11px] font-semibold">🏠 自宅へ戻る</button>
+            <div class="sm:hidden flex items-center gap-2 min-w-0">
+              <span id="advGoldValMobile" class="font-rpg text-sm text-white font-bold whitespace-nowrap">💴 ¥${cash.toLocaleString()}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/10 font-semibold whitespace-nowrap ${(cs.daily.trades || 0) >= cs.dailyLimits.trades ? "text-rose-400" : "text-slate-300"}">💻 ${Math.max(0, cs.dailyLimits.trades - (cs.daily.trades || 0))}/${cs.dailyLimits.trades}</span>
+            </div>
+            <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              <button onclick="document.getElementById('dtGuideBox')?.classList.toggle('hidden')" class="rpg-btn px-2 py-1.5 min-h-[34px] rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-300 text-[11px] font-semibold whitespace-nowrap">❓<span class="hidden sm:inline"> ${t("club.tradeGuideToggle").replace(/^❓\s*/, "")}</span></button>
+              <span id="dtCandleTimer" class="font-rpg text-[11px] px-2 py-1.5 min-h-[34px] inline-flex items-center rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 font-semibold whitespace-nowrap">${t("club.tradeNextCandleSec", { s: getSecondsToNextCandle() })}</span>
+              <button onclick="AQ.skipNextCandle()" class="rpg-btn px-2 sm:px-2.5 py-1.5 min-h-[34px] rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 text-[11px] font-semibold whitespace-nowrap">⏭<span class="hidden sm:inline"> ${t("club.tradeSkipBtn").replace(/^⏭\s*/, "")}</span></button>
+              <button onclick="AQ.setAdvSub('life')" class="hidden sm:inline-flex rpg-btn px-2.5 py-1.5 min-h-[34px] items-center rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-slate-200 text-[11px] font-semibold whitespace-nowrap">🏠 自宅へ戻る</button>
             </div>
           </div>
 
@@ -1127,53 +1213,53 @@ export function renderAdventure() {
             ${t("club.tradeGuideBody")}
           </div>
 
-          <!-- 6 Classic Instruments (JP Equities, AI Semi, USD/JPY, Gold & WTI Oil) -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+          <!-- 6 Classic Instruments: Compact 3x2 grid on Mobile, 6x1 on Desktop -->
+          <div class="grid grid-cols-3 lg:grid-cols-6 gap-1.5">
             ${TRADE_STOCKS.map((s) => {
               const sel = s.id === tradeSim.stockId;
               const stockNews = getActiveNewsForStock(s.id);
               const stars = "●".repeat(s.riskLevel);
-              return `<button onclick="AQ.selectTradeStock('${s.id}')" class="rpg-btn p-2.5 rounded-xl border text-left transition ${
+              return `<button onclick="AQ.selectTradeStock('${s.id}')" class="rpg-btn px-2 py-1.5 sm:p-2.5 rounded-xl border text-left transition ${
                 sel
-                  ? "bg-white/[0.1] border-white/25 text-white"
+                  ? "bg-white/[0.12] border-white/30 text-white"
                   : stockNews
                   ? stockNews.stockBias > 0
-                    ? "bg-emerald-500/[0.07] border-emerald-500/35 text-slate-200"
-                    : "bg-rose-500/[0.07] border-rose-500/35 text-slate-200"
+                    ? "bg-emerald-500/[0.08] border-emerald-500/40 text-slate-200"
+                    : "bg-rose-500/[0.08] border-rose-500/40 text-slate-200"
                   : "bg-[#0e1118] border-white/[0.06] text-slate-400 hover:text-slate-200 hover:border-white/15"
               }">
                 <div class="flex items-center justify-between gap-1 text-[10px]">
-                  <span class="font-rpg font-bold ${sel ? "text-emerald-400" : "text-slate-300"}">${s.icon} ${s.code}</span>
+                  <span class="font-rpg font-bold truncate ${sel ? "text-emerald-400" : "text-slate-300"}">${s.icon} ${s.code}</span>
                   ${
                     stockNews
-                      ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${stockNews.stockBias > 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}">${stockNews.stockBias > 0 ? "📈" + t("club.badgeBullNews") : "📉" + t("club.badgeBearNews")}</span>`
-                      : `<span class="text-[8px] text-slate-500 tracking-tighter">${stars}</span>`
+                      ? `<span class="px-1 py-0.5 rounded text-[9px] font-bold shrink-0 ${stockNews.stockBias > 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}">${stockNews.stockBias > 0 ? "📈" : "📉"}<span class="hidden sm:inline">${stockNews.stockBias > 0 ? t("club.badgeBullNews") : t("club.badgeBearNews")}</span></span>`
+                      : `<span class="hidden sm:inline text-[8px] text-slate-500 tracking-tighter">${stars}</span>`
                   }
                 </div>
-                <div class="text-[11px] font-semibold text-white truncate mt-0.5">${s.name[lang]}</div>
-                <div class="text-[9px] text-slate-500 truncate">${s.tag[lang]}</div>
+                <div class="text-[10px] sm:text-[11px] font-semibold text-white truncate mt-0.5">${s.name[lang]}</div>
+                <div class="hidden sm:block text-[9px] text-slate-500 truncate">${s.tag[lang]}</div>
               </button>`;
             }).join("")}
           </div>
 
-          <!-- Strategic Intelligence Panel: Active News Catalyst + Technical & Pre-Event Research -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
-            <div class="lg:col-span-7 rpg-sub p-3 border ${
+          <!-- Compact Strategic News + RSI Strip -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
+            <div class="lg:col-span-7 rpg-sub px-3 py-2 sm:p-3 border ${
               activeNews
                 ? activeNews.stockBias > 0
                   ? "border-emerald-500/35 bg-emerald-500/[0.04]"
                   : "border-rose-500/35 bg-rose-500/[0.04]"
                 : "border-white/[0.06]"
             }">
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">📰 MARKET NEWS</span>
+              <div class="flex items-center justify-between gap-2 mb-0.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">📰 NEWS</span>
                 ${
                   activeNews
-                    ? `<span id="dtNewsBadge" class="text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                    ? `<span id="dtNewsBadge" class="text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap ${
                         activeNews.stockBias > 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
                       }">${activeNews.stockBias > 0 ? "📈 LONG有利" : "📉 SHORT有利"} · ${t("club.tradeNewsRem", { n: activeNews.remaining })}</span>`
                     : otherTarget
-                    ? `<button onclick="AQ.selectTradeStock('${otherTarget.stockId}')" class="rpg-btn text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                    ? `<button onclick="AQ.selectTradeStock('${otherTarget.stockId}')" class="rpg-btn text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap ${
                         otherTarget.bias > 0 ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35" : "bg-rose-500/20 text-rose-300 border border-rose-500/35"
                       }">${otherTarget.icon} ${t("club.tradeJumpStockBtn", { code: otherTarget.code })}</button>`
                     : `<span class="text-[10px] text-slate-500">待機中</span>`
@@ -1182,7 +1268,7 @@ export function renderAdventure() {
               <div id="dtNewsBanner" class="text-xs sm:text-sm font-bold text-white leading-snug">
                 ${esc(activeNews ? activeNews[lang] || activeNews.ja : anyNews ? t("club.tradeOtherStockNews", { msg: anyNews[lang] || anyNews.ja }) : t("club.tradeNewsWait"))}
               </div>
-              <div id="dtNewsTip" class="text-[11px] font-semibold mt-1 ${
+              <div id="dtNewsTip" class="text-[10px] sm:text-[11px] font-semibold mt-0.5 ${
                 activeNews ? (activeNews.stockBias > 0 ? "text-emerald-400" : "text-rose-400") : "text-slate-400"
               }">
                 ${
@@ -1193,32 +1279,31 @@ export function renderAdventure() {
               </div>
             </div>
 
-            <div class="lg:col-span-5 rpg-sub p-3 flex flex-col justify-between gap-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-bold text-slate-400">📊 テクニカル指標</span>
-                <span class="text-[11px] font-semibold text-slate-300">${maTxt}</span>
+            <div class="lg:col-span-5 rpg-sub px-3 py-2 sm:p-3 flex flex-col justify-between gap-1">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <span id="dtRsiVal" class="font-rpg text-xs font-bold ${
+                  tech.rsi <= 32 ? "text-emerald-400" : tech.rsi >= 68 ? "text-rose-400" : "text-slate-300"
+                }">RSI ${tech.rsi} (${rsiTag})</span>
+                <span class="text-[10px] sm:text-[11px] font-semibold text-slate-300 whitespace-nowrap">${maTxt}</span>
               </div>
-              <div id="dtRsiVal" class="font-rpg text-xs font-bold ${
-                tech.rsi <= 32 ? "text-emerald-400" : tech.rsi >= 68 ? "text-rose-400" : "text-slate-300"
-              }">RSI ${tech.rsi} (${rsiTag})</div>
-              <div class="pt-1.5 border-t border-white/[0.06]">${preLeakHtml}</div>
+              <div class="pt-1 border-t border-white/[0.06] text-left leading-snug">${preLeakHtml}</div>
             </div>
           </div>
 
-          <!-- LIVE 15-SEC CANDLESTICK CHART CANVAS -->
+          <!-- LIVE 15-SEC CANDLESTICK CHART CANVAS (Tall & Readable on Mobile!) -->
           <div class="relative rounded-xl overflow-hidden border border-white/10 bg-[#0d1017]">
             <canvas id="tradeCanvas" class="w-full block"></canvas>
           </div>
 
-          <!-- LIVE POSITION & ORDER EXECUTION PANEL -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-            <div class="lg:col-span-6 rpg-sub p-3.5 flex flex-col justify-between gap-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- LIVE POSITION & ORDER EXECUTION PANEL (Thumb-Friendly Touch Targets!) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3 items-stretch">
+            <div class="lg:col-span-6 rpg-sub p-3 sm:p-3.5 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-2">
                 <div>
                   <div class="text-[10px] text-slate-500">LIVE PRICE / ${t("club.cashLbl")}</div>
-                  <div class="flex items-baseline gap-3 mt-0.5">
+                  <div class="flex items-baseline gap-2.5 mt-0.5">
                     <span id="dtPriceVal" class="font-rpg text-xl sm:text-2xl font-bold text-emerald-400">${fmtStockPrice(tradeSim.price, curStock)}</span>
-                    <span id="dtCapitalVal" class="font-rpg text-sm font-semibold text-slate-300">💴 ¥${cash.toLocaleString()}</span>
+                    <span id="dtCapitalVal" class="font-rpg text-xs sm:text-sm font-semibold text-slate-300">💴 ¥${cash.toLocaleString()}</span>
                   </div>
                 </div>
                 <div class="text-right">
@@ -1235,32 +1320,32 @@ export function renderAdventure() {
                     : t("club.tradePosNone")
                 }
               </div>
-              <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-500">
+              <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-500 gap-1">
                 <span>${t("club.tradeRealized")}: <strong class="${tradePnlCol}">${tradePnlSign}¥${Math.abs(c.tradeProfit || 0).toLocaleString()}</strong></span>
                 <span class="${(cs.daily.trades || 0) >= cs.dailyLimits.trades ? "text-rose-400 font-bold" : "text-slate-300 font-semibold"}">💻 ${t("club.tradeRemEntries", { r: Math.max(0, cs.dailyLimits.trades - (cs.daily.trades || 0)), m: cs.dailyLimits.trades })}</span>
               </div>
               <div class="text-[10px] text-slate-500">${t("club.tradeWinRate", { w: c.tradeWins || 0, n: c.tradeCount || 0 })} · +${cs.profitBonusPct}% · -${cs.lossGuardPct}% Guard · ${t("club.tradeEntryCostNote")}</div>
             </div>
 
-            <div class="lg:col-span-6 rpg-sub p-3.5 flex flex-col justify-between gap-3">
+            <div class="lg:col-span-6 rpg-sub p-3 sm:p-3.5 flex flex-col justify-between gap-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-1">
-                  <span class="text-[10px] text-slate-500 mr-1">${t("club.tradeSizeLbl")}</span>
+                  <span class="text-[10px] text-slate-500 mr-0.5">${t("club.tradeSizeLbl")}</span>
                   ${[25, 50, 100]
                     .map(
                       (p) =>
-                        `<button onclick="AQ.setTradeSize(${p})" class="rpg-btn px-2 py-1 rounded-md text-[11px] font-semibold border ${
+                        `<button onclick="AQ.setTradeSize(${p})" class="rpg-btn tap-chip px-2.5 rounded-lg text-xs font-semibold border ${
                           tradeSim.sizePct === p ? "bg-white text-slate-950 border-white" : "bg-white/[0.05] text-slate-300 border-white/10"
                         }">${p}%</button>`
                     )
                     .join("")}
                 </div>
                 <div class="flex items-center gap-1">
-                  <span class="text-[10px] text-slate-500 mr-1">${t("club.tradeLevLbl")}</span>
+                  <span class="text-[10px] text-slate-500 mr-0.5">${t("club.tradeLevLbl")}</span>
                   ${[1, 2, 3]
                     .map(
                       (lv) =>
-                        `<button onclick="AQ.setTradeLeverage(${lv})" ${hasPos ? "disabled" : ""} class="rpg-btn px-2 py-1 rounded-md text-[11px] font-semibold border ${
+                        `<button onclick="AQ.setTradeLeverage(${lv})" ${hasPos ? "disabled" : ""} class="rpg-btn tap-chip px-2.5 rounded-lg text-xs font-semibold border ${
                           tradeSim.leverage === lv ? "bg-white text-slate-950 border-white" : "bg-white/[0.05] text-slate-300 border-white/10"
                         }">${lv}x</button>`
                     )
@@ -1268,33 +1353,33 @@ export function renderAdventure() {
                 </div>
                 <div class="flex items-center gap-1">
                   ${[
-                    { v: 1, lbl: "1x(15s)" },
+                    { v: 1, lbl: "1x" },
                     { v: 2, lbl: "2x" },
                     { v: 4, lbl: "4x" }
                   ]
                     .map(
                       (sp) =>
-                        `<button onclick="AQ.setTradeSpeed(${sp.v})" class="rpg-btn px-2 py-1 rounded-md text-[11px] font-semibold border ${
+                        `<button onclick="AQ.setTradeSpeed(${sp.v})" class="rpg-btn tap-chip px-2.5 rounded-lg text-xs font-semibold border ${
                           tradeSim.speed === sp.v ? "bg-white text-slate-950 border-white" : "bg-white/[0.05] text-slate-300 border-white/10"
                         }">${sp.lbl}</button>`
                     )
                     .join("")}
-                  <button onclick="AQ.toggleTradeRunning()" class="rpg-btn px-2 py-1 rounded-md text-[11px] font-semibold border bg-white/[0.05] border-white/10 text-slate-200">${tradeSim.running ? "⏸" : "▶"}</button>
+                  <button onclick="AQ.toggleTradeRunning()" class="rpg-btn tap-chip px-3 rounded-lg text-xs font-semibold border bg-white/[0.05] border-white/10 text-slate-200">${tradeSim.running ? "⏸" : "▶"}</button>
                 </div>
               </div>
 
               ${
                 !hasPos
                   ? `<div class="grid grid-cols-2 gap-2">
-                      <button onclick="AQ.buyTradeStock()" ${cash < 5000 || (cs.daily.trades || 0) >= cs.dailyLimits.trades || c.rentArrears ? "disabled" : ""} class="rpg-btn py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm">${t("club.tradeBuyBtn")} (${tradeSim.sizePct}% · ${tradeSim.leverage}x)</button>
-                      <button onclick="AQ.shortTradeStock()" ${cash < 5000 || (cs.daily.trades || 0) >= cs.dailyLimits.trades || c.rentArrears ? "disabled" : ""} class="rpg-btn py-3 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs sm:text-sm">${t("club.tradeShortBtn")} (${tradeSim.sizePct}% · ${tradeSim.leverage}x)</button>
+                      <button onclick="AQ.buyTradeStock()" ${cash < 5000 || (cs.daily.trades || 0) >= cs.dailyLimits.trades || c.rentArrears ? "disabled" : ""} class="rpg-btn py-3.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm">${t("club.tradeBuyBtn")} (${tradeSim.sizePct}% · ${tradeSim.leverage}x)</button>
+                      <button onclick="AQ.shortTradeStock()" ${cash < 5000 || (cs.daily.trades || 0) >= cs.dailyLimits.trades || c.rentArrears ? "disabled" : ""} class="rpg-btn py-3.5 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs sm:text-sm">${t("club.tradeShortBtn")} (${tradeSim.sizePct}% · ${tradeSim.leverage}x)</button>
                     </div>`
                   : `<div class="grid grid-cols-3 gap-2">
-                      <button onclick="${tradeSim.side === "long" ? "AQ.buyTradeStock()" : "AQ.shortTradeStock()"}" ${cash < 5000 || c.rentArrears ? "disabled" : ""} class="rpg-btn py-3 px-2 rounded-xl ${
+                      <button onclick="${tradeSim.side === "long" ? "AQ.buyTradeStock()" : "AQ.shortTradeStock()"}" ${cash < 5000 || c.rentArrears ? "disabled" : ""} class="rpg-btn py-3.5 px-2 rounded-xl ${
                         tradeSim.side === "long" ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950" : "bg-indigo-500 hover:bg-indigo-400 text-white"
                       } font-bold text-xs">${tradeSim.side === "long" ? t("club.tradeBuyMoreBtn") : t("club.tradeShortMoreBtn")}</button>
-                      <button onclick="AQ.sellTradeStock(0.5)" class="rpg-btn py-3 px-2 rounded-xl bg-white/[0.12] hover:bg-white/[0.18] text-white font-bold text-xs">${t("club.tradeSellHalfBtn")}</button>
-                      <button onclick="AQ.sellTradeStock(1.0)" class="rpg-btn py-3 px-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs">${t("club.tradeSellAllBtn")}</button>
+                      <button onclick="AQ.sellTradeStock(0.5)" class="rpg-btn py-3.5 px-2 rounded-xl bg-white/[0.12] hover:bg-white/[0.18] text-white font-bold text-xs">${t("club.tradeSellHalfBtn")}</button>
+                      <button onclick="AQ.sellTradeStock(1.0)" class="rpg-btn py-3.5 px-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs">${t("club.tradeSellAllBtn")}</button>
                     </div>`
               }
             </div>
@@ -1441,13 +1526,54 @@ export function renderQuests() {
     return;
   }
 
+  const lang = state.lang || "ja";
+  const mLabels = {
+    ja: {
+      log: `今月の記帳 ${st.monthTx.length} / 3件`,
+      rate: `貯蓄・投資率 ${st.savingsRate.toFixed(1)}% / 20%`,
+      cf: `今月の黒字収支 ${fmtMoney(st.mCashflow)}`
+    },
+    en: {
+      log: `Monthly logs: ${st.monthTx.length} / 3`,
+      rate: `Savings rate: ${st.savingsRate.toFixed(1)}% / 20%`,
+      cf: `Monthly cashflow: ${fmtMoney(st.mCashflow)}`
+    },
+    th: {
+      log: `บันทึกเดือนนี้ ${st.monthTx.length} / 3 รายการ`,
+      rate: `อัตราออม/ลงทุน ${st.savingsRate.toFixed(1)}% / 20%`,
+      cf: `กระแสเงินสดเดือนนี้ ${fmtMoney(st.mCashflow)}`
+    }
+  }[lang] || {
+    log: `今月の記帳 ${st.monthTx.length} / 3件`,
+    rate: `貯蓄・投資率 ${st.savingsRate.toFixed(1)}% / 20%`,
+    cf: `今月の黒字収支 ${fmtMoney(st.mCashflow)}`
+  };
+
   const missions = [
-    { done: st.monthTx.length >= 3, label: `📝 ${st.monthTx.length} / 3` },
-    { done: st.savingsRate >= 20 && st.mIncome > 0, label: `🔥 ${t("budget.rate")} ${st.savingsRate.toFixed(1)}% / 20%` },
-    { done: st.mCashflow > 0, label: `💰 ${fmtMoney(st.mCashflow)}` }
+    { done: st.monthTx.length >= 3, label: `📝 ${mLabels.log}` },
+    { done: st.savingsRate >= 20 && st.mIncome > 0, label: `🔥 ${mLabels.rate}` },
+    { done: st.mCashflow > 0, label: `💰 ${mLabels.cf}` }
   ];
 
+  const appSettingsTitle = lang === "en" ? "⚙️ App Settings (Language / Audio)" : lang === "th" ? "⚙️ ตั้งค่าแอป (ภาษา / เสียง)" : "⚙️ アプリ設定（言語・サウンド）";
+
   document.getElementById("questsBody").innerHTML = `
+    <!-- Mobile & General App Settings Card (Language, BGM, SFX, Privacy) -->
+    <div class="rpg-card p-4 sm:p-5 space-y-3">
+      <h2 class="font-rpg text-base font-bold text-white">${appSettingsTitle}</h2>
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="inline-flex rounded-xl bg-[#0a0c10] border border-white/10 p-1 gap-1">
+          <button onclick="AQ.setLang('ja')" class="rpg-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${state.lang === "ja" ? "bg-white text-slate-950 font-bold" : "text-slate-400"}">🇯🇵 日本語</button>
+          <button onclick="AQ.setLang('th')" class="rpg-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${state.lang === "th" ? "bg-white text-slate-950 font-bold" : "text-slate-400"}">🇹🇭 ไทย</button>
+          <button onclick="AQ.setLang('en')" class="rpg-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${state.lang === "en" ? "bg-white text-slate-950 font-bold" : "text-slate-400"}">🇺🇸 EN</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="AQ.toggleBgm()" class="rpg-btn tap-chip px-3 rounded-lg border text-xs font-semibold ${state.bgm ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : "bg-white/[0.05] border-white/10 text-slate-300"}">${state.bgm ? t("audio.bgmOn") : t("audio.bgmOff")}</button>
+          <button onclick="AQ.toggleSound()" class="rpg-btn tap-chip px-3 rounded-lg border text-xs font-semibold ${state.sound ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : "bg-white/[0.05] border-white/10 text-slate-300"}">${state.sound ? t("audio.sfxOn") : t("audio.sfxOff")}</button>
+        </div>
+      </div>
+    </div>
+
     <div class="rpg-card-gold p-4 sm:p-5 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div><h2 class="font-rpg text-base font-bold text-white">${t("cloud.title")}</h2><p class="text-xs text-slate-400 mt-0.5">${t("cloud.desc")}</p></div>
@@ -1512,14 +1638,14 @@ export function renderQuickTxPresetsUI() {
   const editing = store.editingPresets;
 
   wrap.innerHTML = `
-    <div class="flex items-center justify-between gap-2 mb-2">
-      <span class="text-[11px] font-semibold text-slate-300">${t("budget.presetBarTitle")}</span>
-      <div class="flex items-center gap-2">
-        <label class="inline-flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer">
+    <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+      <span class="text-[11px] font-semibold text-slate-300 whitespace-nowrap">${t("budget.presetBarTitle")}</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="inline-flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer whitespace-nowrap">
           <input type="checkbox" ${state.quickPresetInstant ? "checked" : ""} onchange="AQ.togglePresetInstant(this.checked)" class="accent-emerald-500" />
           <span>${t("budget.presetInstant")}</span>
         </label>
-        <button type="button" onclick="AQ.toggleEditPresets()" class="text-[10px] px-2 py-0.5 rounded bg-white/[0.06] border border-white/10 text-slate-200 font-semibold">${editing ? t("budget.presetDoneBtn") : t("budget.presetEditBtn")}</button>
+        <button type="button" onclick="AQ.toggleEditPresets()" class="text-[10px] px-2.5 py-1 rounded bg-white/[0.06] border border-white/10 text-slate-200 font-semibold whitespace-nowrap">${editing ? t("budget.presetDoneBtn") : t("budget.presetEditBtn")}</button>
       </div>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">

@@ -119,9 +119,9 @@ export function renderFutureSimulator(containerId, t) {
 
       <!-- Slider Banner -->
       <div class="rpg-sub p-3.5 sm:p-4 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="font-rpg text-base sm:text-xl font-bold text-white" id="simYearHeading">${t("sim.yearsLabel", { y: prefs.years })}</span>
-          <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${sel.coverRate >= 100 ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/35" : "bg-white/[0.06] text-slate-300 border border-white/10"}" id="simFireBadge">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-rpg text-base sm:text-xl font-bold text-white whitespace-nowrap" id="simYearHeading">${t("sim.yearsLabel", { y: prefs.years })}</span>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${sel.coverRate >= 100 ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/35" : "bg-white/[0.06] text-slate-300 border border-white/10"}" id="simFireBadge">
             ${sel.coverRate >= 100 ? t("sim.fireAchieved") : t("sim.fireRemaining", { pct: Math.max(0, 100 - sel.coverRate).toFixed(1) })}
           </span>
         </div>

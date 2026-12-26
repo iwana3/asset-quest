@@ -72,8 +72,8 @@ export function fmtStockPrice(price, stock = getStock()) {
 
 function addFloat(text, col = "#fef08a") {
   tradeSim.floats.push({
-    x: TW * 0.5 + (Math.random() - 0.5) * 160,
-    y: TH * 0.42,
+    nx: 0.5 + (Math.random() - 0.5) * 0.14,
+    ny: 0.42,
     text,
     col,
     life: 68
@@ -570,6 +570,9 @@ export function syncTradeDomLive() {
   const elCap = document.getElementById("advGoldVal");
   if (elCap) elCap.textContent = `💴 ¥${cash.toLocaleString()}`;
 
+  const elCapM = document.getElementById("advGoldValMobile");
+  if (elCapM) elCapM.textContent = `💴 ¥${cash.toLocaleString()}`;
+
   const elDtCap = document.getElementById("dtCapitalVal");
   if (elDtCap) elDtCap.textContent = `💴 ¥${cash.toLocaleString()}`;
 
@@ -657,13 +660,17 @@ export function syncTradeDomLive() {
 
 // =========================================================================
 // CRISP TRADINGVIEW-STYLE 15-SEC CANDLESTICK CHART CANVAS (#tradeCanvas)
+// Responsive resolution: tall & legible on mobile, wide on desktop!
 // =========================================================================
 export function renderTradeCanvas(now) {
   const canvas = document.getElementById("tradeCanvas");
   if (!canvas) return;
-  if (canvas.width !== TW || canvas.height !== TH) {
-    canvas.width = TW;
-    canvas.height = TH;
+  const isMobile = (canvas.clientWidth || window.innerWidth) < 520;
+  const W = isMobile ? 900 : TW;
+  const H = isMobile ? 562 : TH;
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W;
+    canvas.height = H;
   }
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -676,19 +683,21 @@ export function renderTradeCanvas(now) {
     stepMarketTick();
   }
 
-  const candles = tradeSim.candles;
+  const allCandles = tradeSim.candles;
+  const visCount = isMobile ? 28 : MAX_CANDLES;
+  const candles = allCandles.length > visCount ? allCandles.slice(-visCount) : allCandles;
   const stock = getStock();
   const lang = store.state.lang || "ja";
 
   ctx.fillStyle = "#0d1017";
-  ctx.fillRect(0, 0, TW, TH);
+  ctx.fillRect(0, 0, W, H);
 
-  const padL = 20;
-  const padR = 104;
-  const padT = 46;
-  const padB = 64;
-  const chartW = TW - padL - padR;
-  const chartH = TH - padT - padB;
+  const padL = isMobile ? 14 : 20;
+  const padR = isMobile ? 124 : 104;
+  const padT = isMobile ? 54 : 46;
+  const padB = isMobile ? 62 : 64;
+  const chartW = W - padL - padR;
+  const chartH = H - padT - padB;
 
   let minP = Infinity;
   let maxP = -Infinity;
@@ -708,7 +717,9 @@ export function renderTradeCanvas(now) {
   const pToY = (p) => padT + chartH - ((p - minP) / Math.max(0.0001, maxP - minP)) * chartH;
 
   // Gridlines & Right Price Scale
-  ctx.font = '600 11.5px "Plus Jakarta Sans", monospace';
+  ctx.font = isMobile
+    ? '700 15px "Plus Jakarta Sans", monospace'
+    : '600 11.5px "Plus Jakarta Sans", monospace';
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   for (let i = 0; i <= 5; i++) {
@@ -718,11 +729,11 @@ export function renderTradeCanvas(now) {
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(padL, gy);
-    ctx.lineTo(TW - padR, gy);
+    ctx.lineTo(W - padR, gy);
     ctx.stroke();
 
-    ctx.fillStyle = "#64748b";
-    ctx.fillText(fmtStockPrice(gp, stock), TW - padR + 8, gy);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(fmtStockPrice(gp, stock), W - padR + 8, gy);
   }
 
   // Entry Price Line, Shaded Profit/Loss Zone & On-Chart Live P&L Pill
@@ -737,11 +748,11 @@ export function renderTradeCanvas(now) {
     const lineCol = tradeSim.side === "short" ? "#818cf8" : "#f59e0b";
     ctx.save();
     ctx.strokeStyle = lineCol;
-    ctx.lineWidth = 1.75;
+    ctx.lineWidth = isMobile ? 2.2 : 1.75;
     ctx.setLineDash([6, 4]);
     ctx.beginPath();
     ctx.moveTo(padL, avgY);
-    ctx.lineTo(TW - padR, avgY);
+    ctx.lineTo(W - padR, avgY);
     ctx.stroke();
 
     if (tradeSim.posLeverage >= 2) {
@@ -750,55 +761,57 @@ export function renderTradeCanvas(now) {
       if (cutPrice > minP && cutPrice < maxP) {
         const cutY = pToY(cutPrice);
         ctx.strokeStyle = "rgba(244,63,94,0.55)";
-        ctx.lineWidth = 1.25;
+        ctx.lineWidth = 1.5;
         ctx.setLineDash([3, 4]);
         ctx.beginPath();
         ctx.moveTo(padL, cutY);
-        ctx.lineTo(TW - padR, cutY);
+        ctx.lineTo(W - padR, cutY);
         ctx.stroke();
-        ctx.fillStyle = "rgba(244,63,94,0.85)";
-        ctx.font = '700 10px "Plus Jakarta Sans", monospace';
+        ctx.fillStyle = "rgba(244,63,94,0.9)";
+        ctx.font = isMobile ? '700 13px "Plus Jakarta Sans", monospace' : '700 10px "Plus Jakarta Sans", monospace';
         ctx.textAlign = "left";
-        ctx.fillText(`AUTO CUT ${fmtStockPrice(cutPrice, stock)}`, padL + 6, cutY - 8);
+        ctx.fillText(`AUTO CUT ${fmtStockPrice(cutPrice, stock)}`, padL + 6, cutY - 10);
       }
     }
     ctx.restore();
 
+    const tagH = isMobile ? 26 : 20;
     ctx.fillStyle = lineCol;
-    ctx.fillRect(TW - padR + 2, avgY - 10, 98, 20);
+    ctx.fillRect(W - padR + 2, avgY - tagH * 0.5, padR - 6, tagH);
     ctx.fillStyle = "#0a0c10";
-    ctx.font = '800 10.5px "Plus Jakarta Sans", monospace';
+    ctx.font = isMobile ? '800 13.5px "Plus Jakarta Sans", monospace' : '800 10.5px "Plus Jakarta Sans", monospace';
     ctx.textAlign = "left";
-    ctx.fillText(`${tradeSim.side === "short" ? "S" : "L"} ${fmtStockPrice(tradeSim.avgCost, stock)}`, TW - padR + 5, avgY);
+    ctx.fillText(`${tradeSim.side === "short" ? "S" : "L"} ${fmtStockPrice(tradeSim.avgCost, stock)}`, W - padR + 6, avgY);
 
     const sign = pnl >= 0 ? "+" : "-";
     const pillTxt = `${tradeSim.side === "long" ? "LONG" : "SHORT"} ${tradeSim.posLeverage}x  ${sign}¥${Math.abs(pnl).toLocaleString()} (${pnl >= 0 ? "+" : ""}${pct.toFixed(1)}%)`;
     ctx.save();
-    ctx.font = '700 12.5px "Plus Jakarta Sans", monospace';
-    const pw = ctx.measureText(pillTxt).width + 22;
-    ctx.fillStyle = isProfit ? "rgba(16,185,129,0.18)" : "rgba(244,63,94,0.18)";
+    ctx.font = isMobile ? '700 16px "Plus Jakarta Sans", monospace' : '700 12.5px "Plus Jakarta Sans", monospace';
+    const pw = ctx.measureText(pillTxt).width + 24;
+    const ph = isMobile ? 32 : 26;
+    ctx.fillStyle = isProfit ? "rgba(16,185,129,0.22)" : "rgba(244,63,94,0.22)";
     ctx.beginPath();
-    ctx.roundRect(padL + 4, padT + 4, pw, 26, 7);
+    ctx.roundRect(padL + 4, padT + 4, pw, ph, 7);
     ctx.fill();
-    ctx.strokeStyle = isProfit ? "rgba(16,185,129,0.55)" : "rgba(244,63,94,0.55)";
-    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = isProfit ? "rgba(16,185,129,0.6)" : "rgba(244,63,94,0.6)";
+    ctx.lineWidth = 1.4;
     ctx.stroke();
     ctx.fillStyle = isProfit ? "#34d399" : "#fb7185";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(pillTxt, padL + 15, padT + 17);
+    ctx.fillText(pillTxt, padL + 16, padT + 4 + ph * 0.5);
     ctx.restore();
   }
 
   // Volume Bars
-  const stepX = chartW / MAX_CANDLES;
-  const barW = Math.max(6, stepX * 0.62);
+  const stepX = chartW / visCount;
+  const barW = Math.max(isMobile ? 10 : 6, stepX * 0.64);
   candles.forEach((cd, idx) => {
     const cx = padL + (idx + 0.5) * stepX;
     const up = cd.c >= cd.o;
-    const vh = (cd.v / maxV) * 44;
+    const vh = (cd.v / maxV) * (isMobile ? 48 : 44);
     ctx.fillStyle = up ? "rgba(16,185,129,0.22)" : "rgba(244,63,94,0.22)";
-    ctx.fillRect(Math.round(cx - barW * 0.5), TH - 12 - vh, Math.round(barW), vh);
+    ctx.fillRect(Math.round(cx - barW * 0.5), H - 12 - vh, Math.round(barW), vh);
   });
 
   // Candlesticks
@@ -813,14 +826,14 @@ export function renderTradeCanvas(now) {
     const yL = pToY(cd.l);
 
     ctx.strokeStyle = hiCol;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = isMobile ? 2.6 : 2;
     ctx.beginPath();
     ctx.moveTo(cx, yH);
     ctx.lineTo(cx, yL);
     ctx.stroke();
 
     const topY = Math.min(yO, yC);
-    const bodyH = Math.max(3, Math.abs(yC - yO));
+    const bodyH = Math.max(isMobile ? 4 : 3, Math.abs(yC - yO));
     ctx.fillStyle = col;
     ctx.fillRect(Math.round(cx - barW * 0.5), Math.round(topY), Math.round(barW), Math.round(bodyH));
   });
@@ -828,13 +841,15 @@ export function renderTradeCanvas(now) {
   // Moving Averages
   const drawMA = (period, strokeCol) => {
     ctx.strokeStyle = strokeCol;
-    ctx.lineWidth = 1.75;
+    ctx.lineWidth = isMobile ? 2.2 : 1.75;
     ctx.beginPath();
     let started = false;
+    const offset = allCandles.length - candles.length;
     for (let i = 0; i < candles.length; i++) {
-      if (i < period - 1) continue;
+      const gi = offset + i;
+      if (gi < period - 1) continue;
       let sum = 0;
-      for (let j = i - period + 1; j <= i; j++) sum += candles[j].c;
+      for (let j = gi - period + 1; j <= gi; j++) sum += allCandles[j].c;
       const mx = padL + (i + 0.5) * stepX;
       const my = pToY(sum / period);
       if (!started) {
@@ -846,65 +861,75 @@ export function renderTradeCanvas(now) {
     }
     ctx.stroke();
   };
-  drawMA(5, "rgba(251,191,36,0.85)");
-  drawMA(15, "rgba(56,189,248,0.75)");
+  drawMA(5, "rgba(251,191,36,0.88)");
+  drawMA(15, "rgba(56,189,248,0.8)");
 
   // Current Price Line & Tag
   const curY = pToY(tradeSim.price);
   const lastUp = candles.length ? candles[candles.length - 1].c >= candles[candles.length - 1].o : true;
-  ctx.strokeStyle = lastUp ? "rgba(52,211,153,0.65)" : "rgba(251,113,133,0.65)";
-  ctx.lineWidth = 1.25;
+  ctx.strokeStyle = lastUp ? "rgba(52,211,153,0.7)" : "rgba(251,113,133,0.7)";
+  ctx.lineWidth = isMobile ? 1.6 : 1.25;
   ctx.beginPath();
   ctx.moveTo(padL, curY);
-  ctx.lineTo(TW - padR, curY);
+  ctx.lineTo(W - padR, curY);
   ctx.stroke();
 
+  const curTagH = isMobile ? 28 : 22;
   ctx.fillStyle = lastUp ? "#10b981" : "#f43f5e";
-  ctx.fillRect(TW - padR + 2, curY - 11, 98, 22);
+  ctx.fillRect(W - padR + 2, curY - curTagH * 0.5, padR - 6, curTagH);
   ctx.fillStyle = "#ffffff";
-  ctx.font = '700 11.5px "Plus Jakarta Sans", monospace';
+  ctx.font = isMobile ? '800 15px "Plus Jakarta Sans", monospace' : '700 11.5px "Plus Jakarta Sans", monospace';
   ctx.textAlign = "left";
-  ctx.fillText(fmtStockPrice(tradeSim.price, stock), TW - padR + 6, curY);
+  ctx.fillText(fmtStockPrice(tradeSim.price, stock), W - padR + 7, curY);
 
   // Header Bar + 15-Second Candle Forming Progress Strip
+  const hdrH = isMobile ? 42 : 36;
   ctx.fillStyle = "#11151f";
-  ctx.fillRect(0, 0, TW, 36);
+  ctx.fillRect(0, 0, W, hdrH);
   const candleProg = Math.min(1, tradeSim.candleSubTicks / SUB_TICKS_PER_CANDLE);
   ctx.fillStyle = "rgba(255,255,255,0.07)";
-  ctx.fillRect(0, 35, TW, 2);
+  ctx.fillRect(0, hdrH - 2, W, 3);
   ctx.fillStyle = "#10b981";
-  ctx.fillRect(0, 35, Math.round(TW * candleProg), 2);
+  ctx.fillRect(0, hdrH - 2, Math.round(W * candleProg), 3);
 
   ctx.fillStyle = "#f1f5f9";
-  ctx.font = '700 13.5px "Plus Jakarta Sans", "Noto Sans JP", sans-serif';
+  ctx.font = isMobile
+    ? '700 17px "Plus Jakarta Sans", "Noto Sans JP", sans-serif'
+    : '700 13.5px "Plus Jakarta Sans", "Noto Sans JP", sans-serif';
   ctx.textAlign = "left";
-  ctx.fillText(`${stock.icon} ${stock.code}  ${stock.name[lang]}  ·  15s足`, 16, 18);
+  ctx.fillText(`${stock.icon} ${stock.code} ${stock.name[lang]} · 15s`, 14, hdrH * 0.5);
 
   ctx.textAlign = "right";
-  ctx.font = '700 12px "Plus Jakarta Sans", monospace';
-  ctx.fillStyle = "#fbbf24";
-  ctx.fillText("━ MA5", TW - 255, 18);
-  ctx.fillStyle = "#38bdf8";
-  ctx.fillText("━ MA15", TW - 188, 18);
+  ctx.font = isMobile ? '700 14.5px "Plus Jakarta Sans", monospace' : '700 12px "Plus Jakarta Sans", monospace';
+  if (!isMobile) {
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillText("━ MA5", W - 255, hdrH * 0.5);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillText("━ MA15", W - 188, hdrH * 0.5);
+  }
   ctx.fillStyle = "#94a3b8";
-  ctx.fillText(`⏱ ${getSecondsToNextCandle()}s`, TW - 102, 18);
+  ctx.fillText(`⏱ ${getSecondsToNextCandle()}s`, W - (isMobile ? 112 : 102), hdrH * 0.5);
   ctx.fillStyle = tradeSim.running ? "#10b981" : "#94a3b8";
-  ctx.fillText(tradeSim.running ? "● LIVE" : "❚❚ PAUSE", TW - 16, 18);
+  ctx.fillText(tradeSim.running ? "● LIVE" : "❚❚ PAUSE", W - 14, hdrH * 0.5);
 
   // Floating Trade Popups
   tradeSim.floats = tradeSim.floats.filter((f) => f.life > 0);
   for (const f of tradeSim.floats) {
-    f.y -= 1.0;
+    f.ny = (f.ny ?? 0.42) - 0.0022;
     f.life--;
+    const fx = (f.nx ?? 0.5) * W;
+    const fy = f.ny * H;
     ctx.save();
     ctx.globalAlpha = Math.min(1, f.life / 18);
-    ctx.font = '800 22px "Plus Jakarta Sans", "Noto Sans JP", sans-serif';
+    ctx.font = isMobile
+      ? '800 26px "Plus Jakarta Sans", "Noto Sans JP", sans-serif'
+      : '800 22px "Plus Jakarta Sans", "Noto Sans JP", sans-serif';
     ctx.textAlign = "center";
     ctx.strokeStyle = "rgba(10,12,16,0.95)";
     ctx.lineWidth = 5;
-    ctx.strokeText(f.text, f.x, f.y);
+    ctx.strokeText(f.text, fx, fy);
     ctx.fillStyle = f.col;
-    ctx.fillText(f.text, f.x, f.y);
+    ctx.fillText(f.text, fx, fy);
     ctx.restore();
   }
 }

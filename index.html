@@ -21,14 +21,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <!-- App Stylesheet -->
-  <link rel="stylesheet" href="./css/style.css?v=43" />
+  <link rel="stylesheet" href="./css/style.css?v=44" />
 </head>
 <body class="min-h-screen">
   <canvas id="confettiCanvas"></canvas>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-4 right-4 z-[90] hidden">
-    <div class="rpg-card-gold px-4 py-3 flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-white shadow-2xl max-w-xs sm:max-w-sm">
+  <div id="toast" class="fixed top-14 left-3 right-3 sm:left-auto sm:top-4 sm:right-4 z-[90] hidden">
+    <div class="rpg-card-gold px-4 py-3 flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-white shadow-2xl w-full sm:max-w-sm mx-auto">
       <span id="toastIcon" class="text-base shrink-0">✨</span>
       <span id="toastMsg" class="leading-snug">Saved!</span>
     </div>
@@ -49,9 +49,9 @@
   <!-- Quick Kakeibo Entry Modal -->
   <div id="quickTxModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
     <div class="rpg-card-gold max-w-md w-full p-4 sm:p-5 space-y-3.5 my-auto max-h-[92vh] overflow-y-auto custom-scroll">
-      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2">
         <h3 class="font-rpg text-base font-bold text-white" id="qtxTitle">＋ クイック記帳</h3>
-        <button onclick="AQ.closeModal('quickTxModal')" class="text-slate-400 hover:text-white text-lg">✕</button>
+        <button onclick="AQ.closeModal('quickTxModal')" class="tap-icon text-slate-400 hover:text-white hover:bg-white/[0.08] text-lg">✕</button>
       </div>
 
       <!-- 0.5s Quick Presets -->
@@ -94,9 +94,9 @@
   <!-- Quick Asset Balance Batch Update Modal -->
   <div id="quickBalModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
     <div class="rpg-card-gold max-w-md w-full p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2">
         <h3 class="font-rpg text-base font-bold text-white" id="qbalTitle">🔄 資産残高を一括更新</h3>
-        <button onclick="AQ.closeModal('quickBalModal')" class="text-slate-400 hover:text-white text-lg">✕</button>
+        <button onclick="AQ.closeModal('quickBalModal')" class="tap-icon text-slate-400 hover:text-white hover:bg-white/[0.08] text-lg">✕</button>
       </div>
       <div id="qbalList" class="custom-scroll max-h-72 overflow-y-auto space-y-2 pr-1"></div>
       <button onclick="AQ.saveQuickBalances()" id="qbalSaveBtn" class="w-full rpg-btn py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">💾 残高を更新＆今月スナップショット</button>
@@ -106,9 +106,9 @@
   <!-- Quarterly Real Dividend Schedule Editor Modal -->
   <div id="divScheduleModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
     <div class="rpg-card-gold max-w-lg w-full p-4 sm:p-5 space-y-3.5 my-auto max-h-[92vh] overflow-y-auto custom-scroll">
-      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2">
         <h3 class="font-rpg text-base font-bold text-white truncate pr-2" id="divModalTitle">📅 期別分配金</h3>
-        <button onclick="AQ.closeModal('divScheduleModal')" class="text-slate-400 hover:text-white text-lg">✕</button>
+        <button onclick="AQ.closeModal('divScheduleModal')" class="tap-icon text-slate-400 hover:text-white hover:bg-white/[0.08] text-lg shrink-0">✕</button>
       </div>
       <p class="text-[11px] text-slate-400 leading-relaxed" id="divModalDesc"></p>
       <div class="grid grid-cols-2 gap-2.5">
@@ -138,9 +138,9 @@
   <!-- Purchase Lots & Acquisition Cost Modal -->
   <div id="lotModal" class="fixed inset-0 z-[76] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
     <div class="rpg-card-gold max-w-lg w-full p-4 sm:p-5 space-y-3.5 my-auto max-h-[92vh] overflow-y-auto custom-scroll">
-      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2">
         <h3 class="font-rpg text-base font-bold text-white truncate pr-2" id="lotModalTitle">📈 買い増し＆取得単価管理</h3>
-        <button onclick="AQ.closeModal('lotModal')" class="text-slate-400 hover:text-white text-lg">✕</button>
+        <button onclick="AQ.closeModal('lotModal')" class="tap-icon text-slate-400 hover:text-white hover:bg-white/[0.08] text-lg shrink-0">✕</button>
       </div>
       <p class="text-[11px] text-slate-400 leading-relaxed" id="lotModalDesc"></p>
       <div id="lotSummaryBox" class="rpg-sub p-2.5 text-xs font-rpg text-slate-200 text-center"></div>
@@ -171,9 +171,9 @@
   <!-- E2EE Cloud Sync Modal -->
   <div id="cloudModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
     <div class="rpg-card-gold max-w-md w-full p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2">
         <h3 class="font-rpg text-base font-bold text-white" id="cmTitle">☁️ クラウド同期（E2EE暗号化）</h3>
-        <button onclick="AQ.closeModal('cloudModal')" class="text-slate-400 hover:text-white text-lg">✕</button>
+        <button onclick="AQ.closeModal('cloudModal')" class="tap-icon text-slate-400 hover:text-white hover:bg-white/[0.08] text-lg">✕</button>
       </div>
       <div id="cloudModalBody" class="space-y-3 text-xs sm:text-sm"></div>
     </div>
@@ -182,9 +182,9 @@
   <!-- 7-Day Consecutive Daily Login Bonus Modal -->
   <div id="loginBonusModal" class="fixed inset-0 z-[82] hidden items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
     <div class="rpg-card-gold max-w-md w-full p-5 text-center space-y-3.5 my-auto">
-      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2">
         <h3 class="font-rpg text-base font-bold text-white" id="lbTitle">📅 デイリー連続ログインボーナス</h3>
-        <button onclick="AQ.closeModal('loginBonusModal')" class="text-slate-400 hover:text-white text-lg">✕</button>
+        <button onclick="AQ.closeModal('loginBonusModal')" class="tap-icon text-slate-400 hover:text-white hover:bg-white/[0.08] text-lg">✕</button>
       </div>
       <p class="text-xs text-slate-400 leading-relaxed" id="lbDesc"></p>
       <div class="flex flex-wrap items-center justify-center gap-2">
@@ -230,17 +230,17 @@
     </div>
   </div>
 
-  <!-- Sleek Minimalist Top Header -->
-  <header class="sticky top-0 z-30 bg-[#0a0c10]/90 backdrop-blur-xl border-b border-white/[0.08]">
-    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-rpg font-extrabold text-sm">FL</div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-rpg text-sm sm:text-base font-bold text-white leading-none tracking-tight">FIRE LIFE</h1>
-            <span id="hdrLvBadge" class="font-rpg text-[10px] px-1.5 py-0.5 rounded bg-white/[0.07] border border-white/10 text-emerald-400 font-semibold">Rank 1</span>
+  <!-- Sleek Minimalist Top Header (1-Row Slim on Mobile, Full Utility on Desktop) -->
+  <header class="sticky top-0 z-30 bg-[#0a0c10]/92 backdrop-blur-xl border-b border-white/[0.08]">
+    <div class="max-w-6xl mx-auto px-2.5 sm:px-5 py-2 md:py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0 shrink-0">
+        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-rpg font-extrabold text-xs sm:text-sm shrink-0">FL</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="font-rpg text-xs sm:text-base font-bold text-white leading-none tracking-tight whitespace-nowrap">FIRE LIFE</h1>
+            <span id="hdrLvBadge" class="font-rpg text-[10px] px-1.5 py-0.5 rounded bg-white/[0.07] border border-white/10 text-emerald-400 font-semibold whitespace-nowrap">Rank 1</span>
           </div>
-          <p class="text-[10px] text-slate-500 mt-0.5 hidden sm:block" id="hdrSubtitle"></p>
+          <p class="text-[10px] text-slate-500 mt-0.5 hidden md:block" id="hdrSubtitle"></p>
         </div>
       </div>
 
@@ -253,43 +253,43 @@
         <button data-tab="quests" onclick="AQ.switchTab('quests')" class="nav-btn rpg-btn px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-semibold text-slate-400 hover:text-white"></button>
       </nav>
 
-      <!-- Practical Utility Header Controls -->
-      <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end">
-        <button onclick="AQ.openQuickTxModal()" id="hdrBtnTx" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold">＋記帳</button>
-        <button onclick="AQ.openQuickBalModal()" id="hdrBtnBal" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-slate-200 text-[11px] font-semibold">🔄残高</button>
-        <button onclick="AQ.openCloudModal()" id="hdrBtnCloud" class="rpg-btn px-2 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-[11px] font-semibold text-slate-300 flex items-center gap-1" title="Cloud Sync">
-          <span>☁️</span><span id="hdrCloudBadge" class="hidden sm:inline text-[10px]"></span>
+      <!-- Practical Utility Header Controls (Compact 1-Row on Mobile; Lang/Audio in Settings Tab on Mobile) -->
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button onclick="AQ.openQuickTxModal()" id="hdrBtnTx" class="rpg-btn px-2.5 py-1.5 min-h-[34px] rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold whitespace-nowrap">＋記帳</button>
+        <button onclick="AQ.openQuickBalModal()" id="hdrBtnBal" class="rpg-btn px-2 sm:px-2.5 py-1.5 min-h-[34px] rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-slate-200 text-[11px] font-semibold whitespace-nowrap">🔄残高</button>
+        <button onclick="AQ.openCloudModal()" id="hdrBtnCloud" class="rpg-btn px-2 py-1.5 min-h-[34px] rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-[11px] font-semibold text-slate-300 flex items-center gap-1" title="Cloud Sync">
+          <span>☁️</span><span id="hdrCloudBadge" class="hidden lg:inline text-[10px]"></span>
         </button>
-        <button onclick="AQ.togglePrivacy()" id="btnPrivacy" class="rpg-btn px-2 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs" title="Privacy">👁️</button>
-        <div class="inline-flex rounded-lg bg-white/[0.04] border border-white/10 p-0.5 text-[10px] font-semibold">
+        <button onclick="AQ.togglePrivacy()" id="btnPrivacy" class="rpg-btn px-2 py-1.5 min-h-[34px] rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs" title="Privacy">👁️</button>
+        <div class="hidden md:inline-flex rounded-lg bg-white/[0.04] border border-white/10 p-0.5 text-[10px] font-semibold">
           <button onclick="AQ.setLang('ja')" id="langBtn-ja" class="px-1.5 py-0.5 rounded transition">🇯🇵</button>
           <button onclick="AQ.setLang('th')" id="langBtn-th" class="px-1.5 py-0.5 rounded transition">🇹🇭</button>
           <button onclick="AQ.setLang('en')" id="langBtn-en" class="px-1.5 py-0.5 rounded transition">🇺🇸</button>
         </div>
-        <button onclick="AQ.toggleBgm()" id="btnBgm" class="rpg-btn px-1.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs" title="BGM">🔕</button>
-        <button onclick="AQ.toggleSound()" id="btnSound" class="rpg-btn px-1.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs" title="SFX">🔊</button>
+        <button onclick="AQ.toggleBgm()" id="btnBgm" class="hidden md:inline-flex rpg-btn px-1.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs" title="BGM">🔕</button>
+        <button onclick="AQ.toggleSound()" id="btnSound" class="hidden md:inline-flex rpg-btn px-1.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs" title="SFX">🔊</button>
       </div>
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="max-w-6xl mx-auto px-3 sm:px-5 pt-4">
-    <section id="tab-dashboard" class="tab-panel space-y-4"></section>
-    <section id="tab-budget" class="tab-panel hidden space-y-4"></section>
-    <section id="tab-assets" class="tab-panel hidden space-y-4"></section>
-    <section id="tab-adventure" class="tab-panel hidden space-y-4"></section>
-    <section id="tab-quests" class="tab-panel hidden space-y-4"></section>
+  <main class="max-w-6xl mx-auto px-2.5 sm:px-5 pt-3 sm:pt-4">
+    <section id="tab-dashboard" class="tab-panel space-y-3.5 sm:space-y-4"></section>
+    <section id="tab-budget" class="tab-panel hidden space-y-3.5 sm:space-y-4"></section>
+    <section id="tab-assets" class="tab-panel hidden space-y-3.5 sm:space-y-4"></section>
+    <section id="tab-adventure" class="tab-panel hidden space-y-3 sm:space-y-4"></section>
+    <section id="tab-quests" class="tab-panel hidden space-y-3.5 sm:space-y-4"></section>
   </main>
 
   <!-- Mobile Bottom Tab Bar (<768px) -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0a0c10]/95 backdrop-blur-xl border-t border-white/10 grid grid-cols-5 px-1 pt-1.5" id="mobileNav">
-    <button data-tab="dashboard" onclick="AQ.switchTab('dashboard')" class="nav-btn flex flex-col items-center py-1 rounded-lg border border-transparent text-[10px] font-semibold text-slate-400"></button>
-    <button data-tab="budget" onclick="AQ.switchTab('budget')" class="nav-btn flex flex-col items-center py-1 rounded-lg border border-transparent text-[10px] font-semibold text-slate-400"></button>
-    <button data-tab="assets" onclick="AQ.switchTab('assets')" class="nav-btn flex flex-col items-center py-1 rounded-lg border border-transparent text-[10px] font-semibold text-slate-400"></button>
-    <button data-tab="adventure" onclick="AQ.switchTab('adventure')" class="nav-btn flex flex-col items-center py-1 rounded-lg border border-transparent text-[10px] font-semibold text-slate-400"></button>
-    <button data-tab="quests" onclick="AQ.switchTab('quests')" class="nav-btn flex flex-col items-center py-1 rounded-lg border border-transparent text-[10px] font-semibold text-slate-400"></button>
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0a0c10]/95 backdrop-blur-xl border-t border-white/10 grid grid-cols-5 px-1 pt-1" id="mobileNav">
+    <button data-tab="dashboard" onclick="AQ.switchTab('dashboard')" class="nav-btn flex flex-col items-center justify-center py-1 rounded-lg border border-transparent text-[10px] font-semibold text-slate-400"></button>
+    <button data-tab="budget" onclick="AQ.switchTab('budget')" class="nav-btn flex flex-col items-center justify-center py-1 rounded-lg border border-transparent text-[10px] font-semibold text-slate-400"></button>
+    <button data-tab="assets" onclick="AQ.switchTab('assets')" class="nav-btn flex flex-col items-center justify-center py-1 rounded-lg border border-transparent text-[10px] font-semibold text-slate-400"></button>
+    <button data-tab="adventure" onclick="AQ.switchTab('adventure')" class="nav-btn flex flex-col items-center justify-center py-1 rounded-lg border border-transparent text-[10px] font-semibold text-slate-400"></button>
+    <button data-tab="quests" onclick="AQ.switchTab('quests')" class="nav-btn flex flex-col items-center justify-center py-1 rounded-lg border border-transparent text-[10px] font-semibold text-slate-400"></button>
   </nav>
 
-  <script type="module" src="./js/app.js?v=43"></script>
+  <script type="module" src="./js/app.js?v=44"></script>
 </body>
 </html>

@@ -298,7 +298,7 @@ export function renderGuildTavern(containerId, t) {
               </div>
               <div class="text-[11px] text-slate-400 mt-0.5">${jobs[m.stage]} ・ 🏠 ${equips[m.stage]}</div>
             </div>
-            ${!m.isSelf ? `<button onclick="AQ.delGuildFriend(${m.idx})" class="text-slate-500 hover:text-rose-400 text-xs">✕</button>` : ""}
+            ${!m.isSelf ? `<button onclick="AQ.delGuildFriend(${m.idx})" class="tap-icon text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 text-sm shrink-0">✕</button>` : ""}
           </div>
           <div class="grid grid-cols-2 gap-2 text-center">
             <div class="rpg-sub p-2"><div class="text-[10px] text-slate-500">${t("guild.bestFloor")}</div><div class="font-rpg text-sm text-sky-400 font-bold">📈 Rank ${m.maxFloor}</div></div>

@@ -1202,6 +1202,12 @@ window.AQ = {
     renderAdventure();
   },
 
+  toggleMobileHud() {
+    store.mobileHudOpen = !store.mobileHudOpen;
+    SFX.play("click");
+    renderAdventure();
+  },
+
   onClubTap(ev) {
     handleClubCanvasTap(ev);
   },
@@ -1506,7 +1512,7 @@ window.addEventListener("load", async () => {
       window.location.reload();
     });
     navigator.serviceWorker
-      .register("./sw.js?v=43", { updateViaCache: "none" })
+      .register("./sw.js?v=44", { updateViaCache: "none" })
       .then((reg) => reg.update().catch(() => {}))
       .catch((e) => console.info("SW register skipped:", e));
   }
