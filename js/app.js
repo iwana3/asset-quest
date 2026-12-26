@@ -252,6 +252,25 @@ function awardInvestCoins(amount) {
   return g;
 }
 
+function applySavingToCashAsset(amount) {
+  if (!store.state.syncSavingToCash || amount <= 0) return null;
+  let cashAsset = store.state.assets.find((a) => a.category === "現金・預金");
+  if (!cashAsset) {
+    cashAsset = {
+      id: uid(),
+      name: "現金・預金",
+      category: "現金・預金",
+      balance: 0,
+      yieldPct: 0.1,
+      divMonths: "",
+      nisaType: "特定・現金"
+    };
+    store.state.assets.push(cashAsset);
+  }
+  cashAsset.balance = Math.max(0, (Number(cashAsset.balance) || 0) + amount);
+  return { linkedCashAssetId: cashAsset.id, linkedCashAmount: amount };
+}
+
 // =========================================================================
 // QUARTERLY REAL DIVIDEND SCHEDULE EDITOR MODAL
 // =========================================================================
@@ -393,7 +412,7 @@ function openLotModal(assetId) {
   editingLotAssetId = assetId;
   // Seed initial lot if user already has shares & avgCost but no lots array yet
   if ((!Array.isArray(a.lots) || a.lots.length === 0) && Number(a.shares) > 0 && Number(a.avgCost) > 0) {
-    a.lots = [{ id: uid(), date: a.acquiredDate || new Date().toISOString().slice(0, 10), shares: Number(a.shares), unitCost: Number(a.avgCost) }];
+    a.lots = [{ id: uid(), date: a.acquiredDate || getLocalDateStr(0), shares: Number(a.shares), unitCost: Number(a.avgCost) }];
   }
   const live = findMarketItemForAsset(a);
   document.getElementById("lotModalTitle").textContent = `${t("assets.lotModalTitle")} - ${a.name}`;
@@ -403,7 +422,7 @@ function openLotModal(assetId) {
   document.getElementById("lotLblUnitCost").textContent = t("assets.lotUnitCostLbl");
   document.getElementById("lotAddBtn").textContent = t("assets.lotAddBtn");
   document.getElementById("lotHistoryTitle").textContent = t("assets.lotHistoryTitle");
-  document.getElementById("lotDateIn").value = new Date().toISOString().slice(0, 10);
+  document.getElementById("lotDateIn").value = getLocalDateStr(0);
   document.getElementById("lotSharesIn").value = "";
   document.getElementById("lotUnitCostIn").value = live?.priceJpy || a.unitPrice || a.avgCost || "";
 
@@ -451,7 +470,7 @@ function submitAddLot(e) {
   e.preventDefault();
   const a = store.state.assets.find((x) => x.id === editingLotAssetId);
   if (!a) return;
-  const date = document.getElementById("lotDateIn").value || new Date().toISOString().slice(0, 10);
+  const date = document.getElementById("lotDateIn").value || getLocalDateStr(0);
   const shares = Math.max(1, Number(document.getElementById("lotSharesIn").value) || 0);
   const unitCost = Math.max(0.1, Number(document.getElementById("lotUnitCostIn").value) || 0);
   if (!Array.isArray(a.lots)) a.lots = [];
@@ -667,7 +686,7 @@ window.AQ = {
   openQuickTxModal() {
     store.editingPresets = false;
     document.getElementById("qtxTitle").textContent = t("hdrTx");
-    document.getElementById("qtxDate").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("qtxDate").value = getLocalDateStr(0);
     document.getElementById("qtxType").innerHTML = `
       <option value="expense">${t("budget.types.expense")}</option>
       <option value="invest">${t("budget.types.invest")}</option>
@@ -714,18 +733,21 @@ window.AQ = {
     if (!p) return;
     if (store.state.quickPresetInstant) {
       // 0.5s instant save!
-      const dateStr = document.getElementById("qtxDate")?.value || new Date().toISOString().slice(0, 10);
+      const dateStr = document.getElementById("qtxDate")?.value || getLocalDateStr(0);
+      const amt = Number(p.amount) || 0;
+      const cashLink = p.type === "saving" ? applySavingToCashAsset(amt) : null;
       store.state.transactions.unshift({
         id: uid(),
         date: dateStr,
         type: p.type,
         category: p.category,
-        amount: Number(p.amount) || 0,
+        amount: amt,
         memo: p.label,
-        payer: p.payer || "shared"
+        payer: p.payer || "shared",
+        ...(cashLink || {})
       });
       if (p.type === "invest" || p.type === "saving") {
-        const g = awardInvestCoins(p.amount);
+        const g = awardInvestCoins(amt);
         SFX.play("coin");
         showToast(g > 0 ? t("budget.goldEarned", { g: g.toLocaleString() }) : `${p.icon || "⚡"} ${p.label} ${t("common.saved")}`, g > 0 ? "💴" : "⚡");
       } else {
@@ -734,6 +756,7 @@ window.AQ = {
       }
       saveState();
       evaluateTrophies(true);
+      updateHeaderAndNav();
       closeModal("quickTxModal");
       renderCurrentTab();
       return;
@@ -780,6 +803,7 @@ window.AQ = {
     e.preventDefault();
     const type = document.getElementById("qtxType").value;
     const amount = Number(document.getElementById("qtxAmt").value);
+    const cashLink = type === "saving" ? applySavingToCashAsset(amount) : null;
     store.state.transactions.unshift({
       id: uid(),
       date: document.getElementById("qtxDate").value,
@@ -787,7 +811,8 @@ window.AQ = {
       category: document.getElementById("qtxCat").value,
       amount,
       memo: document.getElementById("qtxMemo").value.trim(),
-      payer: store.quickTxPayer || "shared"
+      payer: store.quickTxPayer || "shared",
+      ...(cashLink || {})
     });
     if (type === "invest" || type === "saving") {
       const g = awardInvestCoins(amount);
@@ -799,8 +824,17 @@ window.AQ = {
     }
     saveState();
     evaluateTrophies(true);
+    updateHeaderAndNav();
     closeModal("quickTxModal");
     renderCurrentTab();
+  },
+
+  toggleSyncSavingToCash(checked) {
+    store.state.syncSavingToCash = Boolean(checked);
+    saveState();
+    SFX.play("click");
+    renderQuickTxPresetsUI();
+    if (store.currentTab === "budget") renderBudget();
   },
 
   // --- Quick Balance Modal ---
@@ -912,6 +946,7 @@ window.AQ = {
     e.preventDefault();
     const type = document.getElementById("txType").value;
     const amount = Number(document.getElementById("txAmt").value);
+    const cashLink = type === "saving" ? applySavingToCashAsset(amount) : null;
     store.state.transactions.unshift({
       id: uid(),
       date: document.getElementById("txDate").value,
@@ -919,7 +954,8 @@ window.AQ = {
       category: document.getElementById("txCat").value,
       amount,
       memo: document.getElementById("txMemo").value.trim(),
-      payer: store.selectedPayer || "shared"
+      payer: store.selectedPayer || "shared",
+      ...(cashLink || {})
     });
     if (type === "invest" || type === "saving") {
       const g = awardInvestCoins(amount);
@@ -931,12 +967,21 @@ window.AQ = {
     }
     saveState();
     evaluateTrophies(true);
+    updateHeaderAndNav();
     renderBudget();
   },
 
   delTx(id) {
+    const target = store.state.transactions.find((x) => x.id === id);
+    if (target && target.linkedCashAssetId && target.linkedCashAmount > 0) {
+      const cashAsset = store.state.assets.find((a) => a.id === target.linkedCashAssetId);
+      if (cashAsset) {
+        cashAsset.balance = Math.max(0, (Number(cashAsset.balance) || 0) - Number(target.linkedCashAmount));
+      }
+    }
     store.state.transactions = store.state.transactions.filter((x) => x.id !== id);
     saveState();
+    updateHeaderAndNav();
     renderBudget();
   },
 
@@ -965,6 +1010,7 @@ window.AQ = {
     if (!store.state.templates.length) return;
     let g = 0;
     store.state.templates.forEach((tp) => {
+      const cashLink = tp.type === "saving" ? applySavingToCashAsset(Number(tp.amount) || 0) : null;
       store.state.transactions.unshift({
         id: uid(),
         date: `${store.budgetMonth}-01`,
@@ -972,7 +1018,8 @@ window.AQ = {
         category: tp.category,
         amount: tp.amount,
         memo: tp.memo,
-        payer: tp.payer || "shared"
+        payer: tp.payer || "shared",
+        ...(cashLink || {})
       });
       if (tp.type === "invest" || tp.type === "saving") g += awardInvestCoins(tp.amount);
     });
@@ -985,6 +1032,7 @@ window.AQ = {
     }
     saveState();
     evaluateTrophies(true);
+    updateHeaderAndNav();
     renderBudget();
   },
 
@@ -1117,7 +1165,7 @@ window.AQ = {
 
     const lots =
       shares > 0 && avgCost > 0
-        ? [{ id: uid(), date: acquiredDate || new Date().toISOString().slice(0, 10), shares, unitCost: avgCost }]
+        ? [{ id: uid(), date: acquiredDate || getLocalDateStr(0), shares, unitCost: avgCost }]
         : [];
 
     store.state.assets.push({
@@ -1512,7 +1560,7 @@ window.addEventListener("load", async () => {
       window.location.reload();
     });
     navigator.serviceWorker
-      .register("./sw.js?v=44", { updateViaCache: "none" })
+      .register("./sw.js?v=45", { updateViaCache: "none" })
       .then((reg) => reg.update().catch(() => {}))
       .catch((e) => console.info("SW register skipped:", e));
   }

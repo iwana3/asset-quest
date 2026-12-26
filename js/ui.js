@@ -16,6 +16,7 @@ import {
 } from "./data.js";
 import {
   store,
+  getLocalDateStr,
   getStats,
   getClubStats,
   getMergedPresets,
@@ -497,12 +498,13 @@ export function renderBudget() {
           <button onclick="AQ.shiftMonth(1)" class="rpg-btn px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs font-bold text-slate-200">▶</button>
         </div>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-center">
         <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t("budget.income")}</div><div class="font-rpg text-base text-emerald-400 font-bold">${fmtMoney(st.mIncome)}</div></div>
         <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t("budget.expense")}</div><div class="font-rpg text-base text-rose-400 font-bold">${fmtMoney(st.mExpense)}</div></div>
-        <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t("budget.invest")}</div><div class="font-rpg text-base text-sky-400 font-bold">${fmtMoney(st.mInvest)}</div></div>
-        <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t("budget.free")}</div><div class="font-rpg text-base text-white font-bold">${fmtMoney(st.mFree)}</div></div>
-        <div class="rpg-sub p-2.5 col-span-2 sm:col-span-1"><div class="text-[11px] text-slate-400">${t("budget.rate")}</div><div class="font-rpg text-base text-emerald-400 font-bold">${st.savingsRate.toFixed(1)}%</div></div>
+        <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">🔵 ${t("budget.investOnly")}</div><div class="font-rpg text-base text-sky-400 font-bold">${fmtMoney(st.mInvestOnly)}</div></div>
+        <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">🟣 ${t("budget.savingOnly")}</div><div class="font-rpg text-base text-violet-400 font-bold">${fmtMoney(st.mSaving)}</div></div>
+        <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t("budget.free")}</div><div class="font-rpg text-base ${st.mIncome > 0 ? (st.mFree >= 0 ? "text-white" : "text-rose-400") : "text-slate-500"} font-bold">${st.mIncome > 0 ? fmtMoney(st.mFree) : "—"}</div>${st.mIncome === 0 ? `<div class="text-[9px] text-slate-500">${t("budget.noIncomeDash")}</div>` : ""}</div>
+        <div class="rpg-sub p-2.5"><div class="text-[11px] text-slate-400">${t("budget.rate")}</div><div class="font-rpg text-base text-emerald-400 font-bold">${st.savingsRate.toFixed(1)}%</div></div>
       </div>
     </div>
 
@@ -539,7 +541,7 @@ export function renderBudget() {
         </div>
       </div>
       <form onsubmit="AQ.addTx(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
-        <input id="txDate" type="date" required value="${new Date().toISOString().slice(0, 10)}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" />
+        <input id="txDate" type="date" required value="${getLocalDateStr(0)}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" />
         <select id="txType" onchange="AQ.updateTxCats()" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs font-semibold text-white">
           <option value="invest">${t("budget.types.invest")}</option><option value="saving">${t("budget.types.saving")}</option><option value="expense">${t("budget.types.expense")}</option><option value="income">${t("budget.types.income")}</option>
         </select>
@@ -548,6 +550,10 @@ export function renderBudget() {
         <input id="txMemo" type="text" placeholder="${t("budget.memoPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" />
         <button type="submit" class="rpg-btn rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs py-2">${t("budget.submit")}</button>
       </form>
+      <label class="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
+        <input type="checkbox" ${state.syncSavingToCash ? "checked" : ""} onchange="AQ.toggleSyncSavingToCash(this.checked)" class="accent-violet-500 w-4 h-4" />
+        <span>${t("budget.syncCashChk")}</span>
+      </label>
     </div>
 
     <div class="rpg-card p-4">
@@ -607,6 +613,7 @@ export function renderBudget() {
                   <div class="flex items-center gap-1.5 flex-wrap">
                     ${payerBadgeHtml(tx.payer)}
                     <span class="text-xs font-bold text-white truncate">${esc(tx.category)}</span>
+                    ${tx.linkedCashAssetId ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-violet-500/20 border border-violet-500/40 text-violet-300 shrink-0">${t("budget.syncedCashBadge")}</span>` : ""}
                     <span class="text-[10px] text-slate-400">${tx.date.slice(5)}</span>
                   </div>
                   ${tx.memo ? `<div class="text-[11px] text-slate-400 truncate mt-0.5">${esc(tx.memo)}</div>` : ""}
@@ -744,7 +751,7 @@ export function renderAssets() {
         <input id="asMonths" placeholder="${t("assets.divMonthPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white" />
         <input id="asShares" type="number" min="0" step="1" oninput="AQ.onAddSharesInput()" placeholder="${t("assets.sharesPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-sky-300" />
         <input id="asAvgCost" type="number" min="0" step="0.1" placeholder="${t("assets.avgCostPh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-slate-200" />
-        <input id="asAcqDate" type="date" value="${new Date().toISOString().slice(0, 10)}" title="${t("assets.acquiredDatePh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2.5 py-2 text-xs text-slate-300" />
+        <input id="asAcqDate" type="date" value="${getLocalDateStr(0)}" title="${t("assets.acquiredDatePh")}" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2.5 py-2 text-xs text-slate-300" />
         <select id="asNisa" class="rounded-lg bg-[#0a0c10] border border-white/10 px-2 py-2 text-xs text-white"><option value="成長枠">NISA成長枠</option><option value="つみたて枠">NISAつみたて枠</option><option value="特定・現金">特定・現金</option></select>
         <button type="submit" class="lg:col-span-2 rpg-btn rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs py-2">${t("assets.addBtn")}</button>
       </form>
@@ -1087,6 +1094,20 @@ export function renderAdventure() {
               : ""
           }
 
+          <!-- Midnight / Day-End Sleep Required Banner (Never auto-advances!) -->
+          ${
+            (c.hour || 8) >= 24
+              ? `<div class="rounded-xl bg-indigo-500/15 border border-indigo-400/45 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-indigo-100 leading-snug">${t("club.dayEndBanner")}</span>
+                  ${
+                    loc !== "home"
+                      ? `<button onclick="AQ.setClubLocation('home')" class="rpg-btn px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold shrink-0 whitespace-nowrap">${t("club.goHomeSleepBtn")}</button>`
+                      : ""
+                  }
+                </div>`
+              : ""
+          }
+
           <!-- Context Action Cards (2-col compact on mobile so actions are immediately reachable!) -->
           <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1106,6 +1127,11 @@ export function renderAdventure() {
                   const lim = getActionDailyRemaining(act, cs);
                   const limitHit = Boolean(lim && lim.rem <= 0);
                   const isOvertime = act.dailyKey === "workShifts" && (cs.daily.workShifts || 0) >= 1 && !limitHit;
+                  let baseEn = act.energy;
+                  if (isOvertime && baseEn < 0) baseEn = Math.round(baseEn * 1.2);
+                  const effEnDelta = baseEn < 0 && streak.activeToday ? Math.round(baseEn * 0.85) : baseEn;
+                  const notEnoughTime = !act.isEndDay && ((c.hour || 8) >= 24 || (c.hour || 8) + (act.hours || 0) > 24);
+                  const notEnoughEnergy = !act.isEndDay && effEnDelta < 0 && (c.energy || 0) < Math.abs(effEnDelta);
                   const effCost = getEffectiveActionCost(act, cs);
                   const canPay = !effCost || cash >= effCost;
                   const pills = [];
@@ -1116,7 +1142,7 @@ export function renderAdventure() {
                     pills.push(`<span class="text-emerald-400">+¥${Math.round(estPay).toLocaleString()}+</span>`);
                   }
                   if (act.energy > 0) pills.push(`<span class="text-amber-300">⚡+${act.energy + (act.isEndDay ? (cs.homeInfo?.sleepBonus || 0) : 0)}</span>`);
-                  if (act.energy < 0) pills.push(`<span class="text-slate-400">⚡${isOvertime ? Math.round(act.energy * 1.2) : act.energy}</span>`);
+                  if (act.energy < 0) pills.push(`<span class="text-slate-400">⚡${effEnDelta}</span>`);
                   if (act.hunger > 0) pills.push(`<span class="text-orange-300">🍜+${act.hunger}</span>`);
                   if (act.mood > 0) pills.push(`<span class="text-emerald-300">😊+${act.mood}</span>`);
                   if (act.earnXp) pills.push(`<span class="text-slate-300">💪XP</span>`);
@@ -1126,8 +1152,12 @@ export function renderAdventure() {
 
                   const topBadge = !reqOk
                     ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400 whitespace-nowrap">${t("club.needStat", { stat: act.reqStat.stat === "earn" ? "💪" : "🧠", lv: act.reqStat.lv })}</span>`
+                    : notEnoughTime
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold whitespace-nowrap">${t("club.timeUpTag")}</span>`
                     : limitHit
                     ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-semibold whitespace-nowrap">${t("club.doneToday")}</span>`
+                    : notEnoughEnergy
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-semibold whitespace-nowrap">${t("club.lowEnergyTag")}</span>`
                     : act.isEndDay
                     ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-200 font-semibold whitespace-nowrap">${t("club.endDayTag")}</span>`
                     : lim
@@ -1135,10 +1165,10 @@ export function renderAdventure() {
                     : `<span class="text-[10px] font-medium text-slate-500 whitespace-nowrap">${act.hours}h</span>`;
 
                   return `<button onclick="AQ.runClubAction('${act.id}')" ${busy ? "disabled" : ""} class="rpg-btn rpg-sub p-2.5 sm:p-3 text-left flex flex-col justify-between gap-1.5 sm:gap-2 border transition ${
-                    !reqOk || limitHit
+                    !reqOk || limitHit || notEnoughTime || notEnoughEnergy
                       ? "border-white/[0.04] opacity-55 hover:border-amber-400/35"
                       : act.isEndDay
-                      ? "border-indigo-400/35 bg-indigo-500/[0.07] hover:border-indigo-400/60"
+                      ? `border-indigo-400/45 bg-indigo-500/[0.1] hover:border-indigo-300/75 ${(c.hour || 8) >= 24 ? "ring-2 ring-indigo-400/60" : ""}`
                       : !canPay
                       ? "border-rose-500/30 opacity-75 hover:border-rose-400/50"
                       : "border-white/[0.07] hover:border-white/20 hover:bg-white/[0.03]"
@@ -1551,7 +1581,7 @@ export function renderQuests() {
 
   const missions = [
     { done: st.monthTx.length >= 3, label: `📝 ${mLabels.log}` },
-    { done: st.savingsRate >= 20 && st.mIncome > 0, label: `🔥 ${mLabels.rate}` },
+    { done: st.savingsRate >= 20 && (st.mIncome > 0 || st.mInvest > 0), label: `🔥 ${mLabels.rate}` },
     { done: st.mCashflow > 0, label: `💰 ${mLabels.cf}` }
   ];
 
@@ -1703,5 +1733,12 @@ export function renderQuickTxPresetsUI() {
           }">${t("payers." + p)}</button>`
       )
       .join("");
+  }
+  const syncWrap = document.getElementById("qtxSyncCashWrap");
+  if (syncWrap) {
+    syncWrap.innerHTML = `<label class="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
+      <input type="checkbox" ${state.syncSavingToCash ? "checked" : ""} onchange="AQ.toggleSyncSavingToCash(this.checked)" class="accent-violet-500 w-4 h-4" />
+      <span>${t("budget.syncCashChk")}</span>
+    </label>`;
   }
 }

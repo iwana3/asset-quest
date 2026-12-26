@@ -1,4 +1,4 @@
-const CACHE_NAME = "asset-quest-v44-cache";
+const CACHE_NAME = "asset-quest-v45-cache";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -71,7 +71,7 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req))
+        .catch(() => caches.match(req).then((r) => r || Response.error()))
     );
   }
 });

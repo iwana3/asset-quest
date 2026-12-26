@@ -40,6 +40,7 @@ export function makeFreshState(lang = "ja") {
     bgm: false,
     taxMode: true,
     autoMarketSync: true,
+    syncSavingToCash: true,
     tutorialDone: false,
     heroName: "FIREチャレンジャー",
     monthlyBudgetTarget: 200000,
@@ -133,6 +134,7 @@ export function normalizeState(raw) {
     privacy: typeof raw.privacy === "boolean" ? raw.privacy : false,
     taxMode: typeof raw.taxMode === "boolean" ? raw.taxMode : true,
     autoMarketSync: typeof raw.autoMarketSync === "boolean" ? raw.autoMarketSync : true,
+    syncSavingToCash: typeof raw.syncSavingToCash === "boolean" ? raw.syncSavingToCash : true,
     assets: Array.isArray(raw.assets) ? raw.assets : [],
     goals: Array.isArray(raw.goals) ? raw.goals : base.goals,
     transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
@@ -210,7 +212,7 @@ export function normalizeState(raw) {
     },
     club: {
       day: Math.max(1, Math.floor(raw.club?.day || 1)),
-      hour: Math.max(6, Math.min(23, Math.floor(raw.club?.hour ?? 8))),
+      hour: Math.max(6, Math.min(24, Math.floor(raw.club?.hour ?? 8))),
       energy: Math.max(0, Math.min(100, Math.round(raw.club?.energy ?? 100))),
       hunger: Math.max(0, Math.min(100, Math.round(raw.club?.hunger ?? 90))),
       mood: Math.max(0, Math.min(100, Math.round(raw.club?.mood ?? 85))),
@@ -700,12 +702,18 @@ export function getStats() {
     (tx) => tx.type === "expense" || tx.type === "fixed" || tx.type === "variable"
   );
   const mExpense = mExpenseTx.reduce((s, tx) => s + tx.amount, 0);
-  const mInvest = monthTx
-    .filter((tx) => tx.type === "invest" || tx.type === "saving")
-    .reduce((s, tx) => s + tx.amount, 0);
-  const mFree = mIncome - mExpense - mInvest;
+  const mInvestOnly = monthTx.filter((tx) => tx.type === "invest").reduce((s, tx) => s + tx.amount, 0);
+  const mSaving = monthTx.filter((tx) => tx.type === "saving").reduce((s, tx) => s + tx.amount, 0);
+  const mInvest = mInvestOnly + mSaving;
+  const mFree = mIncome > 0 ? mIncome - mExpense - mInvest : 0;
   const mCashflow = mIncome - mExpense;
-  const savingsRate = mIncome > 0 ? Math.max(0, ((mIncome - mExpense) / mIncome) * 100) : 0;
+  // Accurate Savings & Investment Rate: directly reflects logged Saving + Invest!
+  const savingsRate =
+    mIncome > 0
+      ? Math.min(100, Math.max(0, (mInvest / mIncome) * 100))
+      : mInvest > 0
+      ? Math.min(100, (mInvest / Math.max(1, mExpense + mInvest)) * 100)
+      : 0;
   const baseExpense = mExpense > 0 ? mExpense : state.monthlyBudgetTarget || 200000;
   const coverRate = baseExpense > 0 ? (monthlyDiv / baseExpense) * 100 : 0;
 
@@ -737,6 +745,8 @@ export function getStats() {
     monthTx,
     mIncome,
     mExpense,
+    mInvestOnly,
+    mSaving,
     mInvest,
     mFree,
     mCashflow,

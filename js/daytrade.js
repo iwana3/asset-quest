@@ -324,7 +324,7 @@ export function openTradePosition(side = "long") {
     c.daily.trades = (c.daily.trades || 0) + 1;
     c.energy = Math.max(0, (c.energy || 50) - 6);
     c.hunger = Math.max(0, (c.hunger || 50) - 3);
-    c.hour = Math.min(23, (c.hour || 8) + 1);
+    c.hour = Math.min(24, (c.hour || 8) + 1);
   }
   const prevNotional = tradeSim.shares * tradeSim.avgCost;
   tradeSim.side = targetSide;

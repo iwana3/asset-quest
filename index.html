@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <!-- App Stylesheet -->
-  <link rel="stylesheet" href="./css/style.css?v=44" />
+  <link rel="stylesheet" href="./css/style.css?v=45" />
 </head>
 <body class="min-h-screen">
   <canvas id="confettiCanvas"></canvas>
@@ -86,6 +86,7 @@
           <label class="block text-[11px] text-slate-400 mb-1" id="qtxLblMemo">メモ</label>
           <input id="qtxMemo" type="text" class="w-full rounded-lg bg-[#0a0c10] border border-white/10 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none" />
         </div>
+        <div id="qtxSyncCashWrap"></div>
         <button type="submit" id="qtxSubmitBtn" class="w-full rpg-btn py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm">＋ 記録する</button>
       </form>
     </div>
@@ -290,6 +291,6 @@
     <button data-tab="quests" onclick="AQ.switchTab('quests')" class="nav-btn flex flex-col items-center justify-center py-1 rounded-lg border border-transparent text-[10px] font-semibold text-slate-400"></button>
   </nav>
 
-  <script type="module" src="./js/app.js?v=44"></script>
+  <script type="module" src="./js/app.js?v=45"></script>
 </body>
 </html>

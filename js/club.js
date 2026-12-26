@@ -575,20 +575,21 @@ export function runClubAction(actionId, skipEndDayConfirm = false) {
 
   // Confirm before ending the day early if the player still has meaningful actions left today!
   if (act.isEndDay && !skipEndDayConfirm) {
+    const remHours = Math.max(0, 24 - (c.hour || 8));
     const hints = [];
     const remWork = Math.max(0, (cs.dailyLimits.workShifts || 2) - (cs.daily.workShifts || 0));
-    if (remWork > 0 && (c.energy || 0) >= 24 && (c.hunger || 0) >= 18) {
+    if (remHours >= 4 && remWork > 0 && (c.energy || 0) >= 30 && (c.hunger || 0) >= 12) {
       hints.push(deps.t("club.earlyHintWork", { r: remWork, m: cs.dailyLimits.workShifts }));
     }
     const remTrades = Math.max(0, (cs.dailyLimits.trades || 5) - (cs.daily.trades || 0));
-    if (remTrades > 0 && !c.rentArrears && cs.cash >= 5000 && (c.energy || 0) >= 8 && (c.hour || 8) < 23) {
+    if (remHours >= 1 && remTrades > 0 && !c.rentArrears && cs.cash >= 5000 && (c.energy || 0) >= 8 && (c.hour || 8) < 23) {
       hints.push(deps.t("club.earlyHintTrade", { r: remTrades, m: cs.dailyLimits.trades }));
     }
-    if ((c.energy || 0) >= 22 && (c.hunger || 0) >= 14 && (c.hour || 8) <= 21) {
+    if (remHours >= 3 && (c.energy || 0) >= 22 && (c.hunger || 0) >= 12) {
       hints.push(deps.t("club.earlyHintStudy"));
     }
     const remMeals = Math.max(0, (cs.dailyLimits.meals || 3) - (cs.daily.meals || 0));
-    if (remMeals > 0 && (c.hunger || 0) < 60 && cs.cash >= 1200) {
+    if (remHours >= 1 && remMeals > 0 && (c.hunger || 0) < 60 && cs.cash >= 1200) {
       hints.push(deps.t("club.earlyHintMeal", { r: remMeals, m: cs.dailyLimits.meals }));
     }
 
@@ -616,7 +617,19 @@ export function runClubAction(actionId, skipEndDayConfirm = false) {
     }
   }
 
-  // 1) Enforce daily action limit (meals 3/d, work 2/d, nap 1/d, cafe 1/d, onsen 1/d)
+  // 0) Never auto-advance to the next day: block any action that exceeds 24:00 with a clear warning!
+  if (!act.isEndDay) {
+    const curHour = c.hour || 8;
+    const needHours = act.hours || 0;
+    const remHours = Math.max(0, 24 - curHour);
+    if (curHour >= 24 || curHour + needHours > 24) {
+      deps.SFX.play("hit");
+      deps.showToast(deps.t("club.notEnoughTime", { rem: remHours, need: needHours }), "⏰");
+      return;
+    }
+  }
+
+  // 1) Enforce daily action limit (meals 3/d, work 2/d, cafe 1/d, sauna 1/d)
   const lim = getActionDailyRemaining(act, cs);
   if (lim && lim.rem <= 0) {
     deps.showToast(deps.t("club.dailyLimitReached", { name: act.name[lang], max: lim.limit }), "⏳");
@@ -651,7 +664,8 @@ export function runClubAction(actionId, skipEndDayConfirm = false) {
   const energyDelta =
     baseEnergy < 0 && streak.activeToday ? Math.round(baseEnergy * 0.85) : baseEnergy;
 
-  if (!act.isEndDay && energyDelta < 0 && c.energy < Math.abs(energyDelta) * 0.7) {
+  if (!act.isEndDay && energyDelta < 0 && c.energy < Math.abs(energyDelta)) {
+    deps.SFX.play("hit");
     deps.showToast(deps.t("club.needEnergy"), "😴");
     return;
   }
@@ -829,11 +843,9 @@ function completeBusyAction() {
     deps.SFX.play(earnedCash > 0 ? "coin" : "build");
   }
 
-  c.hour = (c.hour || 8) + (act.hours || 2);
-  if (c.energy <= 0) {
-    advanceDayMorning(true, false);
-  } else if (c.hour >= 24) {
-    advanceDayMorning(false, true);
+  c.hour = Math.min(24, (c.hour || 8) + (act.hours || 0));
+  if (c.hour >= 24) {
+    deps.showToast(deps.t("club.reachedMidnightToast"), "🌙");
   }
 
   saveState();
